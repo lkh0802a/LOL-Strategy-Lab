@@ -3,7 +3,7 @@ import {ORDER,draftState,dimensions,grades} from '../src/draft.mjs';
 import {dynamicTiers} from '../src/tiers.mjs';
 import {recommendDraft} from '../src/recommend.mjs';
 import {seriesState,analyzeSeries} from '../src/series.mjs';
-let actions=[],history=[],format='normal',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[];
+let actions=[],history=[],format='normal',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[],appliedSeries=null;
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
 function renderTiers(){
  const target=$('tierSummary');target.replaceChildren();
@@ -32,7 +32,7 @@ function render(){
  $('excluded').textContent='이전 세트 BLUE: '+(s.excluded.B.join(', ')||'없음')+' / RED: '+(s.excluded.R.join(', ')||'없음');
  renderTiers();
 }
-$('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]');draftState({format:f,history:h,actions});format=f;history=h;render();});
+$('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]');draftState({format:f,history:h,actions});format=f;history=h;appliedSeries=null;render();});
 $('catalogApply').onclick=handle(()=>{catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
 $('champion').oninput=render;
 $('add').onclick=handle(()=>{const c=$('champion').value.trim();const s=draftState({format,history,actions});if(!s.allowed(c))throw Error('이 단계에서 선택할 수 없는 챔피언');if(catalog.length&&!catalog.includes(c))throw Error('등록된 챔피언 목록에서 선택하세요');actions.push(c);$('champion').value='';render();});
@@ -79,7 +79,7 @@ $('seriesApply').onclick=handle(()=>{
  const v=seriesState(JSON.parse($('seriesInput').value));
  if(v.finished)throw Error('이미 종료된 시리즈입니다');
  draftState({format:v.format,history:v.history,actions});
- format=v.format;history=v.history;$('format').value=format;$('history').value=JSON.stringify(history,null,2);
+ format=v.format;history=v.history;appliedSeries=JSON.stringify([v.currentSides.B,v.currentSides.R,v.format,v.history,v.score,v.bestOf]);$('format').value=format;$('history').value=JSON.stringify(history,null,2);
  tierData=[];$('tierInput').value='[]';render();
  $('seriesStatus').textContent='현재 진영 기준으로 이력 적용 완료 · 팀별 평가 초기화';
 },'seriesStatus');
@@ -87,7 +87,7 @@ $('seriesRun').onclick=handle(()=>{
  clearSeries();
  const series=JSON.parse($('seriesInput').value);
  const state=seriesState(series);
- if(state.format!==format||JSON.stringify(state.history)!==JSON.stringify(history.map(h=>({B:h.B,R:h.R}))))throw Error('현재 드래프트에 시리즈 이력을 먼저 적용하세요');
+ if(appliedSeries!==JSON.stringify([state.currentSides.B,state.currentSides.R,state.format,state.history,state.score,state.bestOf])||state.format!==format||JSON.stringify(state.history)!==JSON.stringify(history.map(h=>({B:h.B,R:h.R}))))throw Error('현재 드래프트에 시리즈 이력을 먼저 적용하세요');
  const extra=new Map(tierData.map(r=>[r.id,r]));
  if(extra.size!==tierData.length||tierData.some(r=>!r||!catalog.includes(r.id)))throw Error('평가 자료의 챔피언 목록 불일치');
  const result=analyzeSeries({series,catalogComplete,actions,candidates:csvNames('seriesCandidates'),packages:JSON.parse($('seriesPackages').value||'[]'),
