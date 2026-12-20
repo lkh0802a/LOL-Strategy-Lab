@@ -2,6 +2,7 @@ import {$,el,handle,table} from './ui.mjs';
 import {ORDER,draftState,dimensions,grades} from '../src/draft.mjs';
 import {dynamicTiers} from '../src/tiers.mjs';
 import {recommendDraft} from '../src/recommend.mjs';
+import {seriesState,analyzeSeries} from '../src/series.mjs';
 let actions=[],history=[],format='normal',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[];
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
 function renderTiers(){
@@ -20,8 +21,9 @@ function renderTiers(){
  }catch(e){$('tierStatus').textContent=e.message;}
 }
 function clearRecommendation(){ $('recommendSummary').replaceChildren();$('recommendOutput').textContent='';$('recommendStatus').textContent=''; }
+function clearSeries(){ $('seriesSummary').replaceChildren();$('seriesOutput').textContent='';$('seriesStatus').textContent=''; }
 function render(){
- clearRecommendation();
+ clearRecommendation();clearSeries();
  const s=draftState({format,history,actions});$('next').textContent=s.next?' '+(actions.length+1)+' / 20 · '+side(s.next.side)+' '+kind(s.next.kind):'밴픽 완료';
  $('steps').replaceChildren(...ORDER.map((a,i)=>el('div',(i+1)+' '+side(a.side)+' '+kind(a.kind)+'\n'+(actions[i]??'—'),'step '+(i===actions.length?'active ': '')+(a.side==='B'?'blue':'red'))));
  for(const t of ['B','R'])for(const [id,arr] of [['pick',s.picks[t]],['ban',s.bans[t]]])$(t+id).replaceChildren(...Array.from({length:5},(_,i)=>el('div',arr[i]??'—','slot')));
@@ -38,7 +40,7 @@ $('undo').onclick=()=>{actions.pop();render();};
 $('reset').onclick=()=>{if(confirm('현재 픽·밴 기록을 초기화할까요?')){actions=[];render();}};
 for(const d of dimensions){const label=el('label',d);const select=el('select');for(const g of ['미평가',...grades]){const o=el('option',g);select.append(o);}const reason=el('input');reason.placeholder='판단 근거 (직접 기록)';const row=el('div',null,'row');row.append(label,select,reason);$('analysis').append(row);}
 $('export').onclick=()=>{$('output').textContent=JSON.stringify({format,history,actions,analysis:[...$('analysis').children].map(r=>({dimension:r.firstChild.textContent,grade:r.querySelector('select').value,reason:r.querySelector('input').value})),bluePath:$('bluePath').value,redPath:$('redPath').value},null,2);};
-$('tierApply').onclick=handle(()=>{const v=JSON.parse($('tierInput').value||'[]');if(!Array.isArray(v))throw Error('평가 JSON 배열 필요');tierData=v;clearRecommendation();renderTiers();},'tierStatus');
+$('tierApply').onclick=handle(()=>{const v=JSON.parse($('tierInput').value||'[]');if(!Array.isArray(v))throw Error('평가 JSON 배열 필요');tierData=v;clearRecommendation();clearSeries();renderTiers();},'tierStatus');
 render();
 
 $('loadChampions').onclick=handle(async()=>{const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(!r.ok)throw Error(v.error);catalog=v.champions.map(c=>c.name);catalogVersion=v.patch;catalogComplete=true;tierData=[];$('tierInput').value='[]';$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();});
@@ -71,3 +73,32 @@ $('recommendRun').onclick=handle(()=>{
  $('recommendSummary').append(table(['후보','전술 목표','후속 선택 예시','제약'],result.rows.map(r=>[r.id,r.interpretation,r.line.map(s=>s.side+' '+kind(s.kind)+' '+s.champion).join(' → ')||'—',r.reasons.join(' / ')])));
  $('recommendOutput').textContent=JSON.stringify(result,null,2);
 },'recommendStatus');
+
+for(const name of ['seriesInput','seriesCandidates','seriesPackages'])$(name).oninput=clearSeries;
+$('seriesApply').onclick=handle(()=>{
+ const v=seriesState(JSON.parse($('seriesInput').value));
+ if(v.finished)throw Error('이미 종료된 시리즈입니다');
+ draftState({format:v.format,history:v.history,actions});
+ format=v.format;history=v.history;$('format').value=format;$('history').value=JSON.stringify(history,null,2);
+ tierData=[];$('tierInput').value='[]';render();
+ $('seriesStatus').textContent='현재 진영 기준으로 이력 적용 완료 · 팀별 평가 초기화';
+},'seriesStatus');
+$('seriesRun').onclick=handle(()=>{
+ clearSeries();
+ const series=JSON.parse($('seriesInput').value);
+ const state=seriesState(series);
+ if(state.format!==format||JSON.stringify(state.history)!==JSON.stringify(history.map(h=>({B:h.B,R:h.R}))))throw Error('현재 드래프트에 시리즈 이력을 먼저 적용하세요');
+ const extra=new Map(tierData.map(r=>[r.id,r]));
+ if(extra.size!==tierData.length||tierData.some(r=>!r||!catalog.includes(r.id)))throw Error('평가 자료의 챔피언 목록 불일치');
+ const result=analyzeSeries({series,catalogComplete,actions,candidates:csvNames('seriesCandidates'),packages:JSON.parse($('seriesPackages').value||'[]'),
+  catalog:catalog.map(id=>({id,roles:extra.get(id)?.roles??null,byTeam:Object.fromEntries(['B','R'].map(side=>[series.currentSides[side],extra.get(id)?.teams?.[side]?.roles??null]))}))});
+ const label={confirmed:'구성 가능',unknown:'미확인',blocked:'구성 불가'};
+ $('seriesStatus').textContent=result.state.teams.map(t=>t+' '+result.state.score[t]+'승').join(' / ')+' · '+(result.state.finished?'종료':'현재 '+result.state.nextGame+'세트')+' · 시리즈 승률 미평가';
+ const target=$('seriesSummary');
+ target.append(table(['이번 세트 승리 팀','이후 최소 경기','이후 최대 경기'],result.state.ifCurrentWinner.map(x=>[x.winner,x.remaining.min,x.remaining.max])));
+ if(result.current){
+  target.append(table(['이후 경기 수','현재 픽만 소모한 공동 구성 가능성'],result.current.depth.map(x=>[x.games,label[x.status]])));
+  target.append(table(['비교 후보','추가 소모','저지된 카드 묶음','후속 공동 구성'],result.candidates.map(c=>[c.id,result.state.teams.map(t=>t+': '+(c.newlyRemoved[t].join(', ')||'없음')).join(' / '),c.lostPackages.join(', ')||'없음',c.depth.map(x=>x.games+'경기 '+label[x.status]).join(' / ')])));
+ }
+ $('seriesOutput').textContent=JSON.stringify(result,null,2);
+},'seriesStatus');
