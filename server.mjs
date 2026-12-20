@@ -1,0 +1,71 @@
+import http from 'node:http';
+import {randomBytes,timingSafeEqual} from 'node:crypto';
+import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {optimize,viewSession,TYPES} from './src/inhouse.mjs';
+const base=new URL('./',import.meta.url);
+const mode=process.argv[2]??'all';
+if(!['all','inhouse','draft','pro'].includes(mode))throw Error('실행 모드 오류');
+const admin=process.env.ADMIN_TOKEN||randomBytes(24).toString('hex');
+const token=()=>randomBytes(24).toString('hex');
+const storage=new URL('./runtime/session.json',base);
+let session={type:'일반형',players:[],published:null,candidates:null};
+try{session=JSON.parse(readFileSync(storage,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
+const persist=()=>{mkdirSync(new URL('./runtime/',base),{recursive:true,mode:0o700});const temp=new URL('./runtime/session.tmp',base);writeFileSync(temp,JSON.stringify(session),{mode:0o600});renameSync(temp,storage);};
+function equal(a,b){const x=Buffer.from(a??''),y=Buffer.from(b??'');return x.length===y.length&&timingSafeEqual(x,y);}
+function identity(req){const t=req.headers.authorization?.replace(/^Bearer /,'')??'';if(equal(t,admin))return 'admin';return session.players.find(p=>p.token&&equal(t,p.token))?.id;}
+function send(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));}
+async function body(req){let s='';for await(const c of req){s+=c;if(s.length>150000)throw Error('입력 크기 제한');}return JSON.parse(s||'{}');}
+const routes={'/assets/style.css':['public/style.css','text/css'],'/assets/inhouse.mjs':['public/inhouse.mjs','text/javascript'],'/assets/draft.mjs':['public/draft.mjs','text/javascript'],'/assets/pro.mjs':['public/pro.mjs','text/javascript'],'/assets/ui.mjs':['public/ui.mjs','text/javascript'],'/src/draft.mjs':['src/draft.mjs','text/javascript'],'/': [ 'public/index.html','text/html']};
+for(const site of ['inhouse','draft','pro'])if(mode==='all'||mode===site)routes['/'+site]=['public/'+site+'.html','text/html'];
+const server=http.createServer(async(req,res)=>{
+ try{
+  const path=new URL(req.url,'http://localhost').pathname;
+  if(path.startsWith('/api/')){
+   if(mode!=='all'&&mode!=='inhouse')return send(res,404,{error:'서비스 없음'});
+   const who=identity(req);if(!who)return send(res,401,{error:'접근 토큰이 필요합니다'});
+   if(req.method==='GET'&&path==='/api/session')return send(res,200,viewSession(session,who));
+   if(req.method!=='POST')return send(res,405,{error:'지원하지 않는 요청'});
+   const data=await body(req);
+   if(path==='/api/preferences'){
+      if(who==='admin')return send(res,403,{error:'참가자 토큰으로 설정하세요'});
+      const p=session.players.find(p=>p.id===who);
+      const keys=['want','avoid','together','apart'];
+      if(!Array.isArray(data.preferences)||data.preferences.length!==5||data.preferences.some(x=>!Number.isInteger(x)||x<0||x>4))throw Error('포지션 선호도 오류');
+      for(const k of keys)if(!Array.isArray(data[k]??[])||(data[k]??[]).some(id=>id===who||!session.players.some(q=>q.id===id)))throw Error('팀원 조건 오류');
+      p.preferences=data.preferences;for(const k of keys)p[k]=data[k]??[];session.candidates=null;persist();
+      return send(res,200,viewSession(session,who));
+   }
+   if(who!=='admin')return send(res,403,{error:'주최자 권한 필요'});
+   if(path==='/api/roster'){
+      if(!Array.isArray(data.players)||data.players.length!==10)throw Error('10명 필요');
+      const players=data.players.map((p,i)=>({
+         id:String(i+1),name:String(p.name??'').trim(),ratings:p.ratings,source:String(p.source??'사용자 제공 평가치'),
+         preferences:p.preferences??[2,2,2,2,2],fixedRole:p.fixedRole??null,want:p.want??[],avoid:p.avoid??[],together:p.together??[],apart:p.apart??[],token:token()
+      }));
+      const type=data.type??'일반형';
+      if(!TYPES.includes(type))throw Error('내전 유형 오류');
+      // Validation also accepts impossible constraints so the host can revise them.
+      optimize(players,type,1);
+      session={players,type,published:null,candidates:null};persist();
+      return send(res,200,{...viewSession(session,'admin'),tokens:players.map(p=>({name:p.name,id:p.id,token:p.token}))});
+   }
+   if(path==='/api/optimize'){
+      if(!TYPES.includes(data.type))throw Error('내전 유형 오류');
+      const result=optimize(session.players,data.type);
+      session.type=data.type;session.candidates=result.candidates;persist();return send(res,200,result);
+   }
+   if(path==='/api/publish'){
+      if(!Number.isInteger(data.index)||!session.candidates?.[data.index])throw Error('추천 후보 없음');
+      session.published=session.candidates[data.index];persist();return send(res,200,{published:session.published});
+   }
+   return send(res,404,{error:'경로 없음'});
+  }
+  if(req.method!=='GET'){res.writeHead(405);return res.end();}
+  if(path==='/'&&mode!=='all'){res.writeHead(302,{Location:'/'+mode});return res.end();}
+  const route=routes[path];if(!route){res.writeHead(404);return res.end('Not found');}
+  const payload=readFileSync(new URL(route[0],base));
+  res.writeHead(200,{'Content-Type':route[1]+'; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});res.end(payload);
+ }catch(e){send(res,400,{error:e.message});}
+});
+server.listen(Number(process.env.PORT??3000),process.env.HOST??'127.0.0.1',()=>{console.log('http://'+(process.env.HOST??'127.0.0.1')+':'+server.address().port);if(mode==='all'||mode==='inhouse')console.log('주최자 토큰 (비공개): '+admin);});

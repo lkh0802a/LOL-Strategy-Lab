@@ -1,0 +1,16 @@
+{
+  "name": "lol-strategy-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "start:inhouse": "node server.mjs inhouse",
+    "start:draft": "node server.mjs draft",
+    "start:pro": "node server.mjs pro"
+  }
+}

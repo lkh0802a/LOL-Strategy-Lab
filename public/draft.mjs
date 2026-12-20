@@ -1,0 +1,21 @@
+import {$,el,handle} from './ui.mjs';
+import {ORDER,draftState,dimensions,grades} from '../src/draft.mjs';
+let actions=[],history=[],format='normal',catalog=[];
+const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
+function render(){
+ const s=draftState({format,history,actions});$('next').textContent=s.next?' '+(actions.length+1)+' / 20 · '+side(s.next.side)+' '+kind(s.next.kind):'밴픽 완료';
+ $('steps').replaceChildren(...ORDER.map((a,i)=>el('div',(i+1)+' '+side(a.side)+' '+kind(a.kind)+'\n'+(actions[i]??'—'),'step '+(i===actions.length?'active ': '')+(a.side==='B'?'blue':'red'))));
+ for(const t of ['B','R'])for(const [id,arr] of [['pick',s.picks[t]],['ban',s.bans[t]]])$(t+id).replaceChildren(...Array.from({length:5},(_,i)=>el('div',arr[i]??'—','slot')));
+ $('add').disabled=!s.next;$('undo').disabled=!actions.length;
+ $('choices').replaceChildren(...catalog.filter(c=>s.allowed(c)&&c.toLowerCase().includes($('champion').value.toLowerCase())).slice(0,60).map(c=>{const b=el('button',c,'secondary');b.onclick=handle(()=>{actions.push(c);$('champion').value='';render();});return b;}));
+ $('excluded').textContent='이전 세트 BLUE: '+(s.excluded.B.join(', ')||'없음')+' / RED: '+(s.excluded.R.join(', ')||'없음');
+}
+$('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]');draftState({format:f,history:h,actions});format=f;history=h;render();});
+$('catalogApply').onclick=handle(()=>{catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];render();});
+$('champion').oninput=render;
+$('add').onclick=handle(()=>{const c=$('champion').value.trim();const s=draftState({format,history,actions});if(!s.allowed(c))throw Error('이 단계에서 선택할 수 없는 챔피언');if(catalog.length&&!catalog.includes(c))throw Error('등록된 챔피언 목록에서 선택하세요');actions.push(c);$('champion').value='';render();});
+$('undo').onclick=()=>{actions.pop();render();};
+$('reset').onclick=()=>{if(confirm('현재 픽·밴 기록을 초기화할까요?')){actions=[];render();}};
+for(const d of dimensions){const label=el('label',d);const select=el('select');for(const g of ['미평가',...grades]){const o=el('option',g);select.append(o);}const reason=el('input');reason.placeholder='판단 근거 (직접 기록)';const row=el('div',null,'row');row.append(label,select,reason);$('analysis').append(row);}
+$('export').onclick=()=>{$('output').textContent=JSON.stringify({format,history,actions,analysis:[...$('analysis').children].map(r=>({dimension:r.firstChild.textContent,grade:r.querySelector('select').value,reason:r.querySelector('input').value})),bluePath:$('bluePath').value,redPath:$('redPath').value},null,2);};
+render();
