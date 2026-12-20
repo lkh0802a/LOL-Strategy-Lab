@@ -19,3 +19,5 @@ $('reset').onclick=()=>{if(confirm('현재 픽·밴 기록을 초기화할까요
 for(const d of dimensions){const label=el('label',d);const select=el('select');for(const g of ['미평가',...grades]){const o=el('option',g);select.append(o);}const reason=el('input');reason.placeholder='판단 근거 (직접 기록)';const row=el('div',null,'row');row.append(label,select,reason);$('analysis').append(row);}
 $('export').onclick=()=>{$('output').textContent=JSON.stringify({format,history,actions,analysis:[...$('analysis').children].map(r=>({dimension:r.firstChild.textContent,grade:r.querySelector('select').value,reason:r.querySelector('input').value})),bluePath:$('bluePath').value,redPath:$('redPath').value},null,2);};
 render();
+
+$('loadChampions').onclick=handle(async()=>{const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(!r.ok)throw Error(v.error);catalog=v.champions.map(c=>c.name);$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();});

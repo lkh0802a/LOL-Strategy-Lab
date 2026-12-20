@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {champions,playerSummary} from './src/riot.mjs';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -16,11 +17,15 @@ function equal(a,b){const x=Buffer.from(a??''),y=Buffer.from(b??'');return x.len
 function identity(req){const t=req.headers.authorization?.replace(/^Bearer /,'')??'';if(equal(t,admin))return 'admin';return session.players.find(p=>p.token&&equal(t,p.token))?.id;}
 function send(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));}
 async function body(req){let s='';for await(const c of req){s+=c;if(s.length>150000)throw Error('입력 크기 제한');}return JSON.parse(s||'{}');}
-const routes={'/assets/style.css':['public/style.css','text/css'],'/assets/inhouse.mjs':['public/inhouse.mjs','text/javascript'],'/assets/draft.mjs':['public/draft.mjs','text/javascript'],'/assets/pro.mjs':['public/pro.mjs','text/javascript'],'/assets/ui.mjs':['public/ui.mjs','text/javascript'],'/src/draft.mjs':['src/draft.mjs','text/javascript'],'/': [ 'public/index.html','text/html']};
+const routes={'/assets/style.css':['public/style.css','text/css'],'/assets/inhouse.mjs':['public/inhouse.mjs','text/javascript'],'/assets/draft.mjs':['public/draft.mjs','text/javascript'],'/assets/pro.mjs':['public/pro.mjs','text/javascript'],'/assets/ui.mjs':['public/ui.mjs','text/javascript'],'/src/draft.mjs':['src/draft.mjs','text/javascript'],'/src/oracle.mjs':['src/oracle.mjs','text/javascript'],'/': [ 'public/index.html','text/html']};
 for(const site of ['inhouse','draft','pro'])if(mode==='all'||mode===site)routes['/'+site]=['public/'+site+'.html','text/html'];
 const server=http.createServer(async(req,res)=>{
  try{
   const path=new URL(req.url,'http://localhost').pathname;
+  if(path==='/api/champions'&&req.method==='GET'&&(mode==='all'||mode==='draft')){
+     const patch=new URL(req.url,'http://localhost').searchParams.get('patch')??'';
+     return send(res,200,await champions(patch));
+  }
   if(path.startsWith('/api/')){
    if(mode!=='all'&&mode!=='inhouse')return send(res,404,{error:'서비스 없음'});
    const who=identity(req);if(!who)return send(res,401,{error:'접근 토큰이 필요합니다'});
@@ -37,6 +42,7 @@ const server=http.createServer(async(req,res)=>{
       return send(res,200,viewSession(session,who));
    }
    if(who!=='admin')return send(res,403,{error:'주최자 권한 필요'});
+   if(path==='/api/player-summary')return send(res,200,await playerSummary(data.riotId,data.count??20));
    if(path==='/api/roster'){
       if(!Array.isArray(data.players)||data.players.length!==10)throw Error('10명 필요');
       const players=data.players.map((p,i)=>({
