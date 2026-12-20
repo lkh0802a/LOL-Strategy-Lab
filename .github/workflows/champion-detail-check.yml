@@ -1,0 +1,26 @@
+name: Champion detail source check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pipeline/champion_abilities.py'
+      - '.github/workflows/champion-detail-check.yml'
+permissions:
+  contents: read
+jobs:
+  detail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python pipeline/champion_abilities.py --version 16.24.1 --champion Malphite --champion Yasuo --champion Orianna --out detail-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: champion-detail-report
+          path: detail-report.json
+          if-no-files-found: ignore
