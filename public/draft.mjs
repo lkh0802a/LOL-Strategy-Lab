@@ -1,6 +1,7 @@
 import {$,el,handle,table} from './ui.mjs';
 import {ORDER,draftState,dimensions,grades} from '../src/draft.mjs';
 import {dynamicTiers} from '../src/tiers.mjs';
+import {recommendDraft} from '../src/recommend.mjs';
 let actions=[],history=[],format='normal',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[];
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
 function renderTiers(){
@@ -18,7 +19,9 @@ function renderTiers(){
   if(visible.length>60)target.append(el('p','60개 표시 · 챔피언명 검색으로 나머지 후보 확인','muted'));
  }catch(e){$('tierStatus').textContent=e.message;}
 }
+function clearRecommendation(){ $('recommendSummary').replaceChildren();$('recommendOutput').textContent='';$('recommendStatus').textContent=''; }
 function render(){
+ clearRecommendation();
  const s=draftState({format,history,actions});$('next').textContent=s.next?' '+(actions.length+1)+' / 20 · '+side(s.next.side)+' '+kind(s.next.kind):'밴픽 완료';
  $('steps').replaceChildren(...ORDER.map((a,i)=>el('div',(i+1)+' '+side(a.side)+' '+kind(a.kind)+'\n'+(actions[i]??'—'),'step '+(i===actions.length?'active ': '')+(a.side==='B'?'blue':'red'))));
  for(const t of ['B','R'])for(const [id,arr] of [['pick',s.picks[t]],['ban',s.bans[t]]])$(t+id).replaceChildren(...Array.from({length:5},(_,i)=>el('div',arr[i]??'—','slot')));
@@ -35,7 +38,7 @@ $('undo').onclick=()=>{actions.pop();render();};
 $('reset').onclick=()=>{if(confirm('현재 픽·밴 기록을 초기화할까요?')){actions=[];render();}};
 for(const d of dimensions){const label=el('label',d);const select=el('select');for(const g of ['미평가',...grades]){const o=el('option',g);select.append(o);}const reason=el('input');reason.placeholder='판단 근거 (직접 기록)';const row=el('div',null,'row');row.append(label,select,reason);$('analysis').append(row);}
 $('export').onclick=()=>{$('output').textContent=JSON.stringify({format,history,actions,analysis:[...$('analysis').children].map(r=>({dimension:r.firstChild.textContent,grade:r.querySelector('select').value,reason:r.querySelector('input').value})),bluePath:$('bluePath').value,redPath:$('redPath').value},null,2);};
-$('tierApply').onclick=handle(()=>{const v=JSON.parse($('tierInput').value||'[]');if(!Array.isArray(v))throw Error('평가 JSON 배열 필요');tierData=v;renderTiers();},'tierStatus');
+$('tierApply').onclick=handle(()=>{const v=JSON.parse($('tierInput').value||'[]');if(!Array.isArray(v))throw Error('평가 JSON 배열 필요');tierData=v;clearRecommendation();renderTiers();},'tierStatus');
 render();
 
 $('loadChampions').onclick=handle(async()=>{const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(!r.ok)throw Error(v.error);catalog=v.champions.map(c=>c.name);catalogVersion=v.patch;catalogComplete=true;tierData=[];$('tierInput').value='[]';$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();});
@@ -55,3 +58,16 @@ $('scenarioRun').onclick=handle(()=>{
  $('scenarioSummary').append(el('p','실제 승률 및 상대적 전략 등급은 미평가입니다.','note'));
  $('scenarioOutput').textContent=JSON.stringify(result,null,2);
 },'scenarioStatus');
+
+for(const name of ['goalKind','goalCards','goalDeadline','recommendCandidates'])$(name).oninput=clearRecommendation;
+const csvNames=id=>$(id).value.split(',').map(s=>s.trim()).filter(Boolean);
+$('recommendRun').onclick=handle(()=>{
+ clearRecommendation();
+ const extra=new Map(tierData.map(r=>[r.id,r]));
+ if(extra.size!==tierData.length||tierData.some(r=>!r||!catalog.includes(r.id)))throw Error('평가 자료의 챔피언 목록 불일치');
+ const result=recommendDraft({draft:{version:catalogVersion,catalogComplete,catalog:catalog.map(id=>({...extra.get(id),id})),format,history,actions},
+ goal:{kind:$('goalKind').value,cards:csvNames('goalCards'),deadlineStep:Number($('goalDeadline').value)},candidates:csvNames('recommendCandidates')});
+ $('recommendStatus').textContent=result.status==='complete'?'밴픽 완료':('비교 '+result.candidateCoverage.compared+'/'+result.candidateCoverage.legal+'개 · 목표 조건 충족 후보: '+(result.shortlist.join(', ')||'미확인/없음'));
+ $('recommendSummary').append(table(['후보','전술 목표','후속 선택 예시','제약'],result.rows.map(r=>[r.id,r.interpretation,r.line.map(s=>s.side+' '+kind(s.kind)+' '+s.champion).join(' → ')||'—',r.reasons.join(' / ')])));
+ $('recommendOutput').textContent=JSON.stringify(result,null,2);
+},'recommendStatus');
