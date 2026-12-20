@@ -33,7 +33,7 @@ function render(){
  renderTiers();
 }
 $('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]');draftState({format:f,history:h,actions});format=f;history=h;appliedSeries=null;render();});
-$('catalogApply').onclick=handle(()=>{catalogRequest++;catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
+$('catalogApply').onclick=handle(()=>{catalogRequest++;resetProfiles();catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
 $('champion').oninput=render;
 $('add').onclick=handle(()=>{const c=$('champion').value.trim();const s=draftState({format,history,actions});if(!s.allowed(c))throw Error('이 단계에서 선택할 수 없는 챔피언');if(!catalog.includes(c))throw Error('등록된 챔피언 목록에서 선택하세요');actions.push(c);$('champion').value='';render();});
 $('undo').onclick=()=>{actions.pop();render();};
@@ -43,8 +43,9 @@ $('export').onclick=()=>{$('output').textContent=JSON.stringify({format,history,
 $('tierApply').onclick=handle(()=>{const v=JSON.parse($('tierInput').value||'[]');if(!Array.isArray(v))throw Error('평가 JSON 배열 필요');tierData=v;clearRecommendation();clearSeries();renderTiers();},'tierStatus');
 render();
 
-let catalogRequest=0;
-async function loadChampions(){const request=++catalogRequest;$('catalogStatus').textContent='공식 챔피언 목록 불러오는 중';const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(request!==catalogRequest)return;if(!r.ok)throw Error(v.error);const next=v.champions.map(c=>c.name);if([...actions,...history.flatMap(h=>[...h.B,...h.R])].some(c=>!next.includes(c)))throw Error('기존 픽밴이 새 패치 목록에 없습니다. 초기화 후 변경하세요.');catalog=next;catalogVersion=v.patch;catalogComplete=true;tierData=[];$('tierInput').value='[]';$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();}
+let catalogRequest=0,profileRequest=0;
+function resetProfiles(rows=[]){profileRequest++;$('profileResult').replaceChildren();$('profileStatus').textContent='';$('profileSelect').replaceChildren(...rows.map(c=>{const o=el('option',c.name);o.value=c.key;return o;}));$('profileLoad').disabled=!rows.length;}
+async function loadChampions(){const request=++catalogRequest;$('catalogStatus').textContent='공식 챔피언 목록 불러오는 중';const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(request!==catalogRequest)return;if(!r.ok)throw Error(v.error);const next=v.champions.map(c=>c.name);if([...actions,...history.flatMap(h=>[...h.B,...h.R])].some(c=>!next.includes(c)))throw Error('기존 픽밴이 새 패치 목록에 없습니다. 초기화 후 변경하세요.');catalog=next;catalogVersion=v.patch;resetProfiles(v.champions);catalogComplete=true;tierData=[];$('tierInput').value='[]';$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();}
 $('loadChampions').onclick=handle(loadChampions,'catalogStatus');
 
 import {assessComposition} from '../src/assessment.mjs';
@@ -106,3 +107,23 @@ $('seriesRun').onclick=handle(()=>{
 },'seriesStatus');
 
 loadChampions().catch(e=>{$('catalogStatus').textContent='공식 목록 로딩 실패: '+e.message;});
+
+$('profileSelect').onchange=()=>{profileRequest++;$('profileResult').replaceChildren();$('profileStatus').textContent='';};
+$('profileLoad').onclick=handle(async()=>{
+ const request=++profileRequest;
+ $('profileResult').replaceChildren();
+ const patch=catalogVersion,key=$('profileSelect').value;
+ if(!patch||!key)throw Error('공식 챔피언 목록을 먼저 불러오세요');
+ const r=await fetch('/api/champion-detail?patch='+encodeURIComponent(patch)+'&key='+encodeURIComponent(key));
+ const p=await r.json();if(request!==profileRequest)return;
+ if(!r.ok)throw Error(p.error);
+ const target=$('profileResult');
+ target.append(el('h3',p.name+' · '+p.version));
+ target.append(table(['기본 능력치 (공식 필드)','값'],Object.entries(p.stats).map(([k,v])=>[k,String(v)])));
+ for(const a of p.abilities){
+  target.append(el('h3',a.slot+' · '+a.name),el('p',String(a.description??'').replace(/<[^>]*>/g,' ')));
+  if(a.cooldown)target.append(el('p','재사용 대기시간 원자료: '+a.cooldown.join(' / '),'muted'));
+ }
+ target.append(el('p','21개 전략 기능: 미평가. 공식 스킬 정보와 전략적 평가를 구분합니다.','note'));
+ $('profileStatus').textContent='공식 원자료 · '+p.resource;
+},'profileStatus');

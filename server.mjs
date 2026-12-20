@@ -1,6 +1,7 @@
 import http from 'node:http';
 import {playerSummary} from './src/riot.mjs';
 import {loadCatalog} from './src/catalog.mjs';
+import {detailPath,profileFromDetail} from './src/champion-profile.mjs';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -29,6 +30,13 @@ const server=http.createServer(async(req,res)=>{
      let stored=null;
      try{stored=JSON.parse(readFileSync(new URL('./data/champions/catalog.json',base),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
      return send(res,200,await loadCatalog(patch,{stored}));
+  }
+  if(path==='/api/champion-detail'&&req.method==='GET'){
+   const q=new URL(req.url,'http://localhost').searchParams,patch=q.get('patch'),key=q.get('key');
+   const file=detailPath(patch,key);
+   let record;
+   try{record=JSON.parse(readFileSync(new URL('./'+file,base),'utf8'));}catch(e){if(e.code==='ENOENT')return send(res,404,{error:'해당 패치 상세 자료가 등록되지 않았습니다'});throw e;}
+   return send(res,200,profileFromDetail(record,patch,key));
   }
   if(path.startsWith('/api/')){
    if(mode!=='all'&&mode!=='inhouse')return send(res,404,{error:'서비스 없음'});
