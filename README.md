@@ -110,3 +110,7 @@ Draft Lab 하단에서 가상 시나리오를 불러와 양 팀의 4+2 비교를
 ## 실경기 관측 및 스킬 메커니즘 증거
 
 [실경기 자료 및 기준 모형](docs/REAL_PRO_BASELINE.md) · [기능 검토 범위](docs/MECHANICAL_EVIDENCE.md). Pro Lab 관측 화면과 Draft Lab 상세 정보에서 자료를 분리해 표시합니다.
+
+## 실제 경기 관측 화면
+
+Pro Lab에서 저장 경기 및 실제 관측 통계, Draft Lab에서 합법 후보와 과거 선택 빈도를 비교합니다. [지원 및 미완료 범위](docs/USABLE_RESEARCH.md).

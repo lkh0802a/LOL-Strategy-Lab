@@ -3,6 +3,8 @@ import {ORDER,draftState,dimensions,grades} from '../src/draft.mjs';
 import {dynamicTiers} from '../src/tiers.mjs';
 import {recommendDraft} from '../src/recommend.mjs';
 import {seriesState,analyzeSeries} from '../src/series.mjs';
+import {observedCandidates} from '../src/observed-candidates.mjs';
+let obsReport=null,officialCatalog=null;
 let actions=[],history=[],format='normal',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[],appliedSeries=null;
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
 function renderTiers(){
@@ -30,10 +32,10 @@ function render(){
  $('add').disabled=!s.next;$('undo').disabled=!actions.length;
  $('choices').replaceChildren(...catalog.filter(c=>s.allowed(c)&&c.toLowerCase().includes($('champion').value.toLowerCase())).slice(0,60).map(c=>{const b=el('button',c,'secondary');b.onclick=handle(()=>{actions.push(c);$('champion').value='';render();});return b;}));
  $('excluded').textContent='이전 세트 BLUE: '+(s.excluded.B.join(', ')||'없음')+' / RED: '+(s.excluded.R.join(', ')||'없음');
- renderTiers();
+ renderTiers();renderObserved();
 }
 $('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]');draftState({format:f,history:h,actions});format=f;history=h;appliedSeries=null;render();});
-$('catalogApply').onclick=handle(()=>{catalogRequest++;resetProfiles();catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
+$('catalogApply').onclick=handle(()=>{catalogRequest++;resetProfiles();officialCatalog=null;catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
 $('champion').oninput=render;
 $('add').onclick=handle(()=>{const c=$('champion').value.trim();const s=draftState({format,history,actions});if(!s.allowed(c))throw Error('이 단계에서 선택할 수 없는 챔피언');if(!catalog.includes(c))throw Error('등록된 챔피언 목록에서 선택하세요');actions.push(c);$('champion').value='';render();});
 $('undo').onclick=()=>{actions.pop();render();};
@@ -45,7 +47,7 @@ render();
 
 let catalogRequest=0,profileRequest=0;
 function resetProfiles(rows=[]){profileRequest++;$('profileResult').replaceChildren();$('profileStatus').textContent='';$('profileSelect').replaceChildren(...rows.map(c=>{const o=el('option',c.name);o.value=c.key;return o;}));$('profileLoad').disabled=!rows.length;}
-async function loadChampions(){const request=++catalogRequest;$('catalogStatus').textContent='공식 챔피언 목록 불러오는 중';const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(request!==catalogRequest)return;if(!r.ok)throw Error(v.error);const next=v.champions.map(c=>c.name);if([...actions,...history.flatMap(h=>[...h.B,...h.R])].some(c=>!next.includes(c)))throw Error('기존 픽밴이 새 패치 목록에 없습니다. 초기화 후 변경하세요.');catalog=next;catalogVersion=v.patch;resetProfiles(v.champions);catalogComplete=true;tierData=[];$('tierInput').value='[]';$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();}
+async function loadChampions(){const request=++catalogRequest;$('catalogStatus').textContent='공식 챔피언 목록 불러오는 중';const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(request!==catalogRequest)return;if(!r.ok)throw Error(v.error);const next=v.champions.map(c=>c.name);if([...actions,...history.flatMap(h=>[...h.B,...h.R])].some(c=>!next.includes(c)))throw Error('기존 픽밴이 새 패치 목록에 없습니다. 초기화 후 변경하세요.');catalog=next;officialCatalog=v;catalogVersion=v.patch;resetProfiles(v.champions);catalogComplete=true;tierData=[];$('tierInput').value='[]';$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();}
 $('loadChampions').onclick=handle(loadChampions,'catalogStatus');
 
 import {assessComposition} from '../src/assessment.mjs';
@@ -137,3 +139,22 @@ $('profileLoad').onclick=handle(async()=>{
  }catch(e){if(request===profileRequest)target.append(el('p','프로 관측 자료 조회 실패','note'));}
  $('profileStatus').textContent='공식 원자료 · '+p.resource;
 },'profileStatus');
+
+function obsOptions(id,values){
+ $(id).replaceChildren(...values.map(v=>{const o=el('option',v);o.value=v;return o;}));
+}
+function renderObserved(){
+ const target=$('obsRows');target.replaceChildren();
+ if(!obsReport)return;
+ try{
+  if(!officialCatalog)throw Error('공식 챔피언 목록을 먼저 불러오세요');
+  const r=observedCandidates({report:obsReport,catalog:officialCatalog,league:$('obsLeague').value,patch:$('obsPatch').value,role:$('obsRole').value||null,format,history,actions});
+  $('obsStatus').textContent=r.league+' · 관측 패치 '+r.patch+' · '+r.sample+'경기 · 실제 선택 횟수 (현재 패치 평가 아님)';
+  const q=$('champion').value.toLowerCase(),rows=r.rows.filter(x=>x.id.toLowerCase().includes(q));
+  target.append(table(['선택 가능 챔피언','픽 횟수','관측 포지션','관측 승리'],rows.slice(0,60).map(x=>[x.id,x.state==='not_observed'?'미관측':x.games,x.roles.map(y=>y.role+': '+y.games).join(', ')||'—',x.state==='not_observed'?'—':x.wins])));
+  if(rows.length>60)target.append(el('p','60개 표시 · 챔피언 검색으로 나머지 확인','muted'));
+ }catch(e){$('obsStatus').textContent=e.message;}
+}
+function obsPatchOptions(){if(!obsReport)return;obsOptions('obsPatch',[...new Set(obsReport.leaguePatchCounts.filter(x=>x.league===$('obsLeague').value).map(x=>x.patch))].reverse());renderObserved();}
+$('obsLeague').onchange=obsPatchOptions;$('obsPatch').onchange=renderObserved;$('obsRole').onchange=renderObserved;
+$('obsLoad').onclick=handle(async()=>{const r=await fetch('/api/pro-observations'),v=await r.json();if(!r.ok)throw Error(v.error);obsReport=v;obsOptions('obsLeague',[...new Set(v.leaguePatchCounts.map(x=>x.league))]);obsPatchOptions();},'obsStatus');

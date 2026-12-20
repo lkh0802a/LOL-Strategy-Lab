@@ -42,3 +42,8 @@ $('proLoad').onclick=handle(async()=>{
  if(model.metrics)$('proSummary').append(table(['모형','Log loss','Brier','정확도'],Object.entries(model.metrics).map(([k,m])=>[k,m.test.log_loss.toFixed(4),m.test.brier.toFixed(4),(m.test.accuracy*100).toFixed(1)+'%'])));
  proOptions('proLeague',[...new Set(v.leaguePatchCounts.map(r=>r.league))]);patchOptions();
 },'proStatus');
+
+$('storedReplays').onclick=handle(async()=>{
+ const r=await fetch('/api/pro-replays'),v=await r.json();if(!r.ok)throw Error(v.error);
+ load(v);$('importReport').textContent='저장된 '+v.length+'경기 · 일반 토너먼트 순서 재구성, 실제 순서·피어리스 미확인';
+});

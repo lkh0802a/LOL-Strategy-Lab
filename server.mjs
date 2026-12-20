@@ -20,7 +20,7 @@ function identity(req){const t=req.headers.authorization?.replace(/^Bearer /,'')
 function send(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));}
 async function body(req){let s='';for await(const c of req){s+=c;if(s.length>150000)throw Error('입력 크기 제한');}return JSON.parse(s||'{}');}
 const routes={'/assets/style.css':['public/style.css','text/css'],'/assets/inhouse.mjs':['public/inhouse.mjs','text/javascript'],'/assets/draft.mjs':['public/draft.mjs','text/javascript'],'/assets/pro.mjs':['public/pro.mjs','text/javascript'],'/assets/ui.mjs':['public/ui.mjs','text/javascript'],'/src/draft.mjs':['src/draft.mjs','text/javascript'],'/src/oracle.mjs':['src/oracle.mjs','text/javascript'],'/': [ 'public/index.html','text/html']};
-if(mode==='all'||mode==='draft')for(const name of ['assessment','growth','resources','strategy','realization','responses','scenario-example','tiers','recommend','series'])routes['/src/'+name+'.mjs']=['src/'+name+'.mjs','text/javascript'];
+if(mode==='all'||mode==='draft')for(const name of ['assessment','growth','resources','strategy','realization','responses','scenario-example','tiers','recommend','series','observed-candidates'])routes['/src/'+name+'.mjs']=['src/'+name+'.mjs','text/javascript'];
 for(const site of ['inhouse','draft','pro'])if(mode==='all'||mode===site)routes['/'+site]=['public/'+site+'.html','text/html'];
 const server=http.createServer(async(req,res)=>{
  try{
@@ -30,6 +30,9 @@ const server=http.createServer(async(req,res)=>{
      let stored=null;
      try{stored=JSON.parse(readFileSync(new URL('./data/champions/catalog.json',base),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
      return send(res,200,await loadCatalog(patch,{stored}));
+  }
+  if(path==='/api/pro-replays'&&req.method==='GET'){
+   try{return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/replays.json',base),'utf8')));}catch(e){if(e.code==='ENOENT')return send(res,404,{error:'저장 경기 미등록'});throw e;}
   }
   if(path==='/api/pro-observations'&&req.method==='GET'){
    try{return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/observations.json',base),'utf8')));}catch(e){if(e.code==='ENOENT')return send(res,404,{error:'실경기 관측 자료 미등록'});throw e;}
