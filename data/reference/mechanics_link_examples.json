@@ -1,0 +1,96 @@
+[
+  {
+    "id": "malphite-yasuo",
+    "scope": "reference_only",
+    "axis": "교전 구도",
+    "relation": "보완",
+    "members": [
+      "Malphite",
+      "Yasuo"
+    ],
+    "sources": [
+      "https://www.leagueoflegends.com/en-gb/champions/malphite/",
+      "https://www.leagueoflegends.com/en-sg/champions/yasuo/",
+      "https://wiki.leagueoflegends.com/en-us/Template:Data_Malphite/Unstoppable_Force"
+    ],
+    "explanation": "말파이트 R의 공중에 띄우는 효과가 야스오 R의 발동 조건을 제공한다. 해당 연계의 존재만 확인하며 패치별 수치와 실행 가능성은 별도 검토한다.",
+    "steps": [
+      {
+        "id": "setup",
+        "champion": "Malphite",
+        "function": "적 공중에 띄우기",
+        "dependsOn": [],
+        "conditions": [
+          "Malphite.R.ready",
+          "Malphite.R.can_hit"
+        ]
+      },
+      {
+        "id": "follow",
+        "champion": "Yasuo",
+        "function": "공중에 뜬 적에게 후속 궁극기",
+        "dependsOn": [
+          "setup"
+        ],
+        "conditions": [
+          "Yasuo.R.ready",
+          "Yasuo.R.in_range",
+          "target.airborne_at_followup"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "malphite-orianna",
+    "scope": "reference_only",
+    "axis": "교전 구도",
+    "relation": "강화",
+    "members": [
+      "Malphite",
+      "Orianna"
+    ],
+    "sources": [
+      "https://www.leagueoflegends.com/en-us/champions/orianna/",
+      "https://wiki.leagueoflegends.com/en-us/Orianna",
+      "https://www.leagueoflegends.com/en-gb/champions/malphite/"
+    ],
+    "explanation": "오리아나의 구체를 진입하는 아군에게 부착해 진입 지점에서 후속 교전을 시도할 수 있다. 구체 유지 거리와 타이밍이 필요하며 성공은 보장하지 않는다.",
+    "steps": [
+      {
+        "id": "attach",
+        "champion": "Orianna",
+        "function": "아군에게 구체 부착",
+        "dependsOn": [],
+        "conditions": [
+          "Orianna.E.ready",
+          "Orianna.E.in_range"
+        ]
+      },
+      {
+        "id": "enter",
+        "champion": "Malphite",
+        "function": "적 진형으로 진입",
+        "dependsOn": [
+          "attach"
+        ],
+        "conditions": [
+          "Malphite.R.ready",
+          "Malphite.R.can_hit"
+        ]
+      },
+      {
+        "id": "follow",
+        "champion": "Orianna",
+        "function": "구체 위치 후속 교전",
+        "dependsOn": [
+          "enter"
+        ],
+        "conditions": [
+          "Orianna.R.ready",
+          "ball.still_attached",
+          "enemy.in_ball_radius"
+        ]
+      }
+    ]
+  }
+]

@@ -11,7 +11,7 @@ class StrengthTests(unittest.TestCase):
     def test_signed_features(self):
         a=row(1,True)
         b={**a,"B":a["R"],"R":a["B"],"blue_team":a["red_team"],"red_team":a["blue_team"]}
-        x=features(a,"matchup");y=features(b,"matchup")
+        x=features(a,"synergy");y=features(b,"synergy")
         self.assertEqual(x["intercept"],1)
         for k,v in x.items():
             if k!="intercept":self.assertEqual(y[k],-v)
@@ -33,6 +33,22 @@ class StrengthTests(unittest.TestCase):
         self.assertLess(result["test"]["feature_coverage"]["champion_estimated"],result["test"]["feature_coverage"]["champion_total"])
         with self.assertRaises(ValueError):
             backtest(rows,"2026-01-02")
+    def test_ally_pair_effect_beyond_main_and_opponent_pairs(self):
+        # XOR-like constructed outcome: neither of the two champions is
+        # individually favorable; only their combination predicts the label.
+        rows=[]
+        for i in range(120):
+            a,b=divmod(i%4,2)
+            rows.append({"id":str(i),"day":"2026-01-01" if i<80 else "2026-01-02",
+                "blue_team":"A","red_team":"B",
+                "B":[str(1+10*a),str(2+10*b),"3","4","5"],
+                "R":["6","7","8","9","10"],"y":int(a==b)})
+        report=backtest(rows,"2026-01-02",min_train=50,min_test=20)
+        synergy=report["results"]["synergy"]
+        self.assertLess(synergy["test"]["log_loss"],report["results"]["matchup"]["test"]["log_loss"])
+        self.assertGreater(synergy["model"]["coefficients"][key("ally_pair","top","1","jng","2")],0)
+        self.assertLess(synergy["model"]["coefficients"][key("ally_pair","top","1","jng","12")],0)
+        self.assertEqual(len([k for k in features(rows[0],"synergy") if k.startswith('["ally_pair",')]),20)
     def test_rare_and_unseen_features(self):
         rows=[row(i,i%2==1) for i in range(40)]
         rows[0]["B"][0]="rare"

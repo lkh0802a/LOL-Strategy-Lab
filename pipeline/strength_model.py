@@ -11,8 +11,8 @@ import sqlite3
 from champion_data import mapping,normalize_name,valid_version
 
 ROLES=("top","jng","mid","bot","sup")
-MODES=("side","team","champion","matchup")
-SCHEMA_VERSION=1
+MODES=("side","team","champion","matchup","synergy")
+SCHEMA_VERSION=2
 
 def key(*parts):
     return json.dumps(parts,ensure_ascii=False,separators=(",",":"))
@@ -59,13 +59,20 @@ def features(row,mode):
     if mode!="side":
         f[key("team",row["blue_team"])]+=1
         f[key("team",row["red_team"])]-=1
-    if mode in ("champion","matchup"):
+    if mode in ("champion","matchup","synergy"):
         for role,b,r in zip(ROLES,row["B"],row["R"]):
             f[key("champion",role,b)]+=1
             f[key("champion",role,r)]-=1
-            if mode=="matchup":
+            if mode in ("matchup","synergy"):
                 lo,hi=sorted((b,r))
                 f[key("opponent_pair",role,lo,hi)]+=1 if b==lo else -1
+    if mode=="synergy":
+        # Distinct position pairs, retaining which champion is assigned to which role.
+        # The same pair contributes positively on blue and negatively on red.
+        for side,sign in (("B",1),("R",-1)):
+            for i in range(len(ROLES)):
+                for j in range(i+1,len(ROLES)):
+                    f[key("ally_pair",ROLES[i],row[side][i],ROLES[j],row[side][j])]+=sign
     return {k:v for k,v in f.items() if v}
 
 def sigmoid(z):
@@ -87,7 +94,7 @@ def fit(rows,mode,penalty=0.02,pair_penalty=0.10,min_support=5,max_iter=600):
     index={k:i for i,k in enumerate(active)}
     x=[[(index[k],v) for k,v in f.items() if k in index] for f in raw]
     y=[r["y"] for r in rows]
-    penalties=[0.0 if k=="intercept" else pair_penalty if k.startswith('["opponent_pair",') else penalty for k in active]
+    penalties=[0.0 if k=="intercept" else pair_penalty if k.startswith(('["opponent_pair",','["ally_pair",')) else penalty for k in active]
     n=len(x)
     w=[0.0]*len(active)
     def objective(weights,gradient=False):
