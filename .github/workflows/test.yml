@@ -17,3 +17,8 @@ jobs:
           for file in server.mjs src/*.mjs public/*.mjs; do
             node --check "$file"
           done
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s pipeline -v

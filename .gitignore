@@ -5,3 +5,10 @@ node_modules/
 runtime/
 coverage/
 .DS_Store
+
+data/raw/
+data/processed/
+__pycache__/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
