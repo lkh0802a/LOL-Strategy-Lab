@@ -37,6 +37,7 @@ function validatePath(path){
  const previous=new Set();
  for(const s of path.stages){
   if(!str(s.id)||previous.has(s.id)||!functionId(s.function)||!names(s.dependsOn)||!names(s.distinctFrom)||!names(s.conditions)||[...s.dependsOn,...s.distinctFrom].some(k=>!previous.has(k)))throw Error('invalid path dependency');
+  if(s.allowedProviders!==undefined&&(!Array.isArray(s.allowedProviders)||!s.allowedProviders.length||!s.allowedProviders.every(id)||!uniq(s.allowedProviders)))throw Error('invalid allowed providers');
   previous.add(s.id);
  }
  return path;
@@ -70,6 +71,7 @@ export function assessPaths({version,lineup,profiles=[],paths=[],conditions={}})
    }
    const stage=path.stages[i];
    for(const champion of lineup){
+    if(stage.allowedProviders&&!stage.allowedProviders.includes(champion))continue;
     if(stage.distinctFrom.some(k=>chosen.get(k).champion===champion))continue;
     const cap=registry.get(champion)?.get(stage.function);
     let ownStatus=!cap||cap.state==='unknown'?'unassessed':cap.state==='absent'?'blocked':'possible';
