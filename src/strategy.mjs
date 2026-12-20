@@ -45,13 +45,14 @@ function validatePath(path){
 const statusRank={possible:0,conditional:1,unassessed:2,blocked:3};
 function combine(a,b){return statusRank[a]>=statusRank[b]?a:b;}
 function conditionState(keys,conditions,provider){
- const missing=[],failed=[];
+ const missing=[],failed=[],required=[];
  for(const k of keys){
   const scoped=k.replaceAll('$provider',provider);
+  required.push(scoped);
   if(!own(conditions,scoped)||conditions[scoped]===null)missing.push(scoped);
   else if(conditions[scoped]===false)failed.push(scoped);
  }
- return {status:failed.length?'blocked':missing.length?'conditional':'possible',missing,failed};
+ return {status:failed.length?'blocked':missing.length?'conditional':'possible',missing,failed,required:[...new Set(required)]};
 }
 export function assessPaths({version,lineup,profiles=[],paths=[],conditions={}}){
  if(!ver(version)||!Array.isArray(lineup)||lineup.length>5||!lineup.every(id)||!uniq(lineup))throw Error('invalid lineup/version');
@@ -79,7 +80,7 @@ export function assessPaths({version,lineup,profiles=[],paths=[],conditions={}})
     ownStatus=combine(ownStatus,cond.status);
     // Dependencies describe required prerequisites, not assumed in-game success.
     for(const k of stage.dependsOn)ownStatus=combine(ownStatus,chosen.get(k).status);
-    chosen.set(stage.id,{id:stage.id,champion,function:stage.function,status:ownStatus,missingConditions:cond.missing,failedConditions:cond.failed,capability:cap?.state??'unknown'});
+    chosen.set(stage.id,{id:stage.id,champion,function:stage.function,status:ownStatus,requiredConditions:cond.required,missingConditions:cond.missing,failedConditions:cond.failed,capability:cap?.state??'unknown'});
     walk(i+1,chosen,combine(pathStatus,ownStatus));chosen.delete(stage.id);
    }
   }
