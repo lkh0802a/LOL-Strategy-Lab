@@ -14,7 +14,7 @@ function renderTiers(){
   $('tierStatus').textContent=r.phase+' · BLUE '+labels[r.baseline.B.status]+' / RED '+labels[r.baseline.R.status]+' · 전략 티어 미평가';
   const search=$('champion').value.toLowerCase();
   const visible=r.rows.filter(c=>c.id.toLowerCase().includes(search));
-  target.append(table(['후보','제약 결과','메타','팀 평가','근거'],visible.slice(0,60).map(c=>[c.id,groups[c.group],c.meta?String(c.meta.tier)+' · '+c.meta.basis:'미평가',c.team?String(c.team.tier)+' · '+c.team.basis:'미평가',c.reasons.join(' / ')])));
+  target.append(table(['후보','제약 결과','메타','팀 평가','입력 비교층','근거'],visible.slice(0,60).map(c=>[c.id,groups[c.group],c.meta?String(c.meta.tier)+' · '+c.meta.basis:'미평가',c.team?String(c.team.tier)+' · '+c.team.basis:'미평가',c.declaredLayer===null?'미평가':String(c.declaredLayer)+'층',c.reasons.join(' / ')])));
   if(visible.length>60)target.append(el('p','60개 표시 · 챔피언명 검색으로 나머지 후보 확인','muted'));
  }catch(e){$('tierStatus').textContent=e.message;}
 }

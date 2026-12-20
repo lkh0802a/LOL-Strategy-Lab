@@ -47,3 +47,21 @@ test('declared tiers retain source and do not turn into invented ranks',()=>{
  assert.equal(r.rows[0].meta.tier,1);assert.equal(r.rows[0].team.tier,2);assert.equal(r.rows[0].strategicTier,null);
  assert.throws(()=>dynamicTiers({version:'1.2.4',catalog:c}));
 });
+
+test('declared pick layers preserve tradeoffs and missing evaluation',()=>{
+ const filler=Array.from({length:6},(_,i)=>({id:'ban'+i,roles:[]}));
+ const rating=tier=>({tier,version:'1.2.3',basis:'fixture'});
+ const options=[['A',1,3],['C',2,2],['D',3,4],['E',1,null]].map(([id,m,t])=>({id,roles:['top'],meta:rating(m),teams:{B:{rating:t===null?null:rating(t)}}}));
+ const r=dynamicTiers({...config,catalog:[...catalog,...filler,...options],actions:filler.map(x=>x.id)});
+ const row=id=>r.rows.find(x=>x.id===id);
+ assert.equal(row('A').declaredLayer,1);assert.equal(row('C').declaredLayer,1);
+ assert.equal(row('D').declaredLayer,2);assert.equal(row('E').declaredLayer,null);
+ assert.equal(row('A').strategicTier,null);
+});
+test('declared ban comparison includes the cost of giving up own higher-rated card',()=>{
+ const rating=tier=>({tier,version:'1.2.3',basis:'fixture'});
+ const options=[['A',1,3],['C',1,1]].map(([id,enemy,own])=>({id,roles:['top'],meta:rating(1),teams:{B:{rating:rating(own)},R:{rating:rating(enemy)}}}));
+ const r=dynamicTiers({...config,catalog:[...catalog,...options]});
+ assert.equal(r.rows.find(x=>x.id==='A').declaredLayer,1);
+ assert.equal(r.rows.find(x=>x.id==='C').declaredLayer,2);
+});

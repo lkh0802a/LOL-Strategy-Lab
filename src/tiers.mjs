@@ -13,7 +13,7 @@ function validateRoles(r){
 }
 function validateRating(r,version){
  if(r==null)return null;
- if(!obj(r)||!Number.isSafeInteger(r.tier)||r.tier<1||r.tier>10||!text(r.basis)||r.version!==version)throw Error('평가에는 현재 버전, 1~10 순서 등급과 근거가 필요합니다');
+ if(!obj(r)||!Number.isSafeInteger(r.tier)||r.tier<1||r.tier>10||!text(r.basis)||!text(version)||r.version!==version)throw Error('평가에는 현재 버전, 1~10 순서 등급과 근거가 필요합니다');
  return {tier:r.tier,basis:r.basis,version:r.version};
 }
 function catalogIndex(catalog,version){
@@ -83,6 +83,37 @@ function legalInFuture(state,side,c,format){
  return !state.used.includes(c)&&!(format==='hard'&&(state.excluded.B.includes(c)||state.excluded.R.includes(c)))&&
   !(format==='soft'&&state.excluded[side].includes(c));
 }
+// Compare declared ordinal inputs only within the same constraint/eligibility group.
+function attachDeclaredFronts(rows,kind){
+ const buckets=new Map();
+ for(const r of rows){
+  r.declaredLayer=null;r.declaredComparison=null;
+  if(!['feasible','opponent_restricted'].includes(r.group)||!r.meta)continue;
+  let criteria,context;
+  if(kind==='pick'){
+   if(!r.team)continue;
+   criteria=[r.meta.tier,r.team.tier];
+   context=r.group+'|pick';
+  }else{
+   if(!r.opportunity.enemyCouldPick||!r.opponentTeam||(r.opportunity.ownCouldPick&&!r.team))continue;
+   criteria=[r.meta.tier,r.opponentTeam.tier];
+   if(r.opportunity.ownCouldPick)criteria.push(-r.team.tier);
+   context=r.group+'|ban|'+(r.opportunity.ownCouldPick?'own-eligible':'own-ineligible');
+  }
+  r.declaredComparison=context;
+  if(!buckets.has(context))buckets.set(context,[]);
+  buckets.get(context).push({row:r,criteria});
+ }
+ const dominates=(a,b)=>a.every((x,i)=>x<=b[i])&&a.some((x,i)=>x<b[i]);
+ for(const items of buckets.values()){
+  let remaining=items,layer=1;
+  while(remaining.length){
+   const front=remaining.filter(x=>!remaining.some(y=>y!==x&&dominates(y.criteria,x.criteria)));
+   for(const x of front)x.row.declaredLayer=layer;
+   const removed=new Set(front);remaining=remaining.filter(x=>!removed.has(x));layer++;
+  }
+ }
+}
 function phase(actions){
  return actions<6?'1페이즈 밴':actions<12?'1페이즈 픽':actions<16?'2페이즈 밴':actions<20?'2페이즈 픽':'완료';
 }
@@ -128,10 +159,12 @@ export function dynamicTiers({version=null,catalog=[],catalogComplete=false,form
  }
  // Constraint groups describe feasibility, not strategic rank. Within a group
  // use deterministic names only, not unvalidated tier combinations or scores.
+ attachDeclaredFronts(rows,next.kind);
  const order=['opponent_restricted','feasible','unknown','own_blocked'];
  rows.sort((a,b)=>order.indexOf(a.group)-order.indexOf(b.group)||a.id.localeCompare(b.id,'ko'));
  return {version,next,phase:phase(actions.length),baseline,rows,assessment:'constraint_only',
    notes:['포지션 완성은 팀별 독립 탐색이며 양 팀의 동시 완성이나 후속 상대 밴픽에 대한 보장은 아님.',
    '메타·팀 평가의 숫자는 입력자의 순서 등급이며 모델 검증 결과가 아님. 상대적 전략 티어는 미평가.',
+   '입력 비교층은 같은 제약 및 선택 가능성 집단 내의 파레토 층이며, 미등록 후보를 제외하므로 전체 순위가 아님.',
    '후속 선택 경쟁은 현재 규칙과 선택 순서의 가능성만 나타내며 상대의 의도나 확률이 아님.']};
 }
