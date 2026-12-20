@@ -35,7 +35,7 @@ test('three routes and offline catalog, detail and pro API smoke',async()=>{
    child.on('error',e=>{clearTimeout(timer);reject(e);});
    child.on('exit',()=>{clearTimeout(timer);reject(Error('server exited'));});
   });
-  for(const path of ['/draft','/pro','/inhouse','/src/observed-candidates.mjs','/api/champions','/api/champion-detail?patch=16.24.1&key=54','/api/pro-observations','/api/pro-replays']){
+  for(const path of ['/draft','/pro','/inhouse','/src/observed-candidates.mjs','/api/champions','/api/champion-detail?patch=16.24.1&key=54','/api/pro-observations','/api/pro-replays','/api/champion-atlas?patch=16.24.1']){
    const r=await fetch(origin+path);assert.equal(r.status,200,path);await r.arrayBuffer();
   }
   assert.equal((await fetch(origin+'/api/session')).status,401);

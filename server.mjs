@@ -2,6 +2,7 @@ import http from 'node:http';
 import {playerSummary} from './src/riot.mjs';
 import {loadCatalog} from './src/catalog.mjs';
 import {detailPath,profileFromDetail} from './src/champion-profile.mjs';
+import {buildAtlas} from './src/atlas.mjs';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -22,6 +23,7 @@ async function body(req){let s='';for await(const c of req){s+=c;if(s.length>150
 const routes={'/assets/style.css':['public/style.css','text/css'],'/assets/inhouse.mjs':['public/inhouse.mjs','text/javascript'],'/assets/draft.mjs':['public/draft.mjs','text/javascript'],'/assets/pro.mjs':['public/pro.mjs','text/javascript'],'/assets/ui.mjs':['public/ui.mjs','text/javascript'],'/src/draft.mjs':['src/draft.mjs','text/javascript'],'/src/oracle.mjs':['src/oracle.mjs','text/javascript'],'/': [ 'public/index.html','text/html']};
 if(mode==='all'||mode==='draft')for(const name of ['assessment','growth','resources','strategy','realization','responses','scenario-example','tiers','recommend','series','observed-candidates'])routes['/src/'+name+'.mjs']=['src/'+name+'.mjs','text/javascript'];
 for(const site of ['inhouse','draft','pro'])if(mode==='all'||mode===site)routes['/'+site]=['public/'+site+'.html','text/html'];
+let atlasCache=null;
 const server=http.createServer(async(req,res)=>{
  try{
   const path=new URL(req.url,'http://localhost').pathname;
@@ -30,6 +32,13 @@ const server=http.createServer(async(req,res)=>{
      let stored=null;
      try{stored=JSON.parse(readFileSync(new URL('./data/champions/catalog.json',base),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
      return send(res,200,await loadCatalog(patch,{stored}));
+  }
+  if(path==='/api/champion-atlas'&&req.method==='GET'){
+   const patch=new URL(req.url,'http://localhost').searchParams.get('patch');
+   const c=JSON.parse(readFileSync(new URL('./data/champions/catalog.json',base),'utf8'));
+   if(patch!==c.patch)return send(res,404,{error:'이 버전의 메커니즘 자료가 등록되지 않았습니다'});
+   if(!atlasCache||atlasCache.version!==patch)atlasCache=buildAtlas(c,(v,k)=>JSON.parse(readFileSync(new URL('./'+detailPath(v,k),base),'utf8')));
+   return send(res,200,atlasCache);
   }
   if(path==='/api/pro-replays'&&req.method==='GET'){
    try{return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/replays.json',base),'utf8')));}catch(e){if(e.code==='ENOENT')return send(res,404,{error:'저장 경기 미등록'});throw e;}

@@ -4,7 +4,7 @@ import {dynamicTiers} from '../src/tiers.mjs';
 import {recommendDraft} from '../src/recommend.mjs';
 import {seriesState,analyzeSeries} from '../src/series.mjs';
 import {observedCandidates} from '../src/observed-candidates.mjs';
-let obsReport=null,officialCatalog=null;
+let obsReport=null,officialCatalog=null,atlas=null;
 let actions=[],history=[],format='normal',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[],appliedSeries=null;
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
 function renderTiers(){
@@ -32,10 +32,10 @@ function render(){
  $('add').disabled=!s.next;$('undo').disabled=!actions.length;
  $('choices').replaceChildren(...catalog.filter(c=>s.allowed(c)&&c.toLowerCase().includes($('champion').value.toLowerCase())).slice(0,60).map(c=>{const b=el('button',c,'secondary');b.onclick=handle(()=>{actions.push(c);$('champion').value='';render();});return b;}));
  $('excluded').textContent='이전 세트 BLUE: '+(s.excluded.B.join(', ')||'없음')+' / RED: '+(s.excluded.R.join(', ')||'없음');
- renderTiers();renderObserved();
+ renderTiers();renderObserved();renderAtlas();
 }
 $('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]');draftState({format:f,history:h,actions});format=f;history=h;appliedSeries=null;render();});
-$('catalogApply').onclick=handle(()=>{catalogRequest++;resetProfiles();officialCatalog=null;catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
+$('catalogApply').onclick=handle(()=>{catalogRequest++;resetProfiles();officialCatalog=null;atlas=null;catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
 $('champion').oninput=render;
 $('add').onclick=handle(()=>{const c=$('champion').value.trim();const s=draftState({format,history,actions});if(!s.allowed(c))throw Error('이 단계에서 선택할 수 없는 챔피언');if(!catalog.includes(c))throw Error('등록된 챔피언 목록에서 선택하세요');actions.push(c);$('champion').value='';render();});
 $('undo').onclick=()=>{actions.pop();render();};
@@ -47,7 +47,7 @@ render();
 
 let catalogRequest=0,profileRequest=0;
 function resetProfiles(rows=[]){profileRequest++;$('profileResult').replaceChildren();$('profileStatus').textContent='';$('profileSelect').replaceChildren(...rows.map(c=>{const o=el('option',c.name);o.value=c.key;return o;}));$('profileLoad').disabled=!rows.length;}
-async function loadChampions(){const request=++catalogRequest;$('catalogStatus').textContent='공식 챔피언 목록 불러오는 중';const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(request!==catalogRequest)return;if(!r.ok)throw Error(v.error);const next=v.champions.map(c=>c.name);if([...actions,...history.flatMap(h=>[...h.B,...h.R])].some(c=>!next.includes(c)))throw Error('기존 픽밴이 새 패치 목록에 없습니다. 초기화 후 변경하세요.');catalog=next;officialCatalog=v;catalogVersion=v.patch;resetProfiles(v.champions);catalogComplete=true;tierData=[];$('tierInput').value='[]';$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();}
+async function loadChampions(){const request=++catalogRequest;$('catalogStatus').textContent='공식 챔피언 목록 불러오는 중';const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(request!==catalogRequest)return;if(!r.ok)throw Error(v.error);const next=v.champions.map(c=>c.name);if([...actions,...history.flatMap(h=>[...h.B,...h.R])].some(c=>!next.includes(c)))throw Error('기존 픽밴이 새 패치 목록에 없습니다. 초기화 후 변경하세요.');catalog=next;officialCatalog=v;atlas=null;catalogVersion=v.patch;resetProfiles(v.champions);catalogComplete=true;tierData=[];$('tierInput').value='[]';$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();}
 $('loadChampions').onclick=handle(loadChampions,'catalogStatus');
 
 import {assessComposition} from '../src/assessment.mjs';
@@ -96,13 +96,19 @@ $('seriesRun').onclick=handle(()=>{
  const extra=new Map(tierData.map(r=>[r.id,r]));
  if(extra.size!==tierData.length||tierData.some(r=>!r||!catalog.includes(r.id)))throw Error('평가 자료의 챔피언 목록 불일치');
  const result=analyzeSeries({series,catalogComplete,actions,candidates:csvNames('seriesCandidates'),packages:JSON.parse($('seriesPackages').value||'[]'),
-  catalog:catalog.map(id=>({id,roles:extra.get(id)?.roles??null,byTeam:Object.fromEntries(['B','R'].map(side=>[series.currentSides[side],extra.get(id)?.teams?.[side]?.roles??null]))}))});
+  catalog:catalog.map(id=>({id,mechanisms:atlas?.version===catalogVersion?atlas.rows.find(r=>r.name===id)?.mechanisms??null:null,roles:extra.get(id)?.roles??null,byTeam:Object.fromEntries(['B','R'].map(side=>[series.currentSides[side],extra.get(id)?.teams?.[side]?.roles??null]))}))});
  const label={confirmed:'구성 가능',unknown:'미확인',blocked:'구성 불가'};
  $('seriesStatus').textContent=result.state.teams.map(t=>t+' '+result.state.score[t]+'승').join(' / ')+' · '+(result.state.finished?'종료':'현재 '+result.state.nextGame+'세트')+' · 시리즈 승률 미평가';
  const target=$('seriesSummary');
  target.append(table(['이번 세트 승리 팀','이후 최소 경기','이후 최대 경기'],result.state.ifCurrentWinner.map(x=>[x.winner,x.remaining.min,x.remaining.max])));
  if(result.current){
-  target.append(table(['이후 경기 수','현재 픽만 소모한 공동 구성 가능성'],result.current.depth.map(x=>[x.games,label[x.status]])));
+  if(atlas?.version===catalogVersion){
+   const mechanics=atlas.mechanisms;
+   target.append(el('h3','남은 메커니즘 증거 후보 수'));
+   target.append(table(['증거 유형',...result.state.teams],mechanics.map(m=>[m,...result.state.teams.map(t=>String(result.current.perTeam[t].mechanismCandidates[m]?.length??0))])));
+   target.append(el('p','스킬 설명에서 검출된 후보의 수입니다. 동등한 기능, 체급, 대체 가치 또는 사용 가능성이 보장되지 않습니다.','note'));
+  }else target.append(el('p','챔피언 상세 정보의 전체 증거 검색을 불러오면 메커니즘 후보 소진을 함께 확인할 수 있습니다.','note'));
+  const auxiliary=el('details');auxiliary.append(el('summary','보조 포지션 구성 제약'),table(['이후 경기 수','공동 구성 가능성'],result.current.depth.map(x=>[x.games,label[x.status]])));target.append(auxiliary);
   target.append(table(['비교 후보','추가 소모','저지된 카드 묶음','후속 공동 구성'],result.candidates.map(c=>[c.id,result.state.teams.map(t=>t+': '+(c.newlyRemoved[t].join(', ')||'없음')).join(' / '),c.lostPackages.join(', ')||'없음',c.depth.map(x=>x.games+'경기 '+label[x.status]).join(' / ')])));
  }
  $('seriesOutput').textContent=JSON.stringify(result,null,2);
@@ -158,3 +164,20 @@ function renderObserved(){
 function obsPatchOptions(){if(!obsReport)return;obsOptions('obsPatch',[...new Set(obsReport.leaguePatchCounts.filter(x=>x.league===$('obsLeague').value).map(x=>x.patch))].reverse());renderObserved();}
 $('obsLeague').onchange=obsPatchOptions;$('obsPatch').onchange=renderObserved;$('obsRole').onchange=renderObserved;
 $('obsLoad').onclick=handle(async()=>{const r=await fetch('/api/pro-observations'),v=await r.json();if(!r.ok)throw Error(v.error);obsReport=v;obsOptions('obsLeague',[...new Set(v.leaguePatchCounts.map(x=>x.league))]);obsPatchOptions();},'obsStatus');
+
+function renderAtlas(){
+ const target=$('atlasRows');target.replaceChildren();
+ if(!atlas||atlas.version!==catalogVersion)return;
+ const m=$('atlasMechanism').value,state=draftState({format,history,actions}),q=$('champion').value.toLowerCase();
+ const rows=atlas.rows.filter(x=>state.allowed(x.name)&&x.name.toLowerCase().includes(q)&&(!m||x.mechanisms.includes(m)));
+ $('atlasStatus').textContent=atlas.version+' · 전체 '+atlas.count+'명 / 현재 조건 '+rows.length+'명';
+ target.append(table(['챔피언','증거 후보','스킬'],rows.map(x=>[x.name,x.mechanisms.join(', ')||'미검출',[...new Set(x.evidence.filter(e=>!m||e.mechanism===m).map(e=>e.slot))].join(', ')||'—'])));
+}
+$('atlasMechanism').onchange=renderAtlas;
+$('atlasLoad').onclick=handle(async()=>{
+ const patch=catalogVersion;
+ if(!officialCatalog)throw Error('공식 목록 먼저 불러오기');
+ const r=await fetch('/api/champion-atlas?patch='+encodeURIComponent(patch)),v=await r.json();
+ if(patch!==catalogVersion)return;if(!r.ok)throw Error(v.error);
+ atlas=v;obsOptions('atlasMechanism',['',...v.mechanisms]);clearSeries();renderAtlas();
+},'atlasStatus');

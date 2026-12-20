@@ -43,7 +43,10 @@ function roles(v){
 }
 function cardsIndex(catalog,teams){
  if(!Array.isArray(catalog)||catalog.length>250||catalog.some(c=>!obj(c)||!text(c.id))||!unique(catalog.map(c=>c.id)))throw Error('챔피언 목록 오류');
- return catalog.map(c=>({id:c.id,roles:roles(c.roles),byTeam:new Map(teams.map(t=>[t,roles(c.byTeam?.[t])]))}));
+ return catalog.map(c=>{
+  if(c.mechanisms!=null&&(!Array.isArray(c.mechanisms)||!unique(c.mechanisms)||!c.mechanisms.every(text)))throw Error('메커니즘 증거 목록 오류');
+  return {id:c.id,roles:roles(c.roles),mechanisms:c.mechanisms??null,byTeam:new Map(teams.map(t=>[t,roles(c.byTeam?.[t])]))};
+ });
 }
 function eligible(c,t,r,optimistic){
  const known=[c.roles,c.byTeam.get(t)].filter(x=>x!==null);
@@ -102,7 +105,7 @@ export function analyzeSeries({series,catalog=[],catalogComplete=false,actions=[
  function evaluate(used,horizon){
   const perTeam=Object.fromEntries(teams.map(t=>{
    const pool=cards.filter(c=>available(c.id,t,used,teams,format));
-   return [t,{availableKnown:pool.length,removed:cards.filter(c=>!available(c.id,t,used,teams,format)).map(c=>c.id),
+   return [t,{mechanismEvidenceCount:pool.filter(c=>c.mechanisms!==null).length,mechanismCandidates:Object.fromEntries([...new Set(cards.flatMap(c=>c.mechanisms??[]))].sort().map(m=>[m,pool.filter(c=>c.mechanisms?.includes(m)).map(c=>c.id)])),availableKnown:pool.length,removed:cards.filter(c=>!available(c.id,t,used,teams,format)).map(c=>c.id),
     roles:Object.fromEntries(ROLES.map(r=>[r,{known:pool.filter(c=>eligible(c,t,r,false)).length,possible:catalogComplete?pool.filter(c=>eligible(c,t,r,true)).length:null}]))}];
   }));
   const depth=Array.from({length:horizon},(_,i)=>{
