@@ -1,0 +1,46 @@
+name: Public source connectivity check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/source-check.yml'
+      - 'pipeline/champion_data.py'
+      - 'pipeline/download_pro.py'
+permissions:
+  contents: read
+jobs:
+  data-dragon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Query official public catalog for pinned patch
+        run: python pipeline/champion_data.py --patch 16.24 > champion-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: champion-source-report
+          path: champion-report.json
+  pro-csv-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check reported provider-hosted CSV URL (not yet independently verified)
+        run: |
+          python pipeline/download_pro.py --url https://oracleselixir-downloadable-match-data.s3.us-east-2.amazonaws.com/2026_LoL_esports_match_data_from_OraclesElixir.csv --out runtime/oe-2026.csv > download-report.json
+          python pipeline/pro_data.py import runtime/oe-2026.csv > pro-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pro-source-report
+          path: |
+            download-report.json
+            pro-report.json
+          if-no-files-found: ignore
