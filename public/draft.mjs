@@ -67,7 +67,7 @@ $('recommendRun').onclick=handle(()=>{
  if(extra.size!==tierData.length||tierData.some(r=>!r||!catalog.includes(r.id)))throw Error('평가 자료의 챔피언 목록 불일치');
  const result=recommendDraft({draft:{version:catalogVersion,catalogComplete,catalog:catalog.map(id=>({...extra.get(id),id})),format,history,actions},
  goal:{kind:$('goalKind').value,cards:csvNames('goalCards'),deadlineStep:Number($('goalDeadline').value)},candidates:csvNames('recommendCandidates')});
- $('recommendStatus').textContent=result.status==='complete'?'밴픽 완료':('비교 '+result.candidateCoverage.compared+'/'+result.candidateCoverage.legal+'개 · 목표 조건 충족 후보: '+(result.shortlist.join(', ')||'미확인/없음'));
+ $('recommendStatus').textContent=result.status==='complete'?'밴픽 완료':((result.initialOutcome?'이미 결정된 목표 · ':'')+'비교 '+result.candidateCoverage.compared+'/'+result.candidateCoverage.legal+'개 · 목표 조건 충족 후보: '+(result.shortlist.join(', ')||'미확인/없음'));
  $('recommendSummary').append(table(['후보','전술 목표','후속 선택 예시','제약'],result.rows.map(r=>[r.id,r.interpretation,r.line.map(s=>s.side+' '+kind(s.kind)+' '+s.champion).join(' → ')||'—',r.reasons.join(' / ')])));
  $('recommendOutput').textContent=JSON.stringify(result,null,2);
 },'recommendStatus');

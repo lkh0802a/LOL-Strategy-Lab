@@ -36,3 +36,8 @@ test('early ban classes are declared inputs, not automatic classifications',()=>
  assert.equal(r.rows[0].banClass.class,'확보·제거 대상');
  assert.equal(r.rows[0].status,'success');
 });
+
+test('an already decided objective does not recommend irrelevant actions',()=>{
+ const r=recommendDraft({draft:base,goal:{kind:'deny',cards:['c0'],deadlineStep:20},candidates:['c7']});
+ assert.equal(r.initialOutcome,'denied');assert.deepEqual(r.shortlist,[]);
+});

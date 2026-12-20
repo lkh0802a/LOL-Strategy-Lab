@@ -71,17 +71,18 @@ export function recommendDraft({draft,goal,candidates=[],maxDepth=3,nodeLimit=40
    banPriorities.some(p=>!p||!ids.includes(p.id)||!BAN_CLASSES.includes(p.class)||!text(p.basis)))throw Error('초반 밴 분류 입력 오류');
  const selected=candidates.length?candidates:tier.rows.filter(r=>r.group==='opponent_restricted'||r.declaredLayer===1||goal.cards.includes(r.id)).slice(0,8).map(r=>r.id);
  const prior=new Map(banPriorities.map(p=>[p.id,p]));
+ const initialOutcome=terminal(state,actions,goal,format,history);
  const rows=[];
  for(const id of selected){
   const row=tier.rows.find(r=>r.id===id);
   const result=search({format,history,catalog:ids,actions:[...actions,id],goal,actor,maxDepth,nodeLimit,complete:catalogComplete});
-  const interpretation=result.status==='unknown'?'미확인':catalogComplete?(result.status==='success'?'목표 확보 가능(대항 탐색)':'상대가 목표 저지 가능'):(result.status==='success'?'제한 목록 내 목표 경로':'제한 목록 내 저지 경로');
+  const interpretation=result.status==='unknown'?'미확인':catalogComplete?(result.status==='success'?'목표 달성 가능(대항 탐색)':'상대가 목표 저지 가능'):(result.status==='success'?'제한 목록 내 목표 경로':'제한 목록 내 저지 경로');
   rows.push({id,group:row.group,declaredLayer:row.declaredLayer,banClass:actions.length<6?prior.get(id)??null:null,
    status:result.status,interpretation,line:result.line,nodes:result.nodes,cutoff:result.cutoff,reasons:row.reasons});
  }
  // Do not elevate a role-blocked or unknown composition into a recommendation.
- const shortlist=rows.filter(r=>catalogComplete&&r.status==='success'&&['feasible','opponent_restricted'].includes(r.group)).map(r=>r.id);
- return {status:'tactical_goal_only',actor,phase:tier.phase,goal,rows,shortlist,catalogComplete,
+ const shortlist=rows.filter(r=>!initialOutcome&&catalogComplete&&r.status==='success'&&['feasible','opponent_restricted'].includes(r.group)).map(r=>r.id);
+ return {status:'tactical_goal_only',actor,phase:tier.phase,goal,initialOutcome,rows,shortlist,catalogComplete,
   candidateCoverage:{compared:rows.length,legal:tier.rows.length,explicit:candidates.length>0},maxDepth,nodeLimit,
   notes:['목표 카드 묶음의 확보/저지 여부만 분석하며 승리 확률이나 조합의 전략적 우위를 산출하지 않습니다.',
    '완전 목록에서 목표 성공은 탐색된 규칙상 대항 선택을 고려한 결과입니다. 깊이 또는 노드 한도에 도달한 경우 미확인입니다.',
