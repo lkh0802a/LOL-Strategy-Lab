@@ -1,4 +1,4 @@
-"""Historical source index. No automatic training labels, weights or sentiment scoring."""
+"""Temporary design-research index. Never a model training or runtime data source."""
 import argparse
 import datetime as dt
 import json
@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 KINDS={"patch_change","rule_change","developer_intent","player_interview","coach_interview","analyst","community"}
 USES={"human_review_only","mechanics_reference","link_only"}
+DEFAULT_RESEARCH_DB="runtime/research/evidence.sqlite"
+PRODUCTION_TABLES={"snapshots","games","observations","champion_catalogs","champions"}
 SCHEMA="""
 CREATE TABLE IF NOT EXISTS historical_evidence(
  id TEXT PRIMARY KEY, patch TEXT NOT NULL, kind TEXT NOT NULL,
@@ -16,6 +18,13 @@ CREATE TABLE IF NOT EXISTS historical_evidence(
 );
 CREATE INDEX IF NOT EXISTS historical_patch ON historical_evidence(patch,kind);
 """
+
+def require_research_db(db,db_path):
+    if pathlib.Path(db_path).resolve()==pathlib.Path("runtime/pro.sqlite").resolve():
+        raise ValueError("Research evidence must not use the production database")
+    tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if tables & PRODUCTION_TABLES:
+        raise ValueError("Research evidence must be isolated from match/catalog databases")
 
 def day(v):
     return dt.date.fromisoformat(v) if v is not None else None
@@ -51,8 +60,11 @@ def ingest(path,db_path):
     rows=[validate(r) for r in rows]
     if len({r["id"] for r in rows})!=len(rows):
         raise ValueError("Duplicate evidence ID")
+    if pathlib.Path(db_path).resolve()==pathlib.Path("runtime/pro.sqlite").resolve():
+        raise ValueError("Research evidence must not use the production database")
     pathlib.Path(db_path).parent.mkdir(parents=True,exist_ok=True)
     with sqlite3.connect(db_path) as db:
+        require_research_db(db,db_path)
         db.executescript(SCHEMA)
         for row in rows:
             payload=json.dumps(row,ensure_ascii=False,sort_keys=True)
@@ -83,6 +95,7 @@ def query(db_path,patch,before,topic=None):
     if cutoff is None:
         raise ValueError("Required cutoff date")
     with sqlite3.connect(db_path) as db:
+        require_research_db(db,db_path)
         rows=[json.loads(r[0]) for r in db.execute("SELECT payload FROM historical_evidence WHERE patch=? ORDER BY published,id",(patch,))]
     if topic:
         rows=[r for r in rows if topic.casefold() in {x.casefold() for x in r["topics"]}]
@@ -93,11 +106,11 @@ def query(db_path,patch,before,topic=None):
             continue
         result.setdefault(status,[]).append(row)
     return {"patch":patch,"before_exclusive":before,"evidence":result,"training_labels":0,
-            "note":"Reference only. Historical version, rights, applicability and feature validity must be verified separately."}
+            "note":"Temporary design reference only. Never use as training input or production evidence."}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--db",default="runtime/pro.sqlite")
+    p.add_argument("--db",default=DEFAULT_RESEARCH_DB)
     sub=p.add_subparsers(dest="command",required=True)
     i=sub.add_parser("import");i.add_argument("path")
     q=sub.add_parser("query");q.add_argument("--patch",required=True);q.add_argument("--before",required=True);q.add_argument("--topic")
