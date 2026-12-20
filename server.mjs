@@ -1,5 +1,6 @@
 import http from 'node:http';
-import {champions,playerSummary} from './src/riot.mjs';
+import {playerSummary} from './src/riot.mjs';
+import {loadCatalog} from './src/catalog.mjs';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -23,9 +24,11 @@ for(const site of ['inhouse','draft','pro'])if(mode==='all'||mode===site)routes[
 const server=http.createServer(async(req,res)=>{
  try{
   const path=new URL(req.url,'http://localhost').pathname;
-  if(path==='/api/champions'&&req.method==='GET'&&(mode==='all'||mode==='draft')){
+  if(path==='/api/champions'&&req.method==='GET' ){
      const patch=new URL(req.url,'http://localhost').searchParams.get('patch')??'';
-     return send(res,200,await champions(patch));
+     let stored=null;
+     try{stored=JSON.parse(readFileSync(new URL('./data/champions/catalog.json',base),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
+     return send(res,200,await loadCatalog(patch,{stored}));
   }
   if(path.startsWith('/api/')){
    if(mode!=='all'&&mode!=='inhouse')return send(res,404,{error:'서비스 없음'});
