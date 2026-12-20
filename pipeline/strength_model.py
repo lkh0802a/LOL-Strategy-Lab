@@ -82,7 +82,7 @@ def sigmoid(z):
 def softplus(z):
     return max(z,0)+math.log1p(math.exp(-abs(z)))
 
-def fit(rows,mode,penalty=0.02,pair_penalty=0.10,min_support=5,max_iter=600):
+def fit(rows,mode,penalty=0.02,pair_penalty=0.10,min_support=5,max_iter=600,optimizer='gradient'):
     if not rows or penalty<=0 or pair_penalty<=0 or min_support<1 or max_iter<1:
         raise ValueError("Invalid fit parameters or empty data")
     if {r["y"] for r in rows}!={0,1}:
@@ -96,6 +96,29 @@ def fit(rows,mode,penalty=0.02,pair_penalty=0.10,min_support=5,max_iter=600):
     y=[r["y"] for r in rows]
     penalties=[0.0 if k=="intercept" else pair_penalty if k.startswith(('["opponent_pair",','["ally_pair",')) else penalty for k in active]
     n=len(x)
+    if optimizer=='lbfgs':
+        import numpy as np
+        from scipy.sparse import csr_matrix
+        from scipy.optimize import minimize
+        from scipy.special import expit
+        ii=[];jj=[];vv=[]
+        for row_no,row in enumerate(x):
+            for j,v in row:ii.append(row_no);jj.append(j);vv.append(v)
+        matrix=csr_matrix((vv,(ii,jj)),shape=(n,len(active)),dtype=float)
+        labels=np.asarray(y,dtype=float);p=np.asarray(penalties,dtype=float)
+        def objective_sparse(w):
+            z=matrix@w
+            loss=np.mean(np.logaddexp(0,z)-labels*z)+0.5*np.dot(p*w,w)
+            grad=(matrix.T@(expit(z)-labels))/n+p*w
+            return float(loss),grad
+        result=minimize(objective_sparse,np.zeros(len(active)),method='L-BFGS-B',jac=True,
+            options={'maxiter':max_iter,'gtol':1e-8,'ftol':1e-14,'maxls':40})
+        cost,g=objective_sparse(result.x)
+        return {'mode':mode,'coefficients':dict(zip(active,map(float,result.x))),'support':dict(support),
+          'training_games':n,'penalty':penalty,'pair_penalty':pair_penalty,'min_support':min_support,
+          'iterations':int(result.nit),'converged':bool(result.success),'objective':cost,'optimizer':'L-BFGS-B',
+          'max_abs_gradient':float(np.max(np.abs(g))),'termination':str(result.message)}
+    if optimizer!='gradient':raise ValueError("Unknown optimizer")
     w=[0.0]*len(active)
     def objective(weights,gradient=False):
         cost=0.0

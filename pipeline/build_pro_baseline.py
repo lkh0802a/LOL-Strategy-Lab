@@ -13,6 +13,7 @@ from champion_data import normalize_name
 
 SOURCES=[
  {"year":2025,"url":"https://raw.githubusercontent.com/cbplexiglass/LoL-Esports-Regional-Analyses/ff34a9f935070b7a9c9610cff423eac1fd6deddc/2025_LoL_esports_match_data_from_OraclesElixir.csv"},
+ {"year":2026,"url":"https://raw.githubusercontent.com/chrisvu1007/league-of-legends-match-predictor/29838abc074d60a83c7a9638a456a2d366b5546d/data/2026_LoL_esports_match_data_from_OraclesElixir.csv"},
  {"year":2026,"url":"https://raw.githubusercontent.com/twodotone/finalLOL/192a8783278f7d1fb6e688d5525b702b8bbe6ec1/data/csv/2026_LoL_esports_match_data_from_OraclesElixir.csv"}
 ]
 LEAGUES={"LCK","LCK Cup","LPL","LEC","LCS","LTA N","LTA S","LTA","MSI","WCS","Worlds","FST","LCP","LTA North","LTA South"}
@@ -60,14 +61,17 @@ def build():
     root=pathlib.Path("runtime/pro-research");root.mkdir(parents=True,exist_ok=True)
     catalog=json.loads(pathlib.Path("data/champions/catalog.json").read_text())
     db_path=root/"matches.sqlite"; reports=[]
-    for src in SOURCES:
+    for i,src in enumerate(SOURCES):
         try:
-            path=root/(str(src["year"])+".csv")
+            path=root/(str(src["year"])+"-"+str(i)+".csv")
             acquired=download(src["url"],path)
             imported=import_snapshot(path,db_path)
-            reports.append({"year":src["year"],"download":acquired,"import":imported})
+            with sqlite3.connect(db_path) as db:
+                first,last=db.execute("SELECT min(played_at),max(played_at) FROM games WHERE snapshot=?",(imported["snapshot"],)).fetchone()
+            reports.append({"year":src["year"],"download":acquired,"import":imported,"first":first,"last":last})
         except (OSError,ValueError) as e:
             reports.append({"year":src["year"],"url":src["url"],"error":str(e)})
+    reports.sort(key=lambda r:(r['year'],not bool(r.get('last')),r.get('last') or ''),reverse=True)
     snaps=[r["import"]["snapshot"] for r in reports if "import" in r]
     if not snaps:raise ValueError("No verified CSV source downloaded: "+json.dumps(reports))
     with sqlite3.connect(db_path) as db:
@@ -78,7 +82,7 @@ def build():
     split=days[max(1,min(len(days)-1,int(len(days)*0.8)))]
     # Same league and patch mixture across date split is not guaranteed.
     try:
-        model=backtest(rows,split,min_support=10,max_iter=250)
+        model=backtest(rows,split,min_support=10,max_iter=1000,optimizer='lbfgs')
         metrics={k:{"test":v["test"],"converged":v["model"]["converged"]} for k,v in model["results"].items()}
         (root/"model.json").write_text(json.dumps(model,ensure_ascii=False,allow_nan=False))
         evaluation={"status":"research_only","split":split,"train":model["train_games"],"test":model["test_games"],"metrics":metrics}
@@ -90,7 +94,7 @@ def build():
         "excluded":dict(excluded),"unmatched":dict(unmatched),"leaguePatchCounts":[{"league":l,"patch":p,"games":n} for (l,p),n in sorted(patches.items())],
         "roleObservations":[{"champion":c["key"],"roles":{r:roles[c["key"],r] for r in ROLES}} for c in catalog["champions"]],
         "observations":observations,"evaluation":evaluation,
-        "limitations":"Retrospective identity mapping; cross-patch outcome associations; not current-patch strength, not causal, not win-probability recommendation."}
+        "limitations":"Overlapping source copies deduplicated by game key; latest-ending copy first. Retrospective identity mapping; cross-patch outcome associations; not current-patch strength, not causal, not win-probability recommendation."}
     (out/"observations.json").write_text(json.dumps(report,ensure_ascii=False,allow_nan=False,separators=(",",":"))+"\n")
     print(json.dumps({k:v for k,v in report.items() if k not in ("observations","roleObservations","leaguePatchCounts")},ensure_ascii=False))
 if __name__=="__main__":build()
