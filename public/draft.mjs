@@ -1,4 +1,4 @@
-import {$,el,handle} from './ui.mjs';
+import {$,el,handle,table} from './ui.mjs';
 import {ORDER,draftState,dimensions,grades} from '../src/draft.mjs';
 let actions=[],history=[],format='normal',catalog=[];
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
@@ -21,3 +21,19 @@ $('export').onclick=()=>{$('output').textContent=JSON.stringify({format,history,
 render();
 
 $('loadChampions').onclick=handle(async()=>{const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(!r.ok)throw Error(v.error);catalog=v.champions.map(c=>c.name);$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();});
+
+import {assessComposition} from '../src/assessment.mjs';
+import {exampleScenario} from '../src/scenario-example.mjs';
+const scenarioDirections={B:'블루 조건 우세 사례',R:'레드 조건 우세 사례',same_declared_status:'선언된 조건 상태 동일',both_blocked:'양쪽 차단',mixed:'혼합 / 상충',incomplete:'일부 미확인',unassessed:'미평가'};
+function clearScenario(){ $('scenarioSummary').replaceChildren();$('scenarioOutput').textContent=''; }
+$('scenarioInput').oninput=clearScenario;
+$('scenarioExample').onclick=()=>{clearScenario();$('scenarioStatus').textContent='가상 예제를 불러왔습니다. 비교 실행을 선택하세요.';$('scenarioInput').value=JSON.stringify(exampleScenario(),null,2);};
+$('scenarioRun').onclick=handle(()=>{
+ clearScenario();
+ const raw=$('scenarioInput').value;
+ if(raw.length>150000)throw Error('시나리오 입력 크기 제한');
+ const result=assessComposition(JSON.parse(raw));
+ $('scenarioSummary').append(table(['구도','선언된 사례 비교','전략 등급'],result.summary.map(r=>[r.dimension,scenarioDirections[r.direction]??r.direction,r.grade])));
+ $('scenarioSummary').append(el('p','실제 승률 및 상대적 전략 등급은 미평가입니다.','note'));
+ $('scenarioOutput').textContent=JSON.stringify(result,null,2);
+},'scenarioStatus');
