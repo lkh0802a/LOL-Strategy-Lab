@@ -10,7 +10,7 @@ function render(){
  if(!isAdmin){const p=data.players.find(p=>p.preferences);if(p){$('preferences').value=JSON.stringify({preferences:p.preferences,want:p.want??[],avoid:p.avoid??[],together:p.together??[],apart:p.apart??[]},null,2);$('ids').replaceChildren(table(['ID','참가자'],data.players.map(p=>[p.id,p.name])));}}
  $('type').value=data.type;
 }
-$('login').onclick=handle(async()=>{auth=$('token').value.trim();data=await api('session');$('token').value='';$('workspace').hidden=false;render();});
+$('login').onclick=handle(async()=>{$('tokens').textContent='';$('roster').value='';$('preferences').value='';$('ids').replaceChildren();$('candidates').replaceChildren();$('result').textContent='';$('workspace').hidden=true;auth=$('token').value.trim();data=await api('session');$('token').value='';$('workspace').hidden=false;render();});
 $('example').onclick=()=>{$('roster').value=JSON.stringify(Array.from({length:10},(_,i)=>({name:'가상 선수 '+(i+1),ratings:roles.map((_,j)=>j===i%5?65+(i%3)*5:40),preferences:roles.map((_,j)=>j===i%5?4:1),source:'가상 예시 — 실제 평가 아님'})),null,2);};
 $('register').onclick=handle(async()=>{if(!confirm('기존 세션을 새 명단으로 교체할까요? 이전 참가자 토큰은 무효화됩니다.'))return;data=await api('roster',{players:JSON.parse($('roster').value),type:$('type').value});$('tokens').textContent=data.tokens.map(p=>p.name+' / '+p.token).join('\n');$('roster').value='';render();});
 $('optimize').onclick=handle(async()=>{ $('optimize').disabled=true;try{const r=await api('optimize',{type:$('type').value});data=await api('session');render();$('result').textContent=r.candidates.length?'가능한 팀 분할 '+r.feasibleSplits+'개 · 배정 '+r.evaluated+'개 평가':'필수 조건을 모두 만족하는 배정이 없습니다. 거부 포지션 및 고정 팀 조건을 검토하세요.';}finally{$('optimize').disabled=false;}});
