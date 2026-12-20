@@ -17,3 +17,28 @@ $('import').onclick=handle(()=>{$('importReport').textContent='직접 입력 기
 $('oracleImport').onclick=handle(async()=>{const file=$('oracleFile').files[0];if(!file)throw Error('CSV 파일 선택 필요');if(file.size>150*1024*1024)throw Error('150MB 초과: CSV를 리그별로 분할하세요');const result=importOracle(await file.text(),{league:$('oracleLeague').value.trim()});$('importReport').textContent='Oracle CSV · 유효 '+result.matches.length+' / 경기 그룹 '+result.totalGroups+' · 비정상 행 '+result.malformedRows+' · 제외 '+JSON.stringify(result.rejected);load(result.matches);});
 $('match').onchange=()=>{match=matches[Number($('match').value)];$('step').value=0;replay();};
 $('step').oninput=replay;$('patch').oninput=render;$('team').oninput=render;
+
+let proReport=null,proNames=new Map();
+function proOptions(id,values){
+ $(id).replaceChildren(...values.map(v=>{const o=el('option',v);o.value=v;return o;}));
+}
+function showProRows(){
+ if(!proReport)return;
+ const league=$('proLeague').value,patch=$('proPatch').value,q=$('proChampion').value.toLowerCase();
+ const rows=proReport.observations.filter(x=>x.league===league&&x.patch===patch&&(proNames.get(x.champion)??x.champion).toLowerCase().includes(q)).sort((a,b)=>b.games-a.games);
+ const v=(r,k)=>r.metrics[k]?r.metrics[k].mean.toFixed(1)+' (n='+r.metrics[k].n+')':'—';
+ $('proRows').replaceChildren(table(['챔피언','포지션','경기','승리','GD@15','XPD@15','DPM'],rows.slice(0,100).map(r=>[proNames.get(r.champion)??r.champion,r.role,r.games,r.wins,v(r,'golddiffat15'),v(r,'xpdiffat15'),v(r,'dpm')])));
+ if(rows.length>100)$('proRows').append(el('p','100개 표시 · 챔피언명 검색 가능','muted'));
+}
+function patchOptions(){if(!proReport)return;proOptions('proPatch',[...new Set(proReport.leaguePatchCounts.filter(r=>r.league===$('proLeague').value).map(r=>r.patch))].reverse());showProRows();}
+$('proLeague').onchange=patchOptions;$('proPatch').onchange=showProRows;$('proChampion').oninput=showProRows;
+$('proLoad').onclick=handle(async()=>{
+ const r=await fetch('/api/pro-observations'),v=await r.json();if(!r.ok)throw Error(v.error);
+ const c=await fetch('/api/champions?patch='+encodeURIComponent(v.catalogVersion)),catalog=await c.json();if(!c.ok)throw Error(catalog.error);
+ proReport=v;proNames=new Map(catalog.champions.map(x=>[x.key,x.name]));
+ $('proStatus').textContent=v.games+'경기 · '+v.first+' ~ '+v.last+' · '+v.source;
+ const model=v.evaluation;
+ $('proSummary').replaceChildren(el('p','기준 모형: '+(model.status==='research_only'?'훈련 '+model.train+'경기 / 홀드아웃 '+model.test+'경기 · '+model.split:'평가 불가'),'note'));
+ if(model.metrics)$('proSummary').append(table(['모형','Log loss','Brier','정확도'],Object.entries(model.metrics).map(([k,m])=>[k,m.test.log_loss.toFixed(4),m.test.brier.toFixed(4),(m.test.accuracy*100).toFixed(1)+'%'])));
+ proOptions('proLeague',[...new Set(v.leaguePatchCounts.map(r=>r.league))]);patchOptions();
+},'proStatus');

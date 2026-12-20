@@ -106,3 +106,7 @@ Draft Lab 하단에서 가상 시나리오를 불러와 양 팀의 4+2 비교를
 ## 전체 챔피언 상세 프로필
 
 패치별 한·영 스킬 원자료를 등록하고 챔피언 조회 패널에 연결합니다. [프로필 데이터 계약](docs/CHAMPION_PROFILES.md). 기능 평가와 체급은 별도입니다.
+
+## 실경기 관측 및 스킬 메커니즘 증거
+
+[실경기 자료 및 기준 모형](docs/REAL_PRO_BASELINE.md) · [기능 검토 범위](docs/MECHANICAL_EVIDENCE.md). Pro Lab 관측 화면과 Draft Lab 상세 정보에서 자료를 분리해 표시합니다.

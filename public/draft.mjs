@@ -124,6 +124,16 @@ $('profileLoad').onclick=handle(async()=>{
   target.append(el('h3',a.slot+' · '+a.name),el('p',String(a.description??'').replace(/<[^>]*>/g,' ')));
   if(a.cooldown)target.append(el('p','재사용 대기시간 원자료: '+a.cooldown.join(' / '),'muted'));
  }
- target.append(el('p','21개 전략 기능: 미평가. 공식 스킬 정보와 전략적 평가를 구분합니다.','note'));
+ target.append(el('h3','공식 스킬의 메커니즘 증거 후보'));
+ target.append(table(['스킬','메커니즘','공식 영문 설명 근거'],p.mechanismEvidence.map(x=>[x.slot,x.mechanism,x.evidence])));
+ target.append(el('p','자동 추출 증거 후보는 검증된 기능이 아닙니다. 미검출은 부재가 아닙니다.','note'));
+ target.append(table(['전략 기능','검토 상태'],p.functionalReview.capabilities.map(c=>[c.label,c.state==='supported'?'조건부 기능 확인':'미평가'])));
+ if(p.reviewedProfile)target.append(table(['기능','검토 근거','필요 조건'],p.reviewedProfile.capabilities.map(c=>[c.function,c.explanation,c.conditions.join(', ')])));
+ try{
+  const response=await fetch('/api/pro-observations');if(request!==profileRequest)return;
+  if(response.ok){const obs=await response.json();if(request!==profileRequest)return;const row=obs.roleObservations.find(x=>x.champion===key);
+   if(row){target.append(el('h3','실제 프로 경기 포지션 관측'),el('p',obs.first+' ~ '+obs.last+' · 여러 패치 합산, 현재 경쟁력과 다름','note'),table(['포지션','관측 횟수'],Object.entries(row.roles).map(([k,v])=>[k,String(v)])));}
+  }
+ }catch(e){if(request===profileRequest)target.append(el('p','프로 관측 자료 조회 실패','note'));}
  $('profileStatus').textContent='공식 원자료 · '+p.resource;
 },'profileStatus');

@@ -31,6 +31,9 @@ const server=http.createServer(async(req,res)=>{
      try{stored=JSON.parse(readFileSync(new URL('./data/champions/catalog.json',base),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
      return send(res,200,await loadCatalog(patch,{stored}));
   }
+  if(path==='/api/pro-observations'&&req.method==='GET'){
+   try{return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/observations.json',base),'utf8')));}catch(e){if(e.code==='ENOENT')return send(res,404,{error:'실경기 관측 자료 미등록'});throw e;}
+  }
   if(path==='/api/champion-detail'&&req.method==='GET'){
    const q=new URL(req.url,'http://localhost').searchParams,patch=q.get('patch'),key=q.get('key');
    const file=detailPath(patch,key);
