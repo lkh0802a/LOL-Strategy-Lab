@@ -1,0 +1,347 @@
+[
+  {
+    "id": "1418-aurora",
+    "patch": "14.18",
+    "kind": "patch_change",
+    "source": "Riot Games",
+    "url": "https://www.leagueoflegends.com/en-us/news/game-updates/patch-14-18-notes/",
+    "published": "2024-09-10",
+    "topics": [
+      "Aurora",
+      "교전",
+      "공간 통제"
+    ],
+    "note": "R 최대 도약 거리 400→250, 지속시간 3/3.5/4→2/2.5/3초.",
+    "revision_status": "official_change_section",
+    "use": "mechanics_reference",
+    "changes": [
+      {
+        "target": "Aurora",
+        "field": "R.max_jump_distance",
+        "before": 400,
+        "after": 250,
+        "unit": "game_units"
+      },
+      {
+        "target": "Aurora",
+        "field": "R.duration_by_rank",
+        "before": [
+          3,
+          3.5,
+          4
+        ],
+        "after": [
+          2,
+          2.5,
+          3
+        ],
+        "unit": "seconds"
+      }
+    ]
+  },
+  {
+    "id": "1418-azir",
+    "patch": "14.18",
+    "kind": "patch_change",
+    "source": "Riot Games",
+    "url": "https://www.leagueoflegends.com/en-us/news/game-updates/patch-14-18-notes/",
+    "published": "2024-09-10",
+    "topics": [
+      "Azir",
+      "초반 구도",
+      "성장 구도"
+    ],
+    "note": "W 레벨 추가 피해 상한 77→45, 스킬 레벨별 AP 계수 55%→35/40/45/50/55%.",
+    "revision_status": "official_change_section",
+    "use": "mechanics_reference",
+    "changes": [
+      {
+        "target": "Azir",
+        "field": "W.level_bonus_damage_max",
+        "before": 77,
+        "after": 45,
+        "unit": "damage"
+      },
+      {
+        "target": "Azir",
+        "field": "W.ap_ratio_by_rank",
+        "before": [
+          0.55,
+          0.55,
+          0.55,
+          0.55,
+          0.55
+        ],
+        "after": [
+          0.35,
+          0.4,
+          0.45,
+          0.5,
+          0.55
+        ],
+        "unit": "ratio"
+      }
+    ]
+  },
+  {
+    "id": "1418-fleet",
+    "patch": "14.18",
+    "kind": "patch_change",
+    "source": "Riot Games",
+    "url": "https://www.leagueoflegends.com/en-us/news/game-updates/patch-14-18-notes/",
+    "published": "2024-09-10",
+    "topics": [
+      "Fleet Footwork",
+      "초반 구도",
+      "유지력"
+    ],
+    "note": "기민한 발놀림 회복 기본 범위 5~100→10~130, 원거리 회복 효율 60% 적용. 원거리/근거리 적용 차이 유지.",
+    "revision_status": "official_change_section",
+    "use": "mechanics_reference",
+    "changes": [
+      {
+        "target": "Fleet Footwork",
+        "field": "base_heal_range",
+        "before": [
+          5,
+          100
+        ],
+        "after": [
+          10,
+          130
+        ],
+        "unit": "health"
+      },
+      {
+        "target": "Fleet Footwork",
+        "field": "ranged_heal_multiplier",
+        "before": null,
+        "after": 0.6,
+        "unit": "ratio"
+      }
+    ]
+  },
+  {
+    "id": "1418-turret",
+    "patch": "14.18",
+    "kind": "patch_change",
+    "source": "Riot Games",
+    "url": "https://www.leagueoflegends.com/en-us/news/game-updates/patch-14-18-notes/",
+    "published": "2024-09-10",
+    "topics": [
+      "Turret",
+      "라인 스왑",
+      "운영 구도"
+    ],
+    "note": "초기 5분 요새화 피해 감소율 75→85%. 포탑 방어 및 스왑 비용 관련.",
+    "revision_status": "official_change_section",
+    "use": "mechanics_reference",
+    "changes": [
+      {
+        "target": "Turret",
+        "field": "early_fortification_damage_reduction",
+        "before": 0.75,
+        "after": 0.85,
+        "unit": "ratio"
+      }
+    ]
+  },
+  {
+    "id": "1418-shieldbow",
+    "patch": "14.18",
+    "kind": "patch_change",
+    "source": "Riot Games",
+    "url": "https://www.leagueoflegends.com/en-us/news/game-updates/patch-14-18-notes/",
+    "published": "2024-09-10",
+    "topics": [
+      "Immortal Shieldbow",
+      "생존력",
+      "교전"
+    ],
+    "note": "보호막 범위 320~720에서 근거리 400~700, 원거리 320~560으로 변경.",
+    "revision_status": "official_change_section",
+    "use": "mechanics_reference",
+    "changes": [
+      {
+        "target": "Immortal Shieldbow",
+        "field": "melee_shield_range",
+        "before": [
+          320,
+          720
+        ],
+        "after": [
+          400,
+          700
+        ],
+        "unit": "shield"
+      },
+      {
+        "target": "Immortal Shieldbow",
+        "field": "ranged_shield_range",
+        "before": [
+          320,
+          720
+        ],
+        "after": [
+          320,
+          560
+        ],
+        "unit": "shield"
+      }
+    ]
+  },
+  {
+    "id": "1418-intent",
+    "patch": "14.18",
+    "kind": "developer_intent",
+    "source": "Riot Games",
+    "url": "https://www.leagueoflegends.com/en-us/news/game-updates/patch-14-18-notes/",
+    "published": "2024-09-10",
+    "topics": [
+      "미드 원딜",
+      "라인 스왑",
+      "아이템"
+    ],
+    "note": "공식 개발 의도: 미드 원거리 딜러 우세와 스왑의 빈도를 낮추고 AP 폭딜 아이템 선택을 강화. 실제 효과는 미검증.",
+    "revision_status": "official_change_section",
+    "use": "human_review_only"
+  },
+  {
+    "id": "1417-intent",
+    "patch": "14.17",
+    "kind": "developer_intent",
+    "source": "Riot Games",
+    "url": "https://www.leagueoflegends.com/ko-kr/news/game-updates/patch-14-17-notes/",
+    "published": null,
+    "topics": [
+      "미드 원딜",
+      "탱커 서포터"
+    ],
+    "note": "이전 패치의 체계 변경 맥락. 수정된 문서로 버전 시점 검증 필요.",
+    "revision_status": "unverified",
+    "use": "human_review_only"
+  },
+  {
+    "id": "1418-yone-community",
+    "patch": "14.18",
+    "kind": "community",
+    "source": "Reddit r/PedroPeepos",
+    "url": "https://www.reddit.com/r/PedroPeepos/comments/1fhfkzi",
+    "published": "2024-09-15",
+    "topics": [
+      "Yone",
+      "메타 전망"
+    ],
+    "note": "당시 요네의 강세를 논의한 게시물. 검색 결과만 확인, 원문 접근 실패. 대표 여론 또는 확정 평가 아님.",
+    "revision_status": "snippet_only",
+    "use": "human_review_only"
+  },
+  {
+    "id": "1418-community-ksante",
+    "patch": "14.18",
+    "kind": "community",
+    "source": "Reddit r/leagueoflegends",
+    "url": "https://www.reddit.com/r/leagueoflegends/comments/1f9b6tv",
+    "published": "2024-09-05",
+    "topics": [
+      "KSante",
+      "라인 스왑",
+      "탱커"
+    ],
+    "note": "패치 프리뷰에 대한 커뮤니티 반응 사례. 표본 대표성 및 댓글 시각 검증 필요.",
+    "revision_status": "snippet_only",
+    "use": "human_review_only"
+  },
+  {
+    "id": "1418-supa",
+    "patch": "14.18",
+    "kind": "player_interview",
+    "source": "Sheep Esports",
+    "url": "https://www.sheepesports.com/en/articles/mdk-supa-there-s-always-at-least-one-western-team-in-quarters-we-ll-be-that-team/en",
+    "published": "2024-09-25",
+    "topics": [
+      "Jinx",
+      "Ezreal",
+      "라인 스왑"
+    ],
+    "note": "Supa의 플레이인 첫 경기 직후 메타 평가: 기존 시즌 파이널과 유사하고 바텀 선택지가 다양하다고 평가. 경기 전 자료가 아님.",
+    "revision_status": "unverified",
+    "use": "human_review_only",
+    "speaker": "Supa",
+    "team": "MAD Lions KOI",
+    "event_date": "2024-09-25",
+    "phase": "post_match"
+  },
+  {
+    "id": "1418-strafe",
+    "patch": "14.18",
+    "kind": "analyst",
+    "source": "Strafe Esports",
+    "url": "https://www.strafe.com/news/read/worlds-2024-meta-and-champions-to-expect/",
+    "published": "2024-08-23",
+    "topics": [
+      "Yone",
+      "Syndra",
+      "Jinx"
+    ],
+    "note": "월즈 메타 전망 문서. 본문이 2025-04-09 수정되어 당시 원문 검증 전에는 사전 예측 자료로 사용 금지.",
+    "revision_status": "edited_after_event",
+    "use": "human_review_only",
+    "last_modified": "2025-04-09"
+  },
+  {
+    "id": "2501-fearless",
+    "patch": "25.S1.1",
+    "kind": "rule_change",
+    "source": "Riot Games",
+    "url": "https://www.leagueoflegends.com/en-au/news/game-updates/patch-25-s1-1-notes/",
+    "published": "2025-01-07",
+    "topics": [
+      "피어리스",
+      "챔피언 풀",
+      "시리즈"
+    ],
+    "note": "2025 첫 프로 스플릿에 양 팀 사용 챔피언 재사용 금지 규칙 도입 공지. 개별 대회 적용은 별도 확인.",
+    "revision_status": "official_change_section",
+    "use": "mechanics_reference"
+  },
+  {
+    "id": "2501-media-day",
+    "patch": "25.S1.1",
+    "kind": "coach_interview",
+    "source": "국민일보",
+    "url": "https://www.kmib.co.kr/article/20250109500274",
+    "published": "2025-01-09",
+    "topics": [
+      "동적 티어",
+      "챔피언 풀",
+      "피어리스"
+    ],
+    "note": "LCK컵 미디어데이 감독 인터뷰 원문 참조. 제공자의 AI학습·수집 금지 표시로 기사 내용 저장·학습 제외, 링크만 보존.",
+    "revision_status": "rights_restricted",
+    "use": "link_only",
+    "event_date": "2025-01-08",
+    "last_modified": "2025-01-10"
+  },
+  {
+    "id": "2025-msi-gen",
+    "patch": "2025-MSI",
+    "kind": "player_interview",
+    "source": "Inven Global",
+    "url": "https://www.invenglobal.com/articles/19462/geng-defeats-t1-to-capture-2025-msi-crown-chovy-named-series-mvp-press-conference",
+    "published": "2025-07-14",
+    "topics": [
+      "피어리스",
+      "코인",
+      "운영 구도",
+      "오브젝트"
+    ],
+    "note": "결승 기자회견: 후반 세트의 챔피언 선택 제약과 오브젝트 중심 운영 관련 발언. 결승 이후 공개된 자료.",
+    "revision_status": "unverified",
+    "use": "human_review_only",
+    "event_date": "2025-07-12",
+    "phase": "post_match",
+    "speaker": "Gen.G players",
+    "team": "Gen.G"
+  }
+]
