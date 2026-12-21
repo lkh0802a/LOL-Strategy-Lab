@@ -11,7 +11,7 @@ from build_pro_baseline import SOURCES
 from download_pro import download
 from pro_data import import_snapshot
 from competitive_sample import catalog_map
-from competitive_backtest import role_policy
+from competitive_backtest import role_policy, ROLES
 from process_backtest import VALID, TEST, extract, finite, matrix, targets, fit_huber
 
 STATE = ("gold10", "gold15", "xp15", "cs15")
@@ -77,6 +77,29 @@ def experiment(rows):
             ("state_logistic",linear,[0,1,2,3]),("state_xgboost",tree,[0,1,2,3])):
         observed[name] = {part:scores(y[i],model.predict_proba(s[i][:,cols])[:,1])
             for part,i in (("validation",1),("test",2))}
+    # Compare role distribution on an identical complete-case cohort.
+    role_keys = [f"{role}_{metric}15" for role in ROLES for metric in ("gold","xp","cs")]
+    role_parts = [[r for r in part if all(finite(r["targets"].get(k)) for k in role_keys)] for part in parts]
+    role_report = {"counts": list(map(len,role_parts)), "features": role_keys}
+    if min(map(len,role_parts)) >= 100 and all(len({r["y"] for r in part}) == 2 for part in role_parts):
+        ry = [np.asarray([r["y"] for r in part]) for part in role_parts]
+        base = [np.asarray([state_vector(r) for r in part]) for part in role_parts]
+        expanded = [np.column_stack((b, [[r["targets"][k] for k in role_keys] for r in part])) for b,part in zip(base,role_parts)]
+        for label, arrays in (("aggregate",base),("role_distribution",expanded)):
+            model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+            model.fit(arrays[0],ry[0])
+            role_report[label] = {name:scores(ry[i],model.predict_proba(arrays[i])[:,1]) for name,i in (("validation",1),("test",2))}
+        role_report["draftProcess"] = {}
+        rp = role_policy(role_parts[0])
+        for mode in ("player","champion","synergy"):
+            rx,ri = matrix(role_parts[0],mode,rp)
+            rv,_ = matrix(role_parts[1],mode,rp,ri)
+            rt,_ = matrix(role_parts[2],mode,rp,ri)
+            entry = {}
+            for k in role_keys:
+                w,ok,_ = fit_huber(rx,targets(role_parts[0],k),ri)
+                entry[k] = {"converged":ok,"validationMAE":float(np.mean(abs(targets(role_parts[1],k)-rv@w))),"testMAE":float(np.mean(abs(targets(role_parts[2],k)-rt@w)))}
+            role_report["draftProcess"][mode] = entry
     policy = role_policy(train)
     draft = {}
     for mode in ("team","player","champion","synergy"):
@@ -105,7 +128,7 @@ def experiment(rows):
             "xgboost_point":scores(y[2],tree.predict_proba(mu_t)[:,1])}
         draft[mode] = entry
     return {"counts":counts,"totalCounts":total,"stateFeatures":list(STATE),
-        "observedStateModels":observed,"draftModels":draft,
+        "observedStateModels":observed,"draftModels":draft,"roleDistribution":role_report,
         "testPatches":dict(collections.Counter(r["patch"] for r in test)),
         "testFirst":min(r["day"] for r in test),"testLast":max(r["day"] for r in test)}
 
