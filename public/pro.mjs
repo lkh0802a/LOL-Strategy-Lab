@@ -1,3 +1,4 @@
+import {selectPerspectives} from '../src/perspectives.mjs';
 import {$,el,table,handle} from './ui.mjs';
 import {ORDER,draftState,frequencies,validateMatch} from '../src/draft.mjs';
 import {importOracle} from '../src/oracle.mjs';
@@ -74,3 +75,35 @@ $('vodLoad').onclick=handle(async()=>{
  }
  $('vodStatus').textContent=data.videos.length+'개 영상 링크 · 화면 관찰 완료 '+data.videos.filter(v=>v.verification==='reviewed').length+'개';
 },'vodStatus');
+
+let perspectives=null;
+function showPerspectives(){
+ if(!perspectives)return;
+ const r=selectPerspectives(perspectives,{patch:$('perspectivePatch').value,asOf:$('perspectiveDate').value,language:$('perspectiveLanguage').value});
+ const t=$('perspectiveRows');t.replaceChildren();
+ if(r.note){const p=el('p'),a=el('a','공식 패치 노트 · '+r.note.publishedDay);a.href=r.note.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);t.append(p);}
+ const section=(title,rows)=>{
+  t.append(el('h3',title+' ('+rows.length+')'));
+  if(!rows.length){t.append(el('p','해당 관점 자료 없음 · 미평가','note'));return;}
+  for(const c of rows){
+   const p=el('p'),a=el('a',c.source.author+' · '+c.source.publishedDay+' · '+c.source.language);a.href=c.source.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);
+   t.append(p,el('p',c.patches.join(' / ')+' · '+c.timing+' · '+c.region+' · '+c.condition,'muted'),el('p',c.summary),el('p','검증 과제: '+c.check,'note'));
+  }
+ };
+ section('동일 패치 관점 · 미검증 가설',r.current);
+ section('과거 자료 기반 해당 패치 전망',r.forecasts);
+ section('다른 패치 또는 혼합 자료 · 직접 적용 금지',r.context);
+ t.append(el('h3','영상 출처 · 내용 미검토'));
+ for(const s of r.unreviewed){const p=el('p'),a=el('a',s.publisher+' · '+s.author+' · '+s.language+' · '+s.publishedDay);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);t.append(p);}
+ $('perspectiveStatus').textContent='기준일 이전 발언만 표시 · 같은 패치 '+r.current.length+'개 · 통계적 합의나 평가 점수 없음';
+}
+$('perspectiveLoad').onclick=handle(async()=>{
+ const res=await fetch('/api/pro-perspectives'),v=await res.json();if(!res.ok)throw Error('관점 자료 조회 실패');
+ perspectives=v;
+ const patches=[...new Set([...v.patchNotes.map(x=>x.patch),...v.claims.flatMap(x=>x.patches)])].sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
+ proOptions('perspectivePatch',patches);
+ if(patches.includes('26.20'))$('perspectivePatch').value='26.20';
+ proOptions('perspectiveLanguage',['',...new Set(v.sources.map(x=>x.language))]);$('perspectiveLanguage').options[0].textContent='전체 언어';
+ $('perspectiveDate').value=v.asOf;showPerspectives();
+},'perspectiveStatus');
+for(const id of ['perspectivePatch','perspectiveDate','perspectiveLanguage'])$(id).onchange=handle(showPerspectives,'perspectiveStatus');

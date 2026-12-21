@@ -1,0 +1,399 @@
+{
+  "version": 1,
+  "asOf": "2026-12-21",
+  "sourcePolicy": "Editorial summaries of reviewed public text; not raw transcripts. Video metadata only unless actually reviewed. Hypotheses not labels, not representative sampling.",
+  "patchNotes": [
+    {
+      "patch": "26.18",
+      "publishedDay": "2026-09-09",
+      "url": "https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-18-notes/",
+      "kind": "official_note",
+      "competitionEffectiveDay": null,
+      "dataDragonVersion": null
+    },
+    {
+      "patch": "26.19",
+      "publishedDay": "2026-09-22",
+      "url": "https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-19-notes/",
+      "kind": "official_note",
+      "competitionEffectiveDay": null,
+      "dataDragonVersion": null
+    },
+    {
+      "patch": "26.20",
+      "publishedDay": "2026-10-06",
+      "url": "https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-20-notes/",
+      "kind": "official_note",
+      "competitionEffectiveDay": null,
+      "dataDragonVersion": null
+    },
+    {
+      "patch": "26.21",
+      "publishedDay": "2026-10-20",
+      "url": "https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-21-notes/",
+      "kind": "official_note",
+      "competitionEffectiveDay": null,
+      "dataDragonVersion": null
+    },
+    {
+      "patch": "26.22",
+      "publishedDay": "2026-11-03",
+      "url": "https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-22-notes/",
+      "kind": "official_note",
+      "competitionEffectiveDay": null,
+      "dataDragonVersion": null
+    },
+    {
+      "patch": "26.23",
+      "publishedDay": "2026-11-17",
+      "url": "https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-23-notes/",
+      "kind": "official_note",
+      "competitionEffectiveDay": null,
+      "dataDragonVersion": null
+    },
+    {
+      "patch": "26.24",
+      "publishedDay": "2026-12-08",
+      "url": "https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-24-notes/",
+      "kind": "official_note",
+      "competitionEffectiveDay": null,
+      "dataDragonVersion": null
+    }
+  ],
+  "sources": [
+    {
+      "id": "keria-20261018",
+      "publisher": "PS Esports",
+      "author": "Keria (선수 인터뷰)",
+      "language": "ko",
+      "publishedDay": "2026-10-18",
+      "kind": "player_interview",
+      "url": "https://ps-esports.kr/article/AlZwXtcV",
+      "review": "text_reviewed",
+      "origin": "keria-20261018"
+    },
+    {
+      "id": "reapered-20261023",
+      "publisher": "PS Esports",
+      "author": "Reapered (감독 인터뷰, 영어 게재)",
+      "language": "en",
+      "publishedDay": "2026-10-23",
+      "kind": "coach_interview",
+      "url": "https://ps-esports.kr/en/article/l9dxwx7t",
+      "review": "text_reviewed",
+      "origin": "reapered-20261023"
+    },
+    {
+      "id": "tom-20261109",
+      "publisher": "PS Esports",
+      "author": "Tom (감독 인터뷰)",
+      "language": "ko",
+      "publishedDay": "2026-11-09",
+      "kind": "coach_interview",
+      "url": "https://ps-esports.kr/article/ZLL7dyLR",
+      "review": "text_reviewed",
+      "origin": "tom-20261109"
+    },
+    {
+      "id": "draftlabjp-20261014",
+      "publisher": "DRAFT LAB JP",
+      "author": "DRAFT LAB JP",
+      "language": "ja",
+      "publishedDay": "2026-10-14",
+      "kind": "analysis_article",
+      "url": "https://note.com/draftlabjp/n/n857363b9e2d0",
+      "review": "text_reviewed",
+      "origin": "draftlabjp-20261014"
+    },
+    {
+      "id": "phroxzon-20261114",
+      "publisher": "Hotspawn",
+      "author": "Phroxzon (개발자 인터뷰), Davide Xu",
+      "language": "en",
+      "publishedDay": "2026-11-14",
+      "kind": "developer_interview",
+      "url": "https://www.hotspawn.com/league-of-legends/news/riot-phroxzon-worlds-2026-interview",
+      "review": "text_reviewed",
+      "origin": "phroxzon-20261114"
+    },
+    {
+      "id": "movistar-20261020",
+      "publisher": "Movistar eSports",
+      "author": "Libertein",
+      "language": "es",
+      "publishedDay": "2026-10-20",
+      "kind": "analysis_article",
+      "url": "https://movistaresports.com/los-mejores-campeones-de-worlds-2026/",
+      "review": "text_reviewed",
+      "origin": "movistar-20261020"
+    },
+    {
+      "id": "gamek-20261118",
+      "publisher": "GameK / Đời Sống Pháp Luật",
+      "author": "Nam Minh",
+      "language": "vi",
+      "publishedDay": "2026-11-18",
+      "kind": "analysis_article",
+      "url": "https://gamek.vn/mot-vi-tuong-mang-den-noi-that-vong-nhat-tai-cktg-2026-178261118021727503.chn",
+      "review": "text_reviewed",
+      "origin": "doisongphapluat-vayne-20261118"
+    },
+    {
+      "id": "sheep-20261004",
+      "publisher": "Sheep Esports",
+      "author": "Ilyas Marchoude",
+      "language": "en",
+      "publishedDay": "2026-10-04",
+      "kind": "analysis_article",
+      "url": "https://www.sheepesports.com/us/articles/breaking-down-the-meta-of-every-worlds-2026-region/en",
+      "review": "text_reviewed",
+      "origin": "sheep-20261004"
+    },
+    {
+      "id": "caedrel-20261006",
+      "publisher": "Caedrel",
+      "author": "Caedrel / Nymaera / Loop / MoleculeLOL",
+      "language": "en",
+      "publishedDay": "2026-10-06",
+      "kind": "analysis_video",
+      "url": "https://www.youtube.com/watch?v=rsavnTfqMrM",
+      "review": "metadata_only",
+      "origin": "caedrel-20261006"
+    },
+    {
+      "id": "otp-20261101",
+      "publisher": "OTP",
+      "author": "OTP",
+      "language": "fr",
+      "publishedDay": "2026-11-01",
+      "kind": "analysis_video",
+      "url": "https://www.youtube.com/watch?v=_OvX956aCvI",
+      "review": "metadata_only",
+      "origin": "otp-20261101"
+    },
+    {
+      "id": "bilibili-20261025",
+      "publisher": "Bilibili",
+      "author": "미확인",
+      "language": "zh",
+      "publishedDay": "2026-10-25",
+      "kind": "analysis_video",
+      "url": "https://www.bilibili.com/video/BV1gTHG6kEzu/",
+      "review": "metadata_only",
+      "origin": "bilibili-20261025"
+    }
+  ],
+  "claims": [
+    {
+      "id": "keria-util",
+      "sourceId": "keria-20261018",
+      "topic": "support_role",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "pre_main_stage",
+      "region": "LCK / Worlds",
+      "condition": "미드·정글 화력과 조합 구성",
+      "summary": "유틸 서포터의 선픽 부담이 커졌으며, 정글의 성격에 맞추어 서포터 역할을 선택해야 한다는 견해.",
+      "check": "유틸 서포터 선택 시점과 미드·정글의 기능, 상대 조합을 같은 패치에서 비교.",
+      "locator": "유틸폿, 요즘에는 생각을 많이 하면서 뽑아야",
+      "status": "hypothesis"
+    },
+    {
+      "id": "keria-late",
+      "sourceId": "keria-20261018",
+      "topic": "series_depth",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "pre_main_stage",
+      "region": "Worlds",
+      "condition": "BO1/BO3와 BO5 후반 세트의 차이",
+      "summary": "성장형 원딜의 다양한 선택지는 짧은 시리즈보다 BO5 후반에 늘어날 수 있다는 예상.",
+      "check": "경기 수 및 앞선 세트 소비 카드를 통제하고 세트 번호별 원딜 유형을 비교.",
+      "locator": "하이퍼 캐리 원딜과 대회 방식",
+      "status": "hypothesis"
+    },
+    {
+      "id": "reapered-stage",
+      "sourceId": "reapered-20261023",
+      "topic": "stage_adaptation",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "post_play_in",
+      "region": "Worlds",
+      "condition": "플레이인과 본선 팀의 연습 상대 차이",
+      "summary": "플레이인에서 형성된 메타 해석이 본선으로 그대로 이어지지 않을 수 있다는 감독 견해.",
+      "check": "동일 패치에서 스테이지·참가팀·BO 형식을 분리하여 픽밴 변화를 확인.",
+      "locator": "메타 방향에 대한 질문",
+      "status": "hypothesis"
+    },
+    {
+      "id": "reapered-build",
+      "sourceId": "reapered-20261023",
+      "topic": "build_adaptation",
+      "patches": [
+        "26.18",
+        "26.19",
+        "26.20"
+      ],
+      "scope": "mixed_patch",
+      "timing": "post_play_in",
+      "region": "Worlds",
+      "condition": "연속적인 아이템 하향과 정글 빌드 대체",
+      "summary": "주요 정글러는 아이템 하향 이후에도 대체 빌드로 기용될 수 있다는 견해.",
+      "check": "아이템 구매 및 시간대별 교전 지표를 각 패치별로 분리하여 확인.",
+      "locator": "Sundered Sky 관련 문답",
+      "status": "hypothesis"
+    },
+    {
+      "id": "tom-tempo",
+      "sourceId": "tom-20261109",
+      "topic": "early_tempo",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "post_semifinal",
+      "region": "Worlds",
+      "condition": "시리즈 초중반 세트",
+      "summary": "앞선 세트에서는 초반 템포를 확보하고 초기 오브젝트로 연결하는 선택이 중요했다는 평가.",
+      "check": "세트 번호, 초기 골드·오브젝트 획득, 조합을 함께 확인.",
+      "locator": "롤드컵 메타 평가",
+      "status": "hypothesis"
+    },
+    {
+      "id": "tom-top",
+      "sourceId": "tom-20261109",
+      "topic": "counterpick_tradeoff",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "post_semifinal",
+      "region": "T1 vs BLG",
+      "condition": "BO5 후반에 블라인드 탑 후보가 소진된 상황",
+      "summary": "안정적인 탑 선픽 후보의 감소로 후픽 메리트가 커진다고 보았고 성장 가치도 고려했다는 설명.",
+      "check": "피어리스 제외 목록과 선후픽, 정글 개입, 실제 탑 성장 경로를 검토.",
+      "locator": "4세트 탑 베인 선택 이유",
+      "status": "hypothesis"
+    },
+    {
+      "id": "tom-ban",
+      "sourceId": "tom-20261109",
+      "topic": "ban_build_up",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "post_semifinal",
+      "region": "T1 vs BLG",
+      "condition": "1페이즈 밴에서 첫 픽 준비",
+      "summary": "상대의 잭스 활용력과 올라프 확보의 상대적 가치 상승을 함께 고려해 선행 밴을 했다는 설명.",
+      "check": "해당 경기 공식 순서와 후보 제약을 복원하고 다른 밴의 기회비용을 비교.",
+      "locator": "1페이즈 잭스 밴 설명",
+      "status": "hypothesis"
+    },
+    {
+      "id": "jp-pool",
+      "sourceId": "draftlabjp-20261014",
+      "topic": "team_adaptation",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "forecast_from_mixed_history",
+      "timing": "pre_event",
+      "region": "LCK / Worlds",
+      "condition": "2026년 이전 경기와 월즈 패치 전망",
+      "summary": "여러 포지션에 대안 카드가 있는 팀은 주요 픽을 제거당해도 다른 승리 경로를 구성할 가능성이 있다는 분석.",
+      "check": "이전 패치의 선수별 선택 폭과 26.20의 실제 대안 조합을 구분하여 검증.",
+      "locator": "02 Gen.G 분석 및 방법론",
+      "status": "hypothesis"
+    },
+    {
+      "id": "phroxzon-blind",
+      "sourceId": "phroxzon-20261114",
+      "topic": "counterpick_tradeoff",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "event_review",
+      "region": "Worlds",
+      "condition": "안정적인 탑 블라인드 픽과 카운터의 선택",
+      "summary": "강한 블라인드 탑 후보가 많이 남아 카운터픽 유인이 충분히 실현되지 못한다는 개발자 평가.",
+      "check": "탑 픽 순서와 세트별 후보 고갈, 상성 및 교전 성과를 함께 비교.",
+      "locator": "Worlds 2026 Meta / Fearless Draft",
+      "status": "hypothesis"
+    },
+    {
+      "id": "phroxzon-adapt",
+      "sourceId": "phroxzon-20261114",
+      "topic": "series_depth",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "event_review",
+      "region": "Worlds",
+      "condition": "다전제 초반과 후반 세트",
+      "summary": "시리즈 초반은 기본기, 후반은 적응력을 더 시험한다는 개발자 관점.",
+      "check": "세트별 합법 후보 감소와 대체 조합 변화, 팀별 선택 폭을 비교.",
+      "locator": "Fearless Draft puts more weight on adaptation",
+      "status": "hypothesis"
+    },
+    {
+      "id": "movistar-stage",
+      "sourceId": "movistar-20261020",
+      "topic": "stage_adaptation",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "play_in_only",
+      "region": "Worlds",
+      "condition": "플레이인 종료 전후, BO5 관측 없음",
+      "summary": "당시 녹턴을 비롯한 우선 카드의 위상이 높다고 해석했으나 토너먼트 진행에 따라 메타가 달라질 여지를 남겼다.",
+      "check": "플레이인과 본선에서 밴픽 빈도를 각각 재계산하고 참가팀 차이를 고려.",
+      "locator": "Play-In 통계 및 BO5 유보",
+      "status": "hypothesis"
+    },
+    {
+      "id": "gamek-vayne",
+      "sourceId": "gamek-20261118",
+      "topic": "counterpick_tradeoff",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "post_event",
+      "region": "Worlds",
+      "condition": "탑 베인의 성장 투자와 초반 취약성",
+      "summary": "탑 베인의 후반 잠재력에도 불구하고 초반 견제와 성장 자원 의존도가 위험 요소라는 매체 해석.",
+      "check": "독립 경기 자료로 표본 수·상대 탑·정글 개입·아이템 타이밍을 검증; 소표본 승률로 일반화하지 않음.",
+      "locator": "Vayne 실패 원인 분석",
+      "status": "hypothesis"
+    },
+    {
+      "id": "sheep-regions",
+      "sourceId": "sheep-20261004",
+      "topic": "regional_meta",
+      "patches": [
+        "26.16",
+        "26.17"
+      ],
+      "scope": "mixed_patch",
+      "timing": "pre_event",
+      "region": "LCK / LPL / LEC / LCS / LCP / CBLOL",
+      "condition": "서머 플레이오프 대부분 26.16–26.17, 일부 다른 패치 가능",
+      "summary": "지역별 정글 선호가 달랐으며 이전 경기의 선택 분포를 월즈 패치와 분리할 필요가 있다는 분석.",
+      "check": "실제 경기 패치·리그별로 정글 픽과 밴을 재집계; 혼합 표본의 수치를 단일 패치에 적용하지 않음.",
+      "locator": "역할별 지역 메타 및 데이터 범위",
+      "status": "hypothesis"
+    }
+  ]
+}

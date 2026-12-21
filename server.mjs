@@ -26,6 +26,7 @@ for(const site of ['inhouse','draft','pro'])if(mode==='all'||mode===site)routes[
 if(mode==='all'||mode==='draft'||mode==='pro'){routes['/src/draft-evidence.mjs']=['src/draft-evidence.mjs','text/javascript'];routes['/assets/evidence-view.mjs']=['public/evidence-view.mjs','text/javascript'];}
 if(mode==='all'||mode==='draft'){routes['/src/decision-context.mjs']=['src/decision-context.mjs','text/javascript'];routes['/assets/decision-view.mjs']=['public/decision-view.mjs','text/javascript'];}
 if(mode==='all'||mode==='draft'||mode==='pro'){routes['/src/meta-evolution.mjs']=['src/meta-evolution.mjs','text/javascript'];routes['/assets/meta-view.mjs']=['public/meta-view.mjs','text/javascript'];}
+if(mode==='all'||mode==='pro')routes['/src/perspectives.mjs']=['src/perspectives.mjs','text/javascript'];
 let atlasCache=null;
 const server=http.createServer(async(req,res)=>{
  try{
@@ -42,6 +43,9 @@ const server=http.createServer(async(req,res)=>{
    if(patch!==c.patch)return send(res,404,{error:'이 버전의 메커니즘 자료가 등록되지 않았습니다'});
    if(!atlasCache||atlasCache.version!==patch)atlasCache=buildAtlas(c,(v,k)=>JSON.parse(readFileSync(new URL('./'+detailPath(v,k),base),'utf8')));
    return send(res,200,atlasCache);
+  }
+  if(path==='/api/pro-perspectives'&&req.method==='GET'&&(mode==='all'||mode==='pro')){
+   return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/analyst-perspectives.json',base),'utf8')));
   }
   if(path==='/api/pro-vods'&&req.method==='GET'&&(mode==='all'||mode==='pro')){
    return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/vod-index.json',base),'utf8')));
