@@ -274,8 +274,10 @@ def run():
             scope["domainModels"][mode][group] = {name:scores(np.asarray([r["y"] for r in part]),model.predict_proba(vec.transform([domain_features(r,mode) for r in part]))[:,1]) for name,part in zip(("validation","test"),complete[group][1:]) if len(part)>=100}
     # Current catalog tags are coarse retrospective descriptors, not historical mechanics.
     catalog = json.loads(pathlib.Path("data/champions/catalog.json").read_text())
-    tags = {str(c["key"]):c.get("tags",[]) for c in catalog["champions"]}
-    tag_scope = {"catalogPatch":catalog["patch"],"historicalMechanics":False}
+    tags = {c["name"]:c.get("tags",[]) for c in catalog["champions"]}
+    missing_tags = sorted({c for row in expanded for side in ("B","R") for c in row[side] if not tags.get(c)})
+    if missing_tags: raise ValueError("Missing champion tags: "+str(missing_tags))
+    tag_scope = {"catalogPatch":catalog["patch"],"historicalMechanics":False,"missingTags":missing_tags,"coveredChampions":len({c for row in expanded for side in ("B","R") for c in row[side]})}
     train = complete["all"][0]
     def tag_features(r,mode):
         f = domain_features(r,"group")
