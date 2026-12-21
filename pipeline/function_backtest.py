@@ -108,7 +108,17 @@ def run():
         x=vec.fit_transform(masked(parts[0],n))
         model=LogisticRegression(C=.1,max_iter=2000).fit(x,[r["y"] for r in parts[0]])
         partial[str(n)]={label:scores(np.asarray([r["y"] for r in part]),model.predict_proba(vec.transform(masked(part,n)))[:,1]) for label,part in zip(("validation","test"),parts[1:])}
-    report={"partialMasked":partial,"hierarchy":hierarchy,"counts":list(map(len,parts)),"excluded":excluded,"catalogPatch":catalog["patch"],
+    from role_evidence import evidence,query
+    role_report={}
+    for label,part in zip(("validation","test"),parts[1:]):
+        history=parts[0] if label=="validation" else parts[0]+parts[1]
+        cutoff=min(r["day"] for r in part)
+        role_report[label]={}
+        for half in (30,90,180):
+            idx=evidence(history,cutoff,half)
+            obs=[query(idx,c,pos,r["players"].get((side,pos))) for r in part for side in ("B","R") for pos,c in zip(ROLES,r[side])]
+            role_report[label][str(half)]={"appearances":len(obs),"unseenRole":sum(x["status"]=="unknown" for x in obs),"unseenPlayerRoleChampion":sum(x.get("playerEvidence")=="unknown" for x in obs),"missingPlayer":sum("playerEvidence" not in x for x in obs),"roleLogLoss":float(-np.mean(np.log([x["roleUsage"] for x in obs])))}
+    report={"roleEvidence":role_report,"partialMasked":partial,"hierarchy":hierarchy,"counts":list(map(len,parts)),"excluded":excluded,"catalogPatch":catalog["patch"],
         "coveredChampions":len([v for v in funcs.values() if v]),"models":{},
         "limitations":"Current-patch lexical proxies applied retrospectively; no causal or production claims; repeated holdout."}
     for mode in ("player","identity","functions","relations"):
