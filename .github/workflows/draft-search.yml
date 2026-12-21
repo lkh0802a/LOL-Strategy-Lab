@@ -5,6 +5,7 @@ on:
     paths:
       - pipeline/draft_search.py
       - pipeline/partial_draft.py
+      - pipeline/role_evidence.py
       - .github/workflows/draft-search.yml
   workflow_dispatch:
 jobs:
@@ -17,3 +18,4 @@ jobs:
           python-version: '3.12'
       - run: python pipeline/draft_search.py
       - run: python pipeline/partial_draft.py
+      - run: python pipeline/role_evidence.py
