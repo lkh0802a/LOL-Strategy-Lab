@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "asOf": "2026-12-21",
+  "videos": [
+    {
+      "id": "fFlOTEiQ9x0",
+      "url": "https://www.youtube.com/watch?v=fFlOTEiQ9x0",
+      "title": "GEN vs BLG | WORLDS 2026 | Finals",
+      "publisher": "LoL Esports",
+      "event": "Worlds 2026",
+      "teams": [
+        "GEN",
+        "BLG"
+      ],
+      "published": "2026-11-14",
+      "kind": "full_broadcast",
+      "scope": "series",
+      "verification": "metadata_only",
+      "observations": [],
+      "matchId": null
+    },
+    {
+      "id": "qhldObL8zpY",
+      "url": "https://www.youtube.com/watch?v=qhldObL8zpY",
+      "title": "GEN vs BLG 매치 하이라이트 | 결승전 | 2026 월드 챔피언십",
+      "publisher": "LCK",
+      "event": "Worlds 2026",
+      "teams": [
+        "GEN",
+        "BLG"
+      ],
+      "published": "2026-11-14",
+      "kind": "highlights",
+      "scope": "series",
+      "verification": "metadata_only",
+      "observations": [],
+      "matchId": null
+    },
+    {
+      "id": "fQFeYy7ZqPU",
+      "url": "https://www.youtube.com/watch?v=fQFeYy7ZqPU",
+      "title": "GEN vs HLE | 2026 Wooribank LCK Grand Finals",
+      "publisher": "LCK Global",
+      "event": "LCK 2026",
+      "teams": [
+        "GEN",
+        "HLE"
+      ],
+      "published": "2026-09-12",
+      "kind": "full_broadcast",
+      "scope": "series",
+      "verification": "metadata_only",
+      "observations": [],
+      "matchId": null
+    }
+  ],
+  "archives": [
+    {
+      "publisher": "네이버 e스포츠",
+      "url": "https://game.naver.com/esports/League_of_Legends/videos"
+    }
+  ],
+  "notes": "Published date is video publication date, not asserted match date. No video frames or captions reviewed; no observations or match IDs inferred. Official links only, no media copied."
+}

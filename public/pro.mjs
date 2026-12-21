@@ -57,3 +57,20 @@ $('storedReplays').onclick=handle(async()=>{
  const r=await fetch('/api/pro-replays'),v=await r.json();if(!r.ok)throw Error(v.error);
  load(v);$('importReport').textContent='저장된 '+v.length+'경기 · 일반 토너먼트 순서 재구성, 실제 순서·피어리스 미확인';
 });
+
+$('vodLoad').onclick=handle(async()=>{
+ const response=await fetch('/api/pro-vods'),data=await response.json();
+ if(!response.ok)throw Error('영상 자료 조회 실패');
+ const target=$('vodRows');target.replaceChildren();
+ for(const v of data.videos){
+  const url=new URL(v.url);
+  if(url.origin!=='https://www.youtube.com'||url.pathname!=='/watch'||url.searchParams.get('v')!==v.id)continue;
+  const row=el('p'),a=el('a',v.title);a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';
+  row.append(a,document.createTextNode(' · '+v.publisher+' · 게시 '+v.published+' · '+(v.kind==='full_broadcast'?'전체 중계':'하이라이트')+' · 영상 내용 미검토'));target.append(row);
+ }
+ for(const v of data.archives??[]){
+  const url=new URL(v.url);if(url.origin!=='https://game.naver.com')continue;
+  const p=el('p'),a=el('a',v.publisher+' 다시보기');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';p.append(a);target.append(p);
+ }
+ $('vodStatus').textContent=data.videos.length+'개 영상 링크 · 화면 관찰 완료 '+data.videos.filter(v=>v.verification==='reviewed').length+'개';
+},'vodStatus');

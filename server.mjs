@@ -43,6 +43,9 @@ const server=http.createServer(async(req,res)=>{
    if(!atlasCache||atlasCache.version!==patch)atlasCache=buildAtlas(c,(v,k)=>JSON.parse(readFileSync(new URL('./'+detailPath(v,k),base),'utf8')));
    return send(res,200,atlasCache);
   }
+  if(path==='/api/pro-vods'&&req.method==='GET'&&(mode==='all'||mode==='pro')){
+   return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/vod-index.json',base),'utf8')));
+  }
   if(path==='/api/pro-replays'&&req.method==='GET'){
    try{return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/replays.json',base),'utf8')));}catch(e){if(e.code==='ENOENT')return send(res,404,{error:'저장 경기 미등록'});throw e;}
   }

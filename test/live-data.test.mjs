@@ -37,7 +37,7 @@ test('three routes and offline catalog, detail and pro API smoke',async()=>{
    child.on('error',e=>{clearTimeout(timer);reject(e);});
    child.on('exit',()=>{clearTimeout(timer);reject(Error('server exited'));});
   });
-  for(const path of ['/draft','/pro','/inhouse','/src/observed-candidates.mjs','/src/draft-evidence.mjs','/assets/evidence-view.mjs','/src/decision-context.mjs','/assets/decision-view.mjs','/src/meta-evolution.mjs','/assets/meta-view.mjs','/api/champions','/api/champion-detail?patch=16.24.1&key=54','/api/pro-observations','/api/pro-replays','/api/champion-atlas?patch=16.24.1']){
+  for(const path of ['/draft','/pro','/inhouse','/src/observed-candidates.mjs','/src/draft-evidence.mjs','/assets/evidence-view.mjs','/src/decision-context.mjs','/assets/decision-view.mjs','/src/meta-evolution.mjs','/assets/meta-view.mjs','/api/champions','/api/champion-detail?patch=16.24.1&key=54','/api/pro-observations','/api/pro-replays','/api/pro-vods','/api/champion-atlas?patch=16.24.1']){
    const r=await fetch(origin+path);assert.equal(r.status,200,path);await r.arrayBuffer();
   }
   assert.equal((await fetch(origin+'/api/session')).status,401);
@@ -65,4 +65,16 @@ test('pair accounting over actual saved records and current reviewed link',()=>{
  const others=names.filter(n=>!bans.includes(n)&&!['말파이트','야스오','오리아나'].includes(n)).slice(0,2);
  const v=analyzeDraftEvidence({actions:[...bans,'말파이트',...others],index,atlas,version:catalog.patch,catalog:names});
  assert.ok(v.candidates.find(c=>c.name==='야스오').links.some(l=>l.rule==='airborne_activation'&&l.members[0]==='말파이트'&&l.members[1]==='야스오'));
+});
+
+test('VOD index preserves only verified metadata and no invented observations',()=>{
+ const v=read('data/pro/vod-index.json');
+ assert.equal(new Set(v.videos.map(x=>x.id)).size,v.videos.length);
+ for(const x of v.videos){
+  assert.equal(new URL(x.url).origin,'https://www.youtube.com');
+  assert.equal(new URL(x.url).searchParams.get('v'),x.id);
+  assert.equal(x.verification,'metadata_only');
+  assert.deepEqual(x.observations,[]);
+  assert.equal(x.matchId,null);
+ }
 });
