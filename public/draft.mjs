@@ -8,6 +8,8 @@ import {buildPairIndex,analyzeDraftEvidence} from '../src/draft-evidence.mjs';
 import {renderEvidence} from './evidence-view.mjs';
 import {compareDecisionContext} from '../src/decision-context.mjs';
 import {renderDecision} from './decision-view.mjs';
+import {compareMeta} from '../src/meta-evolution.mjs';
+import {renderMeta} from './meta-view.mjs';
 let obsReport=null,officialCatalog=null,atlas=null,pairMatches=null,pairIndex=null,pairRequest=0;
 let actions=[],history=[],format='normal',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[],appliedSeries=null;
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
@@ -36,7 +38,7 @@ function render(){
  $('add').disabled=!s.next;$('undo').disabled=!actions.length;
  $('choices').replaceChildren(...catalog.filter(c=>s.allowed(c)&&c.toLowerCase().includes($('champion').value.toLowerCase())).slice(0,60).map(c=>{const b=el('button',c,'secondary');b.onclick=handle(()=>{actions.push(c);$('champion').value='';render();});return b;}));
  $('excluded').textContent='이전 세트 BLUE: '+(s.excluded.B.join(', ')||'없음')+' / RED: '+(s.excluded.R.join(', ')||'없음');
- renderTiers();renderObserved();renderAtlas();renderCurrentEvidence();renderDecisionContext();
+ renderTiers();renderObserved();renderAtlas();renderCurrentEvidence();renderDecisionContext();metaFreshness();
 }
 $('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]');draftState({format:f,history:h,actions});format=f;history=h;appliedSeries=null;render();});
 $('catalogApply').onclick=handle(()=>{catalogRequest++;resetProfiles();officialCatalog=null;atlas=null;catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
@@ -219,7 +221,7 @@ async function loadCurrentEvidence(){
  if(atlasResult.status==='fulfilled'&&atlasResult.value){atlas=atlasResult.value;obsOptions('atlasMechanism',['',...atlas.mechanisms]);renderAtlas();renderDecisionContext();}
  if(matchesResult.status==='rejected'){$('pairStatus').textContent='경기 조회 실패';return;}
  pairMatches=matchesResult.value;
- pairOptions('pairLeague',[...new Set(pairMatches.map(m=>m.league).filter(Boolean))].sort(),'전체 리그');pairPatches();
+ pairOptions('pairLeague',[...new Set(pairMatches.map(m=>m.league).filter(Boolean))].sort(),'전체 리그');pairPatches();initMeta();
  $('pairStatus').textContent='저장 경기 '+pairMatches.length+'개 · '+(atlas?.version===version?'스킬 자료 연결':'스킬 자료 미등록');
 }
 $('pairLeague').onchange=()=>{if(pairMatches)pairPatches();};
@@ -234,3 +236,42 @@ function renderDecisionContext(){
  }catch(e){target.replaceChildren(el('p',e.message,'error'));}
 }
 $('decisionAll').onchange=renderDecisionContext;
+
+function metaFreshness(){
+ if(!pairMatches||!catalogVersion){$('metaFreshness').textContent='경기 자료 또는 현재 챔피언 버전 미등록';return;}
+ const prefix=/^\d+\.\d+\.\d+$/.test(catalogVersion)?catalogVersion.split('.').slice(0,2).join('.'):null;
+ const dates=pairMatches.map(m=>m.date?.slice(0,10)).filter(Boolean).sort(),last=dates.at(-1);
+ const count=prefix?pairMatches.filter(m=>m.patch.split('.').map(Number).join('.')===prefix.split('.').map(Number).join('.')).length:0;
+ $('metaFreshness').textContent='선택 스킬 버전 '+catalogVersion+' · 저장 경기 최종일 '+(last??'없음')+' · '+(count?'같은 주/부 버전 번호의 관측 '+count+'경기 (실제 패치 대응 검증 필요)':'같은 주/부 버전 번호의 관측 없음 · 현재 메타 미평가');
+}
+function initMeta(){
+ if(!pairMatches)return;
+ pairOptions('metaLeague',[...new Set(pairMatches.map(m=>m.league).filter(Boolean))].sort(),'전체 리그');
+ metaPatches();
+ metaFreshness();
+}
+function metaPatches(){
+ const league=$('metaLeague').value;
+ const patches=[...new Set(pairMatches.filter(m=>!league||m.league===league).map(m=>m.patch))].sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
+ const select=$('metaPatch'),old=select.value;
+ select.replaceChildren(...patches.map(v=>{const o=el('option',v);o.value=v;return o;}));
+ if(patches.includes(old))select.value=old;
+ metaDate();
+}
+function metaDate(){
+ if(!pairMatches)return;
+ const league=$('metaLeague').value,patch=$('metaPatch').value;
+ $('metaDate').value=pairMatches.filter(m=>(!league||m.league===league)&&m.patch===patch).map(m=>m.date.slice(0,10)).sort().at(-1)??'';
+ showMeta();
+}
+function showMeta(){
+ if(!pairMatches)return;
+ const target=$('metaResult');
+ try{renderMeta(target,compareMeta({matches:pairMatches,league:$('metaLeague').value,patch:$('metaPatch').value,asOf:$('metaDate').value,days:Number($('metaDays').value),catalog}),{query:$('metaQuery').value});}
+ catch(e){target.replaceChildren(el('p',e.message,'error'));}
+}
+$('metaLeague').onchange=metaPatches;
+$('metaPatch').onchange=metaDate;
+$('metaDate').onchange=showMeta;
+$('metaDays').onchange=showMeta;
+$('metaQuery').oninput=showMeta;
