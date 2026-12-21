@@ -68,12 +68,12 @@ def make_targets(stats):
         "dragons":count_diff(stats["B","team"],stats["R","team"],"dragons"),
         "towers":count_diff(stats["B","team"],stats["R","team"],"towers")}
 
-def extract(db,snaps,names,cutoff):
+def extract(db,snaps,names,cutoff,leagues=LEAGUES):
     seen=set();rows=[];excluded=collections.Counter()
     for snap in snaps:
         for gid,league,date,patch,b,r,winner in db.execute("SELECT game_key,league,played_at,patch,blue,red,winner FROM games WHERE snapshot=? ORDER BY played_at,game_key",(snap,)):
             day=date[:10]
-            if league not in LEAGUES or day>=cutoff:excluded["scope"]+=1;continue
+            if (leagues is not None and league not in leagues) or day>=cutoff:excluded["scope"]+=1;continue
             if gid in seen:excluded["duplicate"]+=1;continue
             p=patch_key(patch,int(day[:4]))
             if p is None:excluded["patch"]+=1;continue
