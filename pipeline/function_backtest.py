@@ -90,7 +90,25 @@ def run():
             for group in ("all","top","other"):
                 subset=[r for r in part if group=="all" or (r["region"] in LEAGUES)==(group=="top")]
                 if subset:hierarchy[mode][label][group]=scores(np.asarray([r["y"] for r in subset]),model.predict_proba(vec.transform([hierarchical(r,mode) for r in subset]))[:,1])
-    report={"hierarchy":hierarchy,"counts":list(map(len,parts)),"excluded":excluded,"catalogPatch":catalog["patch"],
+    # Randomly masked final lineups are a proxy, not actual observed draft prefixes.
+    from partial_draft import masked_features
+    rng=np.random.default_rng(2026)
+    def masked(part,n):
+        result=[]
+        for r in part:
+            sides=[]
+            for side in ("B","R"):
+                ix=rng.choice(5,n,replace=False)
+                sides.append({ROLES[i]:r[side][i] for i in ix})
+            result.append(masked_features(*sides))
+        return result
+    partial={}
+    for n in (1,2,3,4,5):
+        vec=DictVectorizer()
+        x=vec.fit_transform(masked(parts[0],n))
+        model=LogisticRegression(C=.1,max_iter=2000).fit(x,[r["y"] for r in parts[0]])
+        partial[str(n)]={label:scores(np.asarray([r["y"] for r in part]),model.predict_proba(vec.transform(masked(part,n)))[:,1]) for label,part in zip(("validation","test"),parts[1:])}
+    report={"partialMasked":partial,"hierarchy":hierarchy,"counts":list(map(len,parts)),"excluded":excluded,"catalogPatch":catalog["patch"],
         "coveredChampions":len([v for v in funcs.values() if v]),"models":{},
         "limitations":"Current-patch lexical proxies applied retrospectively; no causal or production claims; repeated holdout."}
     for mode in ("player","identity","functions","relations"):
