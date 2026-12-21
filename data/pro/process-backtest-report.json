@@ -1,0 +1,668 @@
+{
+  "status": "exploratory_process_prediction",
+  "source": "Oracle's Elixir attributed pinned CSV mirrors",
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/cbplexiglass/LoL-Esports-Regional-Analyses/ff34a9f935070b7a9c9610cff423eac1fd6deddc/2025_LoL_esports_match_data_from_OraclesElixir.csv",
+      "sha256": "1adfa81d8ea54cd62b332d18f8a4089cb64331da448b11f0ff7084fac55ed406",
+      "snapshot": "1adfa81d8ea54cd62b332d18f8a4089cb64331da448b11f0ff7084fac55ed406",
+      "last": "2025-12-29T10:52:27"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/chrisvu1007/league-of-legends-match-predictor/29838abc074d60a83c7a9638a456a2d366b5546d/data/2026_LoL_esports_match_data_from_OraclesElixir.csv",
+      "sha256": "fb65687c8a27f9b8ad54c5611a599947837d316c167393fa1bf3f7e896e4011e",
+      "snapshot": "fb65687c8a27f9b8ad54c5611a599947837d316c167393fa1bf3f7e896e4011e",
+      "last": "2026-05-22T21:16:51"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/twodotone/finalLOL/192a8783278f7d1fb6e688d5525b702b8bbe6ec1/data/csv/2026_LoL_esports_match_data_from_OraclesElixir.csv",
+      "sha256": "7a35c56d4f08ebcf23d9986cca9cb26f2e897d1659c5f4d5a1c18760c20b40d5",
+      "snapshot": "7a35c56d4f08ebcf23d9986cca9cb26f2e897d1659c5f4d5a1c18760c20b40d5",
+      "last": "2026-04-10T11:46:50"
+    }
+  ],
+  "games": 3787,
+  "first": "2025-01-12",
+  "last": "2026-05-22",
+  "validationStart": "2025-09-01",
+  "testStart": "2026-02-23",
+  "excluded": {
+    "scope": 13248,
+    "duplicate": 761
+  },
+  "playerIdCoverage": 0.9999735938737787,
+  "counts": {
+    "train": 2240,
+    "validation": 807,
+    "test": 740
+  },
+  "targets": {
+    "gold10": {
+      "label": "초반 팀 골드 격차 10분",
+      "unit": "gold",
+      "counts": {
+        "train": 1499,
+        "validation": 583,
+        "test": 515
+      },
+      "status": "exploratory",
+      "models": {
+        "team": {
+          "validation": {
+            "games": 583,
+            "mae": 947.7218825069043,
+            "rmse": 1212.8256837288839,
+            "meanError": -3.7679399427875375
+          },
+          "test": {
+            "games": 515,
+            "mae": 1022.0473959368493,
+            "rmse": 1303.5808763165273,
+            "meanError": -5.795800235357417
+          },
+          "converged": true,
+          "trainRobustScale": 1008.1679999999999
+        },
+        "player": {
+          "validation": {
+            "games": 583,
+            "mae": 947.7897419129441,
+            "rmse": 1213.8706927734772,
+            "meanError": 4.629845993639356
+          },
+          "test": {
+            "games": 515,
+            "mae": 1022.6043236927699,
+            "rmse": 1306.3813170459198,
+            "meanError": 4.360941400306148
+          },
+          "converged": true,
+          "trainRobustScale": 1008.1679999999999
+        },
+        "champion": {
+          "validation": {
+            "games": 583,
+            "mae": 938.8110906294704,
+            "rmse": 1197.8156196758516,
+            "meanError": 38.47918837789735
+          },
+          "test": {
+            "games": 515,
+            "mae": 1001.8941876462699,
+            "rmse": 1284.6454441664075,
+            "meanError": 27.372177060282905
+          },
+          "converged": true,
+          "trainRobustScale": 1008.1679999999999
+        },
+        "synergy": {
+          "validation": {
+            "games": 583,
+            "mae": 945.2564697108829,
+            "rmse": 1200.1403288809418,
+            "meanError": 26.08628114719543
+          },
+          "test": {
+            "games": 515,
+            "mae": 1004.7810944321407,
+            "rmse": 1285.6422469598376,
+            "meanError": 14.55885537024849
+          },
+          "converged": true,
+          "trainRobustScale": 1008.1679999999999
+        }
+      },
+      "selectedByValidation": "champion",
+      "exploratoryImprovement": true
+    },
+    "gold15": {
+      "label": "초반 팀 골드 격차 15분",
+      "unit": "gold",
+      "counts": {
+        "train": 1499,
+        "validation": 583,
+        "test": 515
+      },
+      "status": "exploratory",
+      "models": {
+        "team": {
+          "validation": {
+            "games": 583,
+            "mae": 1781.1602153768868,
+            "rmse": 2326.2929170857396,
+            "meanError": 20.06741733840476
+          },
+          "test": {
+            "games": 515,
+            "mae": 1874.686714276938,
+            "rmse": 2405.0077195376143,
+            "meanError": -69.12218074965986
+          },
+          "converged": true,
+          "trainRobustScale": 1925.8973999999998
+        },
+        "player": {
+          "validation": {
+            "games": 583,
+            "mae": 1777.9470213652326,
+            "rmse": 2317.238985454188,
+            "meanError": 28.478896090049005
+          },
+          "test": {
+            "games": 515,
+            "mae": 1877.3778001450244,
+            "rmse": 2413.5043588924063,
+            "meanError": -46.66879026888203
+          },
+          "converged": true,
+          "trainRobustScale": 1925.8973999999998
+        },
+        "champion": {
+          "validation": {
+            "games": 583,
+            "mae": 1747.9713640605373,
+            "rmse": 2278.2439800677007,
+            "meanError": 83.05930813477279
+          },
+          "test": {
+            "games": 515,
+            "mae": 1872.3531067504616,
+            "rmse": 2446.0345342530045,
+            "meanError": 46.0333252893587
+          },
+          "converged": true,
+          "trainRobustScale": 1925.8973999999998
+        },
+        "synergy": {
+          "validation": {
+            "games": 583,
+            "mae": 1770.8046145893654,
+            "rmse": 2289.1057633709174,
+            "meanError": 77.93010203100809
+          },
+          "test": {
+            "games": 515,
+            "mae": 1881.6471574230109,
+            "rmse": 2472.1286285996557,
+            "meanError": 36.84562085653442
+          },
+          "converged": true,
+          "trainRobustScale": 1925.8973999999998
+        }
+      },
+      "selectedByValidation": "champion",
+      "exploratoryImprovement": false
+    },
+    "goldDelta10to15": {
+      "label": "10~15분 골드 격차 변화",
+      "unit": "gold",
+      "counts": {
+        "train": 1499,
+        "validation": 583,
+        "test": 515
+      },
+      "status": "exploratory",
+      "models": {
+        "team": {
+          "validation": {
+            "games": 583,
+            "mae": 1207.92169398083,
+            "rmse": 1571.8565515138746,
+            "meanError": 18.825595720368238
+          },
+          "test": {
+            "games": 515,
+            "mae": 1289.2234148315958,
+            "rmse": 1630.7680849445978,
+            "meanError": -71.09195530293218
+          },
+          "converged": true,
+          "trainRobustScale": 1320.9966
+        },
+        "player": {
+          "validation": {
+            "games": 583,
+            "mae": 1217.6014233541953,
+            "rmse": 1579.79386968575,
+            "meanError": 20.46582131763377
+          },
+          "test": {
+            "games": 515,
+            "mae": 1300.642464845948,
+            "rmse": 1645.621596633868,
+            "meanError": -57.32793622009898
+          },
+          "converged": true,
+          "trainRobustScale": 1320.9966
+        },
+        "champion": {
+          "validation": {
+            "games": 583,
+            "mae": 1221.4075736894997,
+            "rmse": 1556.447985123895,
+            "meanError": 35.97108980726333
+          },
+          "test": {
+            "games": 515,
+            "mae": 1330.902440893552,
+            "rmse": 1700.1657659109424,
+            "meanError": 20.707124037947473
+          },
+          "converged": true,
+          "trainRobustScale": 1320.9966
+        },
+        "synergy": {
+          "validation": {
+            "games": 583,
+            "mae": 1238.7119074524971,
+            "rmse": 1571.6773823222748,
+            "meanError": 43.59202843116489
+          },
+          "test": {
+            "games": 515,
+            "mae": 1361.0029628439654,
+            "rmse": 1727.850317754484,
+            "meanError": 24.635905173979772
+          },
+          "converged": true,
+          "trainRobustScale": 1320.9966
+        }
+      },
+      "selectedByValidation": null,
+      "exploratoryImprovement": false
+    },
+    "goldDelta15to20": {
+      "label": "15~20분 골드 격차 변화",
+      "unit": "gold",
+      "counts": {
+        "train": 1499,
+        "validation": 583,
+        "test": 515
+      },
+      "status": "exploratory",
+      "models": {
+        "team": {
+          "validation": {
+            "games": 583,
+            "mae": 1878.9445966840326,
+            "rmse": 2403.3415285970023,
+            "meanError": 21.194862544953043
+          },
+          "test": {
+            "games": 515,
+            "mae": 1833.572339861062,
+            "rmse": 2317.4448831669197,
+            "meanError": -0.12616638487589335
+          },
+          "converged": true,
+          "trainRobustScale": 2093.4312
+        },
+        "player": {
+          "validation": {
+            "games": 583,
+            "mae": 1876.528489479009,
+            "rmse": 2401.6739693412032,
+            "meanError": 54.23941238985444
+          },
+          "test": {
+            "games": 515,
+            "mae": 1839.1312717253745,
+            "rmse": 2315.027885388073,
+            "meanError": 18.16760024313348
+          },
+          "converged": true,
+          "trainRobustScale": 2093.4312
+        },
+        "champion": {
+          "validation": {
+            "games": 583,
+            "mae": 1885.8187104212448,
+            "rmse": 2409.8952069249867,
+            "meanError": 40.71745606650757
+          },
+          "test": {
+            "games": 515,
+            "mae": 1891.0222618735202,
+            "rmse": 2371.980616850835,
+            "meanError": 13.375801787229651
+          },
+          "converged": true,
+          "trainRobustScale": 2093.4312
+        },
+        "synergy": {
+          "validation": {
+            "games": 583,
+            "mae": 1905.233817183618,
+            "rmse": 2413.471100485144,
+            "meanError": 8.63405692592825
+          },
+          "test": {
+            "games": 515,
+            "mae": 1903.1256688852225,
+            "rmse": 2365.319567429725,
+            "meanError": -3.8329448846152783
+          },
+          "converged": true,
+          "trainRobustScale": 2093.4312
+        }
+      },
+      "selectedByValidation": null,
+      "exploratoryImprovement": false
+    },
+    "xp15": {
+      "label": "15분 팀 경험치 격차",
+      "unit": "xp",
+      "counts": {
+        "train": 1499,
+        "validation": 583,
+        "test": 515
+      },
+      "status": "exploratory",
+      "models": {
+        "team": {
+          "validation": {
+            "games": 583,
+            "mae": 1451.9824041729737,
+            "rmse": 1872.3703042418156,
+            "meanError": 12.96733817667683
+          },
+          "test": {
+            "games": 515,
+            "mae": 1536.3333639239072,
+            "rmse": 1966.057264194302,
+            "meanError": -113.36471177003617
+          },
+          "converged": true,
+          "trainRobustScale": 1595.2776
+        },
+        "player": {
+          "validation": {
+            "games": 583,
+            "mae": 1443.7075736455056,
+            "rmse": 1867.4060164952703,
+            "meanError": 20.56555032793547
+          },
+          "test": {
+            "games": 515,
+            "mae": 1549.579463145914,
+            "rmse": 1991.2032578110081,
+            "meanError": -109.83044615240931
+          },
+          "converged": true,
+          "trainRobustScale": 1595.2776
+        },
+        "champion": {
+          "validation": {
+            "games": 583,
+            "mae": 1426.0795617118313,
+            "rmse": 1849.506195310482,
+            "meanError": 21.423533231042327
+          },
+          "test": {
+            "games": 515,
+            "mae": 1588.1916019751775,
+            "rmse": 2061.337840918368,
+            "meanError": -25.449793769691382
+          },
+          "converged": true,
+          "trainRobustScale": 1595.2776
+        },
+        "synergy": {
+          "validation": {
+            "games": 583,
+            "mae": 1438.6566009128392,
+            "rmse": 1855.8935987370937,
+            "meanError": 17.34987405467818
+          },
+          "test": {
+            "games": 515,
+            "mae": 1602.0344100028317,
+            "rmse": 2074.385428934687,
+            "meanError": -34.678208189717076
+          },
+          "converged": true,
+          "trainRobustScale": 1595.2776
+        }
+      },
+      "selectedByValidation": "champion",
+      "exploratoryImprovement": false
+    },
+    "cs15": {
+      "label": "15분 팀 CS 격차",
+      "unit": "cs",
+      "counts": {
+        "train": 1499,
+        "validation": 583,
+        "test": 515
+      },
+      "status": "exploratory",
+      "models": {
+        "team": {
+          "validation": {
+            "games": 583,
+            "mae": 27.25808541655868,
+            "rmse": 34.221925410994494,
+            "meanError": -5.94150095861019
+          },
+          "test": {
+            "games": 515,
+            "mae": 27.71140777189,
+            "rmse": 34.29812562401855,
+            "meanError": -3.9134600886307305
+          },
+          "converged": true,
+          "trainRobustScale": 31.1346
+        },
+        "player": {
+          "validation": {
+            "games": 583,
+            "mae": 26.95421138299443,
+            "rmse": 33.83469560848073,
+            "meanError": -5.987901132268731
+          },
+          "test": {
+            "games": 515,
+            "mae": 27.989574650063574,
+            "rmse": 34.53646693657514,
+            "meanError": -3.6288128205993333
+          },
+          "converged": true,
+          "trainRobustScale": 31.1346
+        },
+        "champion": {
+          "validation": {
+            "games": 583,
+            "mae": 26.106652301323606,
+            "rmse": 32.80552553600045,
+            "meanError": -5.154369660916824
+          },
+          "test": {
+            "games": 515,
+            "mae": 26.851509391602065,
+            "rmse": 33.212951937048395,
+            "meanError": -3.55998587446834
+          },
+          "converged": true,
+          "trainRobustScale": 31.1346
+        },
+        "synergy": {
+          "validation": {
+            "games": 583,
+            "mae": 26.506607116024753,
+            "rmse": 32.99150683884214,
+            "meanError": -5.231632096572703
+          },
+          "test": {
+            "games": 515,
+            "mae": 26.98249936780615,
+            "rmse": 33.44519900520026,
+            "meanError": -3.7958387411587946
+          },
+          "converged": true,
+          "trainRobustScale": 31.1346
+        }
+      },
+      "selectedByValidation": "champion",
+      "exploratoryImprovement": true
+    },
+    "dragons": {
+      "label": "종료 시 드래곤 획득 격차",
+      "unit": "count",
+      "counts": {
+        "train": 2240,
+        "validation": 807,
+        "test": 740
+      },
+      "status": "exploratory",
+      "models": {
+        "team": {
+          "validation": {
+            "games": 807,
+            "mae": 2.1417163736112363,
+            "rmse": 2.5223805969167254,
+            "meanError": 0.011319773987308013
+          },
+          "test": {
+            "games": 740,
+            "mae": 2.1485477043768717,
+            "rmse": 2.5434666068269287,
+            "meanError": -0.055284948585621434
+          },
+          "converged": true,
+          "trainRobustScale": 2.9652
+        },
+        "player": {
+          "validation": {
+            "games": 807,
+            "mae": 2.1442470078184033,
+            "rmse": 2.5355729069838078,
+            "meanError": 0.08705641724383968
+          },
+          "test": {
+            "games": 740,
+            "mae": 2.141231439259559,
+            "rmse": 2.5334992233561824,
+            "meanError": -0.024435495641829664
+          },
+          "converged": true,
+          "trainRobustScale": 2.9652
+        },
+        "champion": {
+          "validation": {
+            "games": 807,
+            "mae": 2.1247323810959826,
+            "rmse": 2.538413126489722,
+            "meanError": 0.18519746442619786
+          },
+          "test": {
+            "games": 740,
+            "mae": 2.1444849004022273,
+            "rmse": 2.5683877283497214,
+            "meanError": 0.05697007273680601
+          },
+          "converged": true,
+          "trainRobustScale": 2.9652
+        },
+        "synergy": {
+          "validation": {
+            "games": 807,
+            "mae": 2.1830344631367087,
+            "rmse": 2.5959479252374287,
+            "meanError": 0.17870061315415306
+          },
+          "test": {
+            "games": 740,
+            "mae": 2.1324390543410154,
+            "rmse": 2.5527754100484477,
+            "meanError": 0.06639676994702945
+          },
+          "converged": true,
+          "trainRobustScale": 2.9652
+        }
+      },
+      "selectedByValidation": null,
+      "exploratoryImprovement": false
+    },
+    "towers": {
+      "label": "종료 시 포탑 획득 격차",
+      "unit": "count",
+      "counts": {
+        "train": 2240,
+        "validation": 807,
+        "test": 740
+      },
+      "status": "exploratory",
+      "models": {
+        "team": {
+          "validation": {
+            "games": 807,
+            "mae": 6.162972561852566,
+            "rmse": 6.707130497619149,
+            "meanError": 0.3688603677663713
+          },
+          "test": {
+            "games": 740,
+            "mae": 5.7675331985762135,
+            "rmse": 6.434925376730825,
+            "meanError": -0.2509796021453379
+          },
+          "converged": true,
+          "trainRobustScale": 9.636899999999999
+        },
+        "player": {
+          "validation": {
+            "games": 807,
+            "mae": 6.01180212796886,
+            "rmse": 6.652909135365529,
+            "meanError": 0.605604750553959
+          },
+          "test": {
+            "games": 740,
+            "mae": 5.6690710910334685,
+            "rmse": 6.39105180810845,
+            "meanError": -0.14049672407278196
+          },
+          "converged": true,
+          "trainRobustScale": 9.636899999999999
+        },
+        "champion": {
+          "validation": {
+            "games": 807,
+            "mae": 5.9572896136172355,
+            "rmse": 6.680403768815858,
+            "meanError": 0.5803752583977226
+          },
+          "test": {
+            "games": 740,
+            "mae": 5.710925864146186,
+            "rmse": 6.626537058857655,
+            "meanError": -0.13168442616065149
+          },
+          "converged": true,
+          "trainRobustScale": 9.636899999999999
+        },
+        "synergy": {
+          "validation": {
+            "games": 807,
+            "mae": 6.0514633617379285,
+            "rmse": 6.8513117235782,
+            "meanError": 0.5497019271373933
+          },
+          "test": {
+            "games": 740,
+            "mae": 5.679639784352571,
+            "rmse": 6.687731343232933,
+            "meanError": -0.08976503253819428
+          },
+          "converged": true,
+          "trainRobustScale": 9.636899999999999
+        }
+      },
+      "selectedByValidation": null,
+      "exploratoryImprovement": false
+    }
+  },
+  "productionRecommendation": false,
+  "limitations": "Retrospective exploratory evaluation; earlier source and holdout period already studied, not a new independent final test. Date-group split, no stable series ID. Historical team and player effects approximate ability. Actual process values are labels only. Gold difference change is not resource efficiency; final dragons/towers are not direct operation quality. No causal effect, mechanics transfer, fight/coin/difficulty labels, or actual draft policy evaluation.",
+  "workflowRun": 50788257041
+}
