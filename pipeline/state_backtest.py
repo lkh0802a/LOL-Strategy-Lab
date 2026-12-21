@@ -272,7 +272,32 @@ def run():
         scope["domainModels"][mode] = {"converged":bool(max(model.n_iter_)<model.max_iter)}
         for group in ("top","other","all"):
             scope["domainModels"][mode][group] = {name:scores(np.asarray([r["y"] for r in part]),model.predict_proba(vec.transform([domain_features(r,mode) for r in part]))[:,1]) for name,part in zip(("validation","test"),complete[group][1:]) if len(part)>=100}
-    report = {"expandedScope":scope,"status":"exploratory_only","sources":sources,"excluded":excluded,
+    # Current catalog tags are coarse retrospective descriptors, not historical mechanics.
+    catalog = json.loads(pathlib.Path("data/champions/catalog.json").read_text())
+    tags = {str(c["key"]):c.get("tags",[]) for c in catalog["champions"]}
+    tag_scope = {"catalogPatch":catalog["patch"],"historicalMechanics":False}
+    train = complete["all"][0]
+    def tag_features(r,mode):
+        f = domain_features(r,"group")
+        for side,sign in (("B",1),("R",-1)):
+            for role,c in zip(ROLES,r[side]):
+                gold = r["targets"].get(f"{side}_{role}_gold15")
+                for tag in tags.get(str(c),[]):
+                    key = f"{role}:{tag}"
+                    if mode != "state": f["tag:"+key] = f.get("tag:"+key,0.)+sign
+                    if mode == "interaction" and finite(gold):
+                        f["tag_gold:"+key] = f.get("tag_gold:"+key,0.)+sign*gold/1000
+                if finite(gold): f[f"gold:{side}:{role}"] = gold/1000
+        return f
+    for mode in ("state","tags","interaction"):
+        vec = DictVectorizer()
+        x = vec.fit_transform([tag_features(r,mode) for r in train])
+        model = LogisticRegression(C=.1,max_iter=2000)
+        model.fit(x,[r["y"] for r in train])
+        tag_scope[mode] = {"converged":bool(max(model.n_iter_)<model.max_iter)}
+        for group in ("top","other","all"):
+            tag_scope[mode][group] = {name:scores(np.asarray([r["y"] for r in part]),model.predict_proba(vec.transform([tag_features(r,mode) for r in part]))[:,1]) for name,part in zip(("validation","test"),complete[group][1:]) if len(part)>=100}
+    report = {"tagGrowth":tag_scope,"expandedScope":scope,"status":"exploratory_only","sources":sources,"excluded":excluded,
         "games":len(rows),"validationStart":VALID,"testStart":TEST,
         **experiment(rows),"expandedExperiment":experiment(expanded),"productionRecommendation":False,
         "limitations":"Previously explored fixed-mirror cohort, complete cases only; no independent confirmation. Fixed 15-minute landmark, not official Riot model. No objective timestamps, buff timers, alive counts ; gold shares are available in allocation experiments. No series ID; date split. Joint residuals assumed transferable across drafts and periods; state-to-win relationship omits team and composition effects; marginal bridge is predictive, not causal. No production promotion."}
