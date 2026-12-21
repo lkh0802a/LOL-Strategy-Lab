@@ -45,9 +45,23 @@ def count_diff(b,r,k):
     a,z=b.get(k),r.get(k)
     return float(a-z) if finite(a) and finite(z) and a>=0 and z>=0 and a==int(a) and z==int(z) else None
 
+def allocation_targets(stats):
+    out = {}
+    for side in ("B","R"):
+        for minute in (10,15,20):
+            for metric in ("gold","xp","cs"):
+                key = f"{metric}at{minute}"
+                values = [stats[side,role].get(key) for role in ROLES]
+                valid = all(finite(v) and v >= 0 for v in values)
+                total = sum(values) if valid else None
+                for role,v in zip(ROLES,values):
+                    out[f"{side}_{role}_{metric}{minute}"] = v if finite(v) and v >= 0 else None
+                    out[f"{side}_{role}_{metric}share{minute}"] = v/total if total is not None and total > 0 else None
+    return out
+
 def make_targets(stats):
     g10,g15,g20=(sum_role_diff(stats,"golddiffat"+str(t)) for t in (10,15,20))
-    return {**{f"{role}_{metric}15": paired_diff(stats["B",role],stats["R",role],metric+"diffat15") for role in ROLES for metric in ("gold","xp","cs")}, "gold10":g10,"gold15":g15,
+    return {**allocation_targets(stats), **{f"{role}_{metric}15": paired_diff(stats["B",role],stats["R",role],metric+"diffat15") for role in ROLES for metric in ("gold","xp","cs")}, "gold10":g10,"gold15":g15,
         "goldDelta10to15":g15-g10 if g10 is not None and g15 is not None else None,
         "goldDelta15to20":g20-g15 if g15 is not None and g20 is not None else None,
         "xp15":sum_role_diff(stats,"xpdiffat15"),"cs15":sum_role_diff(stats,"csdiffat15"),
