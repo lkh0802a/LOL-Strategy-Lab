@@ -17,7 +17,7 @@ DRAFT_FIELDS = [f"{kind}{i}" for kind in ("pick", "ban") for i in range(1, 6)]
 STATS = ["kills", "deaths", "assists", "dpm", "damageshare", "earnedgoldshare",
          "cspm", "vspm", "golddiffat10", "xpdiffat10", "csdiffat10",
          "golddiffat15", "xpdiffat15", "csdiffat15", "golddiffat20",
-         "dragons", "barons", "towers", "gamelength"]
+         "dragons", "barons", "towers", "gamelength"] + [f"{metric}at{minute}" for metric in ("gold","xp","cs") for minute in (10,15,20)]
 REQUIRED = {"gameid", "league", "year", "date", "patch", "side", "position",
             "teamname", "result", "champion", "playername"}
 ORDER = [(side, "ban") for side in "BRBRBR"] + [(side, "pick") for side in "BRRBBR"] + \
