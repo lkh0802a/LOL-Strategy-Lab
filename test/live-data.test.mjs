@@ -4,7 +4,9 @@ import {readFileSync,existsSync} from 'node:fs';
 import {spawn} from 'node:child_process';
 import {validateCatalog} from '../src/catalog.mjs';
 import {profileFromDetail,detailPath} from '../src/champion-profile.mjs';
-import {validateMatch} from '../src/draft.mjs';
+import {validateMatch,draftState} from '../src/draft.mjs';
+import {buildPairIndex,analyzeDraftEvidence} from '../src/draft-evidence.mjs';
+import {buildAtlas} from '../src/atlas.mjs';
 const root=new URL('../',import.meta.url);
 const read=p=>JSON.parse(readFileSync(new URL(p,root),'utf8'));
 test('registered roster and all stored champion details agree',()=>{
@@ -35,9 +37,32 @@ test('three routes and offline catalog, detail and pro API smoke',async()=>{
    child.on('error',e=>{clearTimeout(timer);reject(e);});
    child.on('exit',()=>{clearTimeout(timer);reject(Error('server exited'));});
   });
-  for(const path of ['/draft','/pro','/inhouse','/src/observed-candidates.mjs','/api/champions','/api/champion-detail?patch=16.24.1&key=54','/api/pro-observations','/api/pro-replays','/api/champion-atlas?patch=16.24.1']){
+  for(const path of ['/draft','/pro','/inhouse','/src/observed-candidates.mjs','/src/draft-evidence.mjs','/assets/evidence-view.mjs','/api/champions','/api/champion-detail?patch=16.24.1&key=54','/api/pro-observations','/api/pro-replays','/api/champion-atlas?patch=16.24.1']){
    const r=await fetch(origin+path);assert.equal(r.status,200,path);await r.arrayBuffer();
   }
   assert.equal((await fetch(origin+'/api/session')).status,401);
  }finally{child.kill();}
+});
+
+test('pair accounting over actual saved records and current reviewed link',()=>{
+ const rows=read('data/pro/replays.json'),catalog=read('data/champions/catalog.json');
+ const index=buildPairIndex(rows);
+ assert.equal(index.sample,rows.length);
+ assert.equal([...index.ally.values()].reduce((n,x)=>n+x.games,0),20*index.sample);
+ assert.equal([...index.enemy.values()].reduce((n,x)=>n+x.games,0),50*index.sample);
+ const first=rows[0],p=draftState(first).picks;
+ const r=analyzeDraftEvidence({actions:first.actions,index});
+ const expected=rows.filter(m=>{const s=draftState(m);return ['B','R'].some(t=>p.B.slice(0,2).every(c=>s.picks[t].includes(c)));}).length;
+ assert.equal(r.teams.B.allies[0].games,expected);
+ const past=buildPairIndex(rows,{league:first.league,patch:first.patch,beforeDay:first.date.slice(0,10)});
+ assert.ok(past.last===null||past.last<first.date.slice(0,10));
+ const atlas=buildAtlas(catalog,(v,k)=>read(detailPath(v,k)));
+ assert.equal(atlas.count,catalog.count);
+ assert.ok(atlas.links.some(l=>l.id==='malphite-yasuo'));
+ const names=catalog.champions.map(c=>c.name),bans=names.filter(n=>!['말파이트','야스오','오리아나'].includes(n)).slice(0,6);
+ const q=analyzeDraftEvidence({actions:[...bans,'말파이트',names.find(n=>!bans.includes(n)&&!['말파이트','야스오','오리아나'].includes(n))],index,atlas,version:catalog.patch,catalog:names});
+ assert.equal(q.next.side,'R');
+ const others=names.filter(n=>!bans.includes(n)&&!['말파이트','야스오','오리아나'].includes(n)).slice(0,2);
+ const v=analyzeDraftEvidence({actions:[...bans,'말파이트',...others],index,atlas,version:catalog.patch,catalog:names});
+ assert.ok(v.candidates.find(c=>c.name==='야스오').links.some(l=>l.id==='malphite-yasuo'));
 });

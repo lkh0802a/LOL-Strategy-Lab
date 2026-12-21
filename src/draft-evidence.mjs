@@ -42,6 +42,8 @@ export function analyzeDraftEvidence({actions=[],history=[],format='normal',inde
  const state=draftState({actions,history,format});
  const validAtlas=atlas!==null&&version!==null&&atlas.version===version;
  const lookup=new Map(validAtlas?atlas.rows.map(r=>[r.name,r]):[]);
+ const links=validAtlas?(atlas.links??[]):[];
+ const activeLinks=names=>links.filter(l=>l.members.every(c=>names.includes(c)));
  const teams=Object.fromEntries(sides.map(t=>{
   const cards=state.picks[t].map(name=>{
    const p=lookup.get(name);
@@ -49,14 +51,14 @@ export function analyzeDraftEvidence({actions=[],history=[],format='normal',inde
   });
   const allies=[];
   for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++)allies.push({a:cards[i].name,b:cards[j].name,...read(index.ally,pair(cards[i].name,cards[j].name))});
-  return [t,{cards,allies}];
+  return [t,{cards,allies,links:activeLinks(state.picks[t])}];
  }));
  const opponents=state.picks.B.flatMap(a=>state.picks.R.map(b=>({a,b,...read(index.enemy,ordered(a,b))})));
  // Candidate-specific observations relative to each current pick; no sum of
  // pairwise win rates or sample sizes (the same game can support several pairs).
  const candidates=state.next?.kind==='pick'?catalog.filter(c=>state.allowed(c)).map(c=>{
   const t=state.next.side,other=t==='B'?'R':'B',p=lookup.get(c);
-  return {name:c,evidence:p?p.mechanisms:null,reviewed:p?p.reviewed:null,
+  return {name:c,evidence:p?p.mechanisms:null,reviewed:p?p.reviewed:null,links:activeLinks([...state.picks[t],c]).filter(l=>l.members.includes(c)),
    allies:state.picks[t].map(b=>({with:b,...read(index.ally,pair(c,b))})),
    opponents:state.picks[other].map(b=>({against:b,...read(index.enemy,ordered(c,b))}))};
  }):[];
