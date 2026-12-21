@@ -1,0 +1,73 @@
+{
+  "generated_at": "2026-12-21T10:18:06.627845+00:00",
+  "sources": {
+    "oracle_elixir_candidate": {
+      "status": "failed",
+      "error": "HTTP Error 404: Not Found"
+    },
+    "leaguepedia_gptilt": {
+      "status": "downloaded_audited",
+      "source": "https://huggingface.co/datasets/gptilt/lol-esports-matches/resolve/main/games/games.parquet",
+      "sha256": "1a43794b1454c934ace3b409d899c043d81496e0ef5ece2e6a05d4a818cd59b8",
+      "bytes": 9309449,
+      "columns": [
+        "game_id",
+        "match_id",
+        "tournament",
+        "game_number",
+        "datetime_utc",
+        "patch",
+        "team_blue",
+        "team_red",
+        "winner",
+        "picks_blue",
+        "picks_red",
+        "bans_blue",
+        "bans_red",
+        "gamelength",
+        "riot_game_id",
+        "vod",
+        "source_url"
+      ],
+      "rows": 139119,
+      "unique_2026_games": 12774,
+      "first_2026": "2026-01-01",
+      "last_2026": "2026-12-19",
+      "duplicates": 0,
+      "invalid": 0,
+      "patch_counts": {
+        "26.01": 521,
+        "26.04": 435,
+        "26.11": 538,
+        "": 180,
+        "26.18": 674,
+        "26.13": 493,
+        "26.15": 796,
+        "26.14": 676,
+        "26.05": 376,
+        "26.16": 745,
+        "26.20": 546,
+        "26.17": 924,
+        "26.09": 864,
+        "26.07": 804,
+        "26.22": 162,
+        "26.21": 25,
+        "26.06": 370,
+        "26.03": 696,
+        "26.02": 663,
+        "26.10": 895,
+        "26.08": 784,
+        "26.23": 303,
+        "25.24": 9,
+        "26.12": 236,
+        "26.24": 14,
+        "26.19": 45
+      },
+      "license": "CC BY-SA 3.0; Leaguepedia via GPTilt; raw rows retained as local research data only",
+      "note": "All tiers; not directly comparable to filtered OE records. No draft order inferred."
+    }
+  },
+  "merged": false,
+  "workflowRun": 50778699664,
+  "rawFilesRetained": false
+}
