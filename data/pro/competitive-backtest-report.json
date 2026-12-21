@@ -1,0 +1,560 @@
+{
+  "status": "research_only",
+  "source": "https://huggingface.co/datasets/gptilt/lol-esports-matches/resolve/main/games/games.parquet",
+  "sourceSha256": "1a43794b1454c934ace3b409d899c043d81496e0ef5ece2e6a05d4a818cd59b8",
+  "window": {
+    "start": "2024-01-01",
+    "validationStart": "2026-04-01",
+    "testStart": "2026-07-01",
+    "cutoffExclusive": "2026-12-21"
+  },
+  "games": 18469,
+  "excluded": {
+    "outside_window": 38794,
+    "unclassified_competition": 50964,
+    "before_training_window": 29181,
+    "invalid_patch": 1711
+  },
+  "penaltyPrecision": {
+    "team": 8,
+    "patch_side": 20,
+    "champion": 12,
+    "season_champion": 24,
+    "patch_champion": 40,
+    "matchup": 50,
+    "ally": 50
+  },
+  "tiers": {
+    "top": {
+      "status": "not_promoted",
+      "counts": {
+        "train": 5830,
+        "validation": 880,
+        "test": 807
+      },
+      "boundaryGamesExcluded": 0,
+      "selectedByValidation": null,
+      "researchGate": false,
+      "results": {
+        "side": {
+          "validation": {
+            "games": 880,
+            "logLoss": 0.6881487322522105,
+            "brier": 0.2475037957048155,
+            "accuracy": 0.5556818181818182,
+            "coverage": {
+              "known": {
+                "intercept": 880,
+                "patch_side": 21
+              },
+              "total": {
+                "intercept": 880,
+                "patch_side": 880
+              }
+            }
+          },
+          "converged": true,
+          "features": 32,
+          "test": {
+            "games": 807,
+            "logLoss": 0.6843851295396913,
+            "brier": 0.24562462676241836,
+            "accuracy": 0.5824039653035935,
+            "coverage": {
+              "known": {
+                "intercept": 807
+              },
+              "total": {
+                "intercept": 807,
+                "patch_side": 807
+              }
+            }
+          },
+          "refitConverged": true
+        },
+        "team": {
+          "validation": {
+            "games": 880,
+            "logLoss": 0.6567235341050881,
+            "brier": 0.232099032843307,
+            "accuracy": 0.6102272727272727,
+            "coverage": {
+              "known": {
+                "intercept": 880,
+                "team": 1673,
+                "patch_side": 21
+              },
+              "total": {
+                "intercept": 880,
+                "patch_side": 880,
+                "team": 1760
+              }
+            }
+          },
+          "converged": true,
+          "features": 270,
+          "test": {
+            "games": 807,
+            "logLoss": 0.6452937378533172,
+            "brier": 0.22697741085458736,
+            "accuracy": 0.6257744733581165,
+            "coverage": {
+              "known": {
+                "intercept": 807,
+                "team": 1614
+              },
+              "total": {
+                "intercept": 807,
+                "patch_side": 807,
+                "team": 1614
+              }
+            }
+          },
+          "refitConverged": true
+        },
+        "champion": {
+          "validation": {
+            "games": 880,
+            "logLoss": 0.6571605953306222,
+            "brier": 0.23263508170985503,
+            "accuracy": 0.6056818181818182,
+            "coverage": {
+              "known": {
+                "intercept": 880,
+                "team": 1673,
+                "champion": 8056,
+                "season_champion": 8056,
+                "patch_side": 21,
+                "patch_champion": 181
+              },
+              "total": {
+                "intercept": 880,
+                "patch_side": 880,
+                "team": 1760,
+                "champion": 8056,
+                "season_champion": 8056,
+                "patch_champion": 8056
+              }
+            }
+          },
+          "converged": true,
+          "features": 3661,
+          "test": {
+            "games": 807,
+            "logLoss": 0.6484391911975814,
+            "brier": 0.22885940078745626,
+            "accuracy": 0.6195786864931846,
+            "coverage": {
+              "known": {
+                "intercept": 807,
+                "team": 1614,
+                "champion": 7448,
+                "season_champion": 7448
+              },
+              "total": {
+                "intercept": 807,
+                "patch_side": 807,
+                "team": 1614,
+                "champion": 7448,
+                "season_champion": 7448,
+                "patch_champion": 7448
+              }
+            }
+          },
+          "refitConverged": true
+        },
+        "matchup": {
+          "validation": {
+            "games": 880,
+            "logLoss": 0.6586482631927668,
+            "brier": 0.2331996795518816,
+            "accuracy": 0.6034090909090909,
+            "coverage": {
+              "known": {
+                "intercept": 880,
+                "team": 1673,
+                "champion": 8056,
+                "season_champion": 8056,
+                "matchup": 3576,
+                "patch_side": 21,
+                "patch_champion": 181
+              },
+              "total": {
+                "intercept": 880,
+                "patch_side": 880,
+                "team": 1760,
+                "champion": 8056,
+                "season_champion": 8056,
+                "patch_champion": 8056,
+                "matchup": 3688
+              }
+            }
+          },
+          "converged": true,
+          "features": 5378,
+          "test": {
+            "games": 807,
+            "logLoss": 0.6476564324324738,
+            "brier": 0.2285208371328372,
+            "accuracy": 0.6171003717472119,
+            "coverage": {
+              "known": {
+                "intercept": 807,
+                "team": 1614,
+                "champion": 7448,
+                "season_champion": 7448,
+                "matchup": 3318
+              },
+              "total": {
+                "intercept": 807,
+                "patch_side": 807,
+                "team": 1614,
+                "champion": 7448,
+                "season_champion": 7448,
+                "patch_champion": 7448,
+                "matchup": 3439
+              }
+            }
+          },
+          "refitConverged": true
+        },
+        "synergy": {
+          "validation": {
+            "games": 880,
+            "logLoss": 0.661705637251049,
+            "brier": 0.23468105393405503,
+            "accuracy": 0.5988636363636364,
+            "coverage": {
+              "known": {
+                "intercept": 880,
+                "team": 1673,
+                "champion": 8056,
+                "season_champion": 8056,
+                "matchup": 3576,
+                "ally": 14428,
+                "patch_side": 21,
+                "patch_champion": 181
+              },
+              "total": {
+                "intercept": 880,
+                "patch_side": 880,
+                "team": 1760,
+                "champion": 8056,
+                "season_champion": 8056,
+                "patch_champion": 8056,
+                "matchup": 3688,
+                "ally": 14770
+              }
+            }
+          },
+          "converged": true,
+          "features": 13015,
+          "test": {
+            "games": 807,
+            "logLoss": 0.6479888289945632,
+            "brier": 0.2286983793486829,
+            "accuracy": 0.6332094175960347,
+            "coverage": {
+              "known": {
+                "intercept": 807,
+                "team": 1614,
+                "champion": 7448,
+                "season_champion": 7448,
+                "matchup": 3318,
+                "ally": 13382
+              },
+              "total": {
+                "intercept": 807,
+                "patch_side": 807,
+                "team": 1614,
+                "champion": 7448,
+                "season_champion": 7448,
+                "patch_champion": 7448,
+                "matchup": 3439,
+                "ally": 13755
+              }
+            }
+          },
+          "refitConverged": true
+        }
+      },
+      "productionRecommendation": false,
+      "testFirst": "2026-07-22",
+      "testLast": "2026-10-10",
+      "testPatches": {
+        "26.17": 216,
+        "26.14": 147,
+        "26.15": 231,
+        "26.16": 213
+      }
+    },
+    "development": {
+      "status": "not_promoted",
+      "counts": {
+        "train": 8247,
+        "validation": 1285,
+        "test": 1420
+      },
+      "boundaryGamesExcluded": 0,
+      "selectedByValidation": null,
+      "researchGate": false,
+      "results": {
+        "side": {
+          "validation": {
+            "games": 1285,
+            "logLoss": 0.689891705738,
+            "brier": 0.24837364723664154,
+            "accuracy": 0.5424124513618677,
+            "coverage": {
+              "known": {
+                "intercept": 1285,
+                "patch_side": 63
+              },
+              "total": {
+                "intercept": 1285,
+                "patch_side": 1285
+              }
+            }
+          },
+          "converged": true,
+          "features": 46,
+          "test": {
+            "games": 1420,
+            "logLoss": 0.6917389038507684,
+            "brier": 0.24929616213252068,
+            "accuracy": 0.5267605633802817,
+            "coverage": {
+              "known": {
+                "intercept": 1420
+              },
+              "total": {
+                "intercept": 1420,
+                "patch_side": 1420
+              }
+            }
+          },
+          "refitConverged": true
+        },
+        "team": {
+          "validation": {
+            "games": 1285,
+            "logLoss": 0.6598684881891137,
+            "brier": 0.23376936642475246,
+            "accuracy": 0.6007782101167315,
+            "coverage": {
+              "known": {
+                "intercept": 1285,
+                "team": 2006,
+                "patch_side": 63
+              },
+              "total": {
+                "intercept": 1285,
+                "patch_side": 1285,
+                "team": 2570
+              }
+            }
+          },
+          "converged": true,
+          "features": 672,
+          "test": {
+            "games": 1420,
+            "logLoss": 0.6629736060200389,
+            "brier": 0.2352446249005048,
+            "accuracy": 0.6035211267605634,
+            "coverage": {
+              "known": {
+                "intercept": 1420,
+                "team": 2388
+              },
+              "total": {
+                "intercept": 1420,
+                "patch_side": 1420,
+                "team": 2840
+              }
+            }
+          },
+          "refitConverged": true
+        },
+        "champion": {
+          "validation": {
+            "games": 1285,
+            "logLoss": 0.6676838323033049,
+            "brier": 0.2378220499488279,
+            "accuracy": 0.5727626459143969,
+            "coverage": {
+              "known": {
+                "intercept": 1285,
+                "team": 2006,
+                "champion": 11969,
+                "season_champion": 11969,
+                "patch_side": 63,
+                "patch_champion": 589
+              },
+              "total": {
+                "intercept": 1285,
+                "patch_side": 1285,
+                "team": 2570,
+                "champion": 11969,
+                "season_champion": 11969,
+                "patch_champion": 11969
+              }
+            }
+          },
+          "converged": true,
+          "features": 5944,
+          "test": {
+            "games": 1420,
+            "logLoss": 0.6682002001374466,
+            "brier": 0.23757179432715783,
+            "accuracy": 0.5788732394366197,
+            "coverage": {
+              "known": {
+                "intercept": 1420,
+                "team": 2388,
+                "champion": 12757,
+                "season_champion": 12757
+              },
+              "total": {
+                "intercept": 1420,
+                "patch_side": 1420,
+                "team": 2840,
+                "champion": 12757,
+                "season_champion": 12757,
+                "patch_champion": 12757
+              }
+            }
+          },
+          "refitConverged": true
+        },
+        "matchup": {
+          "validation": {
+            "games": 1285,
+            "logLoss": 0.6689089959793745,
+            "brier": 0.2383719712954421,
+            "accuracy": 0.5704280155642023,
+            "coverage": {
+              "known": {
+                "intercept": 1285,
+                "team": 2006,
+                "champion": 11969,
+                "season_champion": 11969,
+                "matchup": 5475,
+                "patch_side": 63,
+                "patch_champion": 589
+              },
+              "total": {
+                "intercept": 1285,
+                "patch_side": 1285,
+                "team": 2570,
+                "champion": 11969,
+                "season_champion": 11969,
+                "patch_champion": 11969,
+                "matchup": 5592
+              }
+            }
+          },
+          "converged": true,
+          "features": 8262,
+          "test": {
+            "games": 1420,
+            "logLoss": 0.6664504279739407,
+            "brier": 0.2367439380807791,
+            "accuracy": 0.5922535211267606,
+            "coverage": {
+              "known": {
+                "intercept": 1420,
+                "team": 2388,
+                "champion": 12757,
+                "season_champion": 12757,
+                "matchup": 5733
+              },
+              "total": {
+                "intercept": 1420,
+                "patch_side": 1420,
+                "team": 2840,
+                "champion": 12757,
+                "season_champion": 12757,
+                "patch_champion": 12757,
+                "matchup": 5784
+              }
+            }
+          },
+          "refitConverged": true
+        },
+        "synergy": {
+          "validation": {
+            "games": 1285,
+            "logLoss": 0.671959351206105,
+            "brier": 0.23979870219653382,
+            "accuracy": 0.5696498054474708,
+            "coverage": {
+              "known": {
+                "intercept": 1285,
+                "team": 2006,
+                "champion": 11969,
+                "season_champion": 11969,
+                "matchup": 5475,
+                "ally": 21950,
+                "patch_side": 63,
+                "patch_champion": 589
+              },
+              "total": {
+                "intercept": 1285,
+                "patch_side": 1285,
+                "team": 2570,
+                "champion": 11969,
+                "season_champion": 11969,
+                "patch_champion": 11969,
+                "matchup": 5592,
+                "ally": 22404
+              }
+            }
+          },
+          "converged": true,
+          "features": 18075,
+          "test": {
+            "games": 1420,
+            "logLoss": 0.6660494247574903,
+            "brier": 0.23646762382064004,
+            "accuracy": 0.597887323943662,
+            "coverage": {
+              "known": {
+                "intercept": 1420,
+                "team": 2388,
+                "champion": 12757,
+                "season_champion": 12757,
+                "matchup": 5733,
+                "ally": 22811
+              },
+              "total": {
+                "intercept": 1420,
+                "patch_side": 1420,
+                "team": 2840,
+                "champion": 12757,
+                "season_champion": 12757,
+                "patch_champion": 12757,
+                "matchup": 5784,
+                "ally": 23033
+              }
+            }
+          },
+          "refitConverged": true
+        }
+      },
+      "productionRecommendation": false,
+      "testFirst": "2026-07-15",
+      "testLast": "2026-11-08",
+      "testPatches": {
+        "26.17": 235,
+        "26.16": 212,
+        "26.15": 225,
+        "26.14": 161,
+        "26.18": 373,
+        "26.20": 190,
+        "26.13": 24
+      }
+    }
+  },
+  "limitations": "Noncausal lineup-outcome associations. Team-year-region effects approximate skill, not player ratings. Global role and interaction coefficients share historical information; year and patch role deviations shrink toward global. No verified patch-mechanics transfer or full draft policy evaluation. Unknown tournament families excluded. Final model not published or wired into live recommendations.",
+  "workflowRun": 50786563420
+}
