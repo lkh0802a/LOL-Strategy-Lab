@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - pipeline/champion_mechanics.py
+      - pipeline/mechanics_candidates.py
       - .github/workflows/champion-mechanics.yml
 jobs:
   collect:
@@ -18,8 +19,9 @@ jobs:
       - run: |
           VERSION=$(python -c 'import json; print(json.load(open("data/champions/catalog.json"))["patch"])')
           python pipeline/champion_mechanics.py --version "$VERSION"
+      - run: python pipeline/mechanics_candidates.py
       - uses: actions/upload-artifact@v4
         with:
           name: champion-mechanics
-          path: runtime/mechanics/catalog.json
+          path: runtime/mechanics/
           if-no-files-found: error
