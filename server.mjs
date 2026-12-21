@@ -24,6 +24,7 @@ const routes={'/assets/style.css':['public/style.css','text/css'],'/assets/inhou
 if(mode==='all'||mode==='draft')for(const name of ['assessment','growth','resources','strategy','realization','responses','scenario-example','tiers','recommend','series','observed-candidates'])routes['/src/'+name+'.mjs']=['src/'+name+'.mjs','text/javascript'];
 for(const site of ['inhouse','draft','pro'])if(mode==='all'||mode===site)routes['/'+site]=['public/'+site+'.html','text/html'];
 if(mode==='all'||mode==='draft'||mode==='pro'){routes['/src/draft-evidence.mjs']=['src/draft-evidence.mjs','text/javascript'];routes['/assets/evidence-view.mjs']=['public/evidence-view.mjs','text/javascript'];}
+if(mode==='all'||mode==='draft'){routes['/src/decision-context.mjs']=['src/decision-context.mjs','text/javascript'];routes['/assets/decision-view.mjs']=['public/decision-view.mjs','text/javascript'];}
 let atlasCache=null;
 const server=http.createServer(async(req,res)=>{
  try{

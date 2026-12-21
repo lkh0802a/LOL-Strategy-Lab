@@ -1,6 +1,6 @@
 import {profileFromDetail} from './champion-profile.mjs';
 import {validateCatalog} from './catalog.mjs';
-import {interfaces,deriveLinks} from './link-interfaces.mjs';
+import {interfaces,deriveLinks,deriveOpposingLinks} from './link-interfaces.mjs';
 export function buildAtlas(catalog,readDetail){
  const c=validateCatalog(catalog);
  const records=new Map();
@@ -11,5 +11,5 @@ export function buildAtlas(catalog,readDetail){
   return {key:x.key,name:x.name,mechanisms:[...new Set(p.mechanismEvidence.map(e=>e.mechanism))].sort(),evidence:p.mechanismEvidence,reviewed:p.reviewedProfile?.capabilities.map(v=>v.function)??[],interfaces:interfaces(record)};
  });
  const links=deriveLinks(rows);
- return {version:c.patch,count:rows.length,links,mechanisms:[...new Set(rows.flatMap(r=>r.mechanisms))].sort(),rows,interpretation:'candidate_only'};
+ return {version:c.patch,count:rows.length,links,opposingLinks:deriveOpposingLinks(rows),mechanisms:[...new Set(rows.flatMap(r=>r.mechanisms))].sort(),rows,interpretation:'candidate_only'};
 }
