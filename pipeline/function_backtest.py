@@ -60,7 +60,37 @@ def run():
                     f[f"opposed:{k}:{j}"]=f.get(f"opposed:{k}:{j}",0)+a*b
                     f[f"opposed:{j}:{k}"]=f.get(f"opposed:{j}:{k}",0)-a*b
         return f
-    report={"counts":list(map(len,parts)),"excluded":excluded,"catalogPatch":catalog["patch"],
+    # Nested regularized deviations: shared champion, role, patch, and player familiarity.
+    def hierarchical(r,mode):
+        f=draft(r,"player")
+        for side,sign in (("B",1),("R",-1)):
+            for role,c in zip(ROLES,r[side]):
+                pid=r["players"].get((side,role))
+                keys=[("champ",c),("role",role,c)]
+                if mode!="shared": keys.append(("patch",r["day"][:4],r["patch"],role,c))
+                if mode=="familiarity" and pid: keys.append(("familiarity",pid,role,c))
+                for key in keys:
+                    scale={"champ":1.,"role":.7,"patch":.35,"familiarity":.35}[key[0]]
+                    k=str(key);f[k]=f.get(k,0)+sign*scale
+        return f
+    hierarchy={}
+    for mode in ("shared","patch","familiarity"):
+        vec=DictVectorizer()
+        x=vec.fit_transform([hierarchical(r,mode) for r in parts[0]])
+        val=vec.transform([hierarchical(r,mode) for r in parts[1]])
+        vy=np.asarray([r["y"] for r in parts[1]])
+        candidates=[]
+        for C in (.01,.1,1.):
+            model=LogisticRegression(C=C,max_iter=2000).fit(x,[r["y"] for r in parts[0]])
+            candidates.append((scores(vy,model.predict_proba(val)[:,1])["logLoss"],C,model))
+        _,C,model=min(candidates,key=lambda t:t[0])
+        hierarchy[mode]={"C":C,"validationGrid":[{"C":c,"logLoss":loss} for loss,c,_ in candidates],"converged":bool(max(model.n_iter_)<model.max_iter)}
+        for label,part in zip(("validation","test"),parts[1:]):
+            hierarchy[mode][label]={}
+            for group in ("all","top","other"):
+                subset=[r for r in part if group=="all" or (r["region"] in LEAGUES)==(group=="top")]
+                if subset:hierarchy[mode][label][group]=scores(np.asarray([r["y"] for r in subset]),model.predict_proba(vec.transform([hierarchical(r,mode) for r in subset]))[:,1])
+    report={"hierarchy":hierarchy,"counts":list(map(len,parts)),"excluded":excluded,"catalogPatch":catalog["patch"],
         "coveredChampions":len([v for v in funcs.values() if v]),"models":{},
         "limitations":"Current-patch lexical proxies applied retrospectively; no causal or production claims; repeated holdout."}
     for mode in ("player","identity","functions","relations"):
