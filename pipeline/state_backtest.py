@@ -1,0 +1,142 @@
+"""Independent 15-minute win probability and draft-to-state bridge.
+Research only. Same previously explored Oracle's Elixir mirror cohort.
+No post-15-minute variables, final objective counts or results as inputs.
+"""
+import collections
+import datetime as dt
+import json
+import pathlib
+import sqlite3
+from build_pro_baseline import SOURCES
+from download_pro import download
+from pro_data import import_snapshot
+from competitive_sample import catalog_map
+from competitive_backtest import role_policy
+from process_backtest import VALID, TEST, extract, finite, matrix, targets, fit_huber
+
+STATE = ("gold10", "gold15", "xp15", "cs15")
+
+def state_vector(row):
+    t = row["targets"]
+    values = [t.get(k) for k in STATE]
+    return values if all(finite(v) for v in values) else None
+
+def split(rows):
+    return tuple([r for r in rows if (r["day"] < VALID if i == 0 else
+        VALID <= r["day"] < TEST if i == 1 else r["day"] >= TEST)]
+        for i in range(3))
+
+def scores(y, p):
+    import numpy as np
+    from sklearn.metrics import log_loss, brier_score_loss
+    p = np.asarray(p, dtype=float)
+    if not np.isfinite(p).all() or ((p < 0) | (p > 1)).any():
+        raise ValueError("invalid probability")
+    bins = []
+    for i in range(10):
+        keep = (p >= i/10) & ((p < (i+1)/10) if i < 9 else (p <= 1))
+        if keep.any():
+            bins.append({"lower": i/10, "n": int(keep.sum()),
+                "meanPrediction": float(p[keep].mean()), "winRate": float(y[keep].mean())})
+    return {"games": len(y), "logLoss": float(log_loss(y,p,labels=[0,1])),
+        "brier": float(brier_score_loss(y,p)), "calibrationBins": bins}
+
+def bridge_predict(model, mu, residuals):
+    """Marginalize over empirical joint errors, not independent target errors."""
+    import numpy as np
+    if len(residuals) == 0:
+        raise ValueError("empty residual distribution")
+    return np.asarray([model.predict_proba(m + residuals)[:,1].mean() for m in mu])
+
+def experiment(rows):
+    import numpy as np
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    from xgboost import XGBClassifier
+    parts_all = split(rows)
+    parts = tuple([r for r in part if state_vector(r) is not None] for part in parts_all)
+    counts = dict(zip(("train","validation","test"),map(len,parts)))
+    total = dict(zip(("train","validation","test"),map(len,parts_all)))
+    if min(counts.values()) < 100 or any(len({r["y"] for r in p}) != 2 for p in parts):
+        raise ValueError("insufficient complete state cohort")
+    train,val,test = parts
+    s = [np.asarray([state_vector(r) for r in p],dtype=float) for p in parts]
+    y = [np.asarray([r["y"] for r in p],dtype=int) for p in parts]
+    # Fixed models; no final-test selection or refit on validation.
+    gold = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+    gold.fit(s[0][:,1:2],y[0])
+    linear = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+    linear.fit(s[0],y[0])
+    tree = XGBClassifier(n_estimators=150,max_depth=3,learning_rate=.05,
+        min_child_weight=10,subsample=.8,colsample_bytree=1,
+        reg_lambda=5,random_state=17,n_jobs=1,eval_metric="logloss")
+    tree.fit(s[0],y[0])
+    observed = {}
+    for name, model, cols in (("gold15_logistic",gold,[1]),
+            ("state_logistic",linear,[0,1,2,3]),("state_xgboost",tree,[0,1,2,3])):
+        observed[name] = {part:scores(y[i],model.predict_proba(s[i][:,cols])[:,1])
+            for part,i in (("validation",1),("test",2))}
+    policy = role_policy(train)
+    draft = {}
+    for mode in ("team","player","champion","synergy"):
+        x,index = matrix(train,mode,policy)
+        v,_ = matrix(val,mode,policy,index)
+        t,_ = matrix(test,mode,policy,index)
+        direct = LogisticRegression(C=.1,max_iter=1000)
+        direct.fit(x,y[0])
+        entry = {"direct":{part:scores(y[i],direct.predict_proba(z)[:,1])
+            for part,i,z in (("validation",1,v),("test",2,t))}}
+        weights = []
+        for k in STATE:
+            w,ok,_ = fit_huber(x,targets(train,k),index)
+            if not ok:
+                raise ValueError("process fit did not converge: "+mode+"/"+k)
+            weights.append(w)
+        w = np.column_stack(weights)
+        mu_v,mu_t = v@w,t@w
+        # Validation errors preserve cross-target covariance. No test-state inputs
+        # in the bridge probability. Validation is calibration, not bridge test.
+        errors = s[1]-mu_v
+        entry["stateTestMAE"] = {k:float(a) for k,a in zip(STATE,np.mean(abs(s[2]-mu_t),axis=0))}
+        entry["bridgeTest"] = {
+            "linear_marginal":scores(y[2],bridge_predict(linear,mu_t,errors)),
+            "xgboost_marginal":scores(y[2],bridge_predict(tree,mu_t,errors)),
+            "xgboost_point":scores(y[2],tree.predict_proba(mu_t)[:,1])}
+        draft[mode] = entry
+    return {"counts":counts,"totalCounts":total,"stateFeatures":list(STATE),
+        "observedStateModels":observed,"draftModels":draft,
+        "testPatches":dict(collections.Counter(r["patch"] for r in test)),
+        "testFirst":min(r["day"] for r in test),"testLast":max(r["day"] for r in test)}
+
+def run():
+    root = pathlib.Path("runtime/state-backtest")
+    root.mkdir(parents=True,exist_ok=True)
+    db_path = root/"matches.sqlite"
+    sources = []
+    for i,src in enumerate(SOURCES):
+        path = root/(str(i)+".csv")
+        try:
+            d = download(src["url"],path)
+            a = import_snapshot(path,db_path)
+            with sqlite3.connect(db_path) as db:
+                last = db.execute("SELECT max(played_at) FROM games WHERE snapshot=?",(a["snapshot"],)).fetchone()[0]
+            sources.append({"url":src["url"],"sha256":d["sha256"],"snapshot":a["snapshot"],"last":last})
+        except (OSError,ValueError) as e:
+            sources.append({"url":src["url"],"error":str(e)})
+    snaps = [s["snapshot"] for s in sorted(sources,key=lambda x:x.get("last") or "",reverse=True) if "snapshot" in s]
+    if not snaps:
+        raise ValueError("no sources")
+    names = catalog_map(json.loads(pathlib.Path("data/champions/catalog.json").read_text()))
+    cutoff = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    with sqlite3.connect(db_path) as db:
+        rows,excluded = extract(db,snaps,names,cutoff)
+    report = {"status":"exploratory_only","sources":sources,"excluded":excluded,
+        "games":len(rows),"validationStart":VALID,"testStart":TEST,
+        **experiment(rows),"productionRecommendation":False,
+        "limitations":"Previously explored fixed-mirror cohort, complete cases only; no independent confirmation. Fixed 15-minute landmark, not official Riot model. No objective timestamps, buff timers, alive counts or gold shares. No series ID; date split. Joint residuals assumed transferable across drafts and periods; state-to-win relationship omits team and composition effects; marginal bridge is predictive, not causal. No production promotion."}
+    (root/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n")
+    print("STATE_REPORT "+json.dumps(report,ensure_ascii=False,separators=(",",":"),allow_nan=False))
+
+if __name__ == "__main__":
+    run()
