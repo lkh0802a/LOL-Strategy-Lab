@@ -34,11 +34,34 @@ def masked_features(blue,red,mode="role"):
             if mode=="role":f["role:"+role+":"+c]+=sign
     return dict(f)
 
+def reassess(picks,allowed,evaluate,current=None):
+    """Re-enumerate every feasible allocation after new information.
+    Current allocation is a comparison, never a restriction or a bonus.
+    evaluate takes a role->champion mapping and returns own-side utility.
+    """
+    ranked=[]
+    for lineup in assignments(picks,allowed):
+        v=float(evaluate(lineup))
+        if not math.isfinite(v):raise ValueError("Invalid utility")
+        ranked.append({"lineup":lineup,"utility":v})
+    ranked.sort(key=lambda x:x["utility"],reverse=True)
+    baseline=next((x["utility"] for x in ranked if x["lineup"]==current),None)
+    for x in ranked:
+        x["changeFromCurrent"]=None if baseline is None else x["utility"]-baseline
+        x["moves"]=None if current is None else {c:role for role,c in x["lineup"].items() if current.get(role)!=c}
+    return ranked
+
 def self_test():
     a={"A":{"top","mid"},"B":{"top"}}
     assert list(assignments(["A","B"],a))==[{"mid":"A","top":"B"}]
     assert list(assignments(["A"],a))==[{"top":"A"},{"mid":"A"}]
     assert list(assignments(["B","C"],a))==[]
     assert masked_features({"top":"A"},{"top":"B"})["champ:A"]==1
+    current={"top":"A","mid":"B"}
+    allowed={"A":{"top","mid"},"B":{"top","mid"}}
+    result=reassess(["A","B"],allowed,lambda lineup: float(lineup["mid"]=="A"),current)
+    assert result[0]["lineup"]=={"mid":"A","top":"B"}
+    assert result[0]["changeFromCurrent"]==1.
+    assert result[1]["changeFromCurrent"]==0.
     print("PARTIAL_DRAFT_TEST passed")
 if __name__=="__main__":self_test()
