@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - pipeline/draft_search.py
+      - pipeline/partial_draft.py
       - .github/workflows/draft-search.yml
   workflow_dispatch:
 jobs:
@@ -15,3 +16,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: python pipeline/draft_search.py
+      - run: python pipeline/partial_draft.py
