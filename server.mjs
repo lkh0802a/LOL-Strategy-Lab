@@ -23,6 +23,7 @@ async function body(req){let s='';for await(const c of req){s+=c;if(s.length>150
 const routes={'/assets/style.css':['public/style.css','text/css'],'/assets/inhouse.mjs':['public/inhouse.mjs','text/javascript'],'/assets/draft.mjs':['public/draft.mjs','text/javascript'],'/assets/pro.mjs':['public/pro.mjs','text/javascript'],'/assets/ui.mjs':['public/ui.mjs','text/javascript'],'/src/draft.mjs':['src/draft.mjs','text/javascript'],'/src/oracle.mjs':['src/oracle.mjs','text/javascript'],'/': [ 'public/index.html','text/html']};
 if(mode==='all'||mode==='draft')for(const name of ['assessment','growth','resources','strategy','realization','responses','scenario-example','tiers','recommend','series','observed-candidates'])routes['/src/'+name+'.mjs']=['src/'+name+'.mjs','text/javascript'];
 for(const site of ['inhouse','draft','pro'])if(mode==='all'||mode===site)routes['/'+site]=['public/'+site+'.html','text/html'];
+if(mode==='all'||mode==='draft'||mode==='pro'){routes['/src/draft-evidence.mjs']=['src/draft-evidence.mjs','text/javascript'];routes['/assets/evidence-view.mjs']=['public/evidence-view.mjs','text/javascript'];}
 let atlasCache=null;
 const server=http.createServer(async(req,res)=>{
  try{
