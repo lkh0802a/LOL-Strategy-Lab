@@ -1,0 +1,390 @@
+{
+  "status": "descriptive_filtered",
+  "source": "https://huggingface.co/datasets/gptilt/lol-esports-matches/resolve/main/games/games.parquet",
+  "sourceSha256": "1a43794b1454c934ace3b409d899c043d81496e0ef5ece2e6a05d4a818cd59b8",
+  "rawRows": 139119,
+  "cutoffExclusive": "2026-12-21",
+  "first": "2020-01-13",
+  "last": "2026-11-08",
+  "games": 47650,
+  "byTier": {
+    "development": 26330,
+    "top": 21320
+  },
+  "byYear": {
+    "2020": 6134,
+    "2021": 7446,
+    "2022": 7409,
+    "2023": 8192,
+    "2024": 7451,
+    "2025": 5214,
+    "2026": 5804
+  },
+  "by2026Tier": {
+    "top": 2386,
+    "development": 3418
+  },
+  "familyCounts": {
+    "cblol academy": 961,
+    "cblol": 1435,
+    "challengers korea": 302,
+    "circuito desafiante": 525,
+    "elite series": 863,
+    "emea masters": 1640,
+    "european masters": 796,
+    "greek legends league": 1100,
+    "hitpoint masters": 1169,
+    "lck academy series": 2174,
+    "lck cl": 2563,
+    "lck": 3385,
+    "lcl": 355,
+    "lco": 691,
+    "lcp": 467,
+    "lcs": 1631,
+    "ldl": 4933,
+    "lec": 1920,
+    "lfl": 1668,
+    "ljl": 1302,
+    "lla": 904,
+    "lpl": 5186,
+    "lta north": 163,
+    "lta south": 164,
+    "lta": 22,
+    "lvp superliga": 950,
+    "nlc": 1715,
+    "north american challengers league": 1909,
+    "opl": 217,
+    "pcs": 1718,
+    "pg nationals": 702,
+    "tcl": 1378,
+    "ultraliga": 985,
+    "vcs": 1757
+  },
+  "tournaments": 747,
+  "exclusions": {
+    "outside_window": 38794,
+    "unclassified_competition": 50964,
+    "invalid_patch": 1711
+  },
+  "largestUnclassified": [
+    [
+      "Prime League 2nd Division",
+      2029
+    ],
+    [
+      "Prime League 1st Division",
+      1821
+    ],
+    [
+      "LFL Division 2",
+      1266
+    ],
+    [
+      "Esports Balkan League",
+      1220
+    ],
+    [
+      "LPLOL",
+      1205
+    ],
+    [
+      "Liga Master Flow",
+      1062
+    ],
+    [
+      "LCS Proving Grounds",
+      998
+    ],
+    [
+      "Arabian League",
+      985
+    ],
+    [
+      "Liga Nexo",
+      946
+    ],
+    [
+      "Aegis Champion League",
+      914
+    ],
+    [
+      "Hitpoint 2nd Division Challengers",
+      859
+    ],
+    [
+      "Liga de Honor Entel",
+      856
+    ],
+    [
+      "NA Academy League",
+      824
+    ],
+    [
+      "NLC 2nd Division",
+      723
+    ],
+    [
+      "Ultraliga 2nd Division",
+      700
+    ],
+    [
+      "División de Honor",
+      667
+    ],
+    [
+      "Golden League",
+      665
+    ],
+    [
+      "Upsurge Premier League",
+      651
+    ],
+    [
+      "LVP SuperLiga 2nd Division",
+      617
+    ],
+    [
+      "Turkey Academy League",
+      591
+    ],
+    [
+      "LIT",
+      568
+    ],
+    [
+      "Prime League Pro Division",
+      562
+    ],
+    [
+      "Hitpoint Winter",
+      553
+    ],
+    [
+      "Liga Regional Sur",
+      553
+    ],
+    [
+      "Risen Champions League",
+      551
+    ]
+  ],
+  "policy": {
+    "champion": {
+      "games": 30,
+      "teams": 5,
+      "series": 15,
+      "max_team_share": 0.4
+    },
+    "ally_pair": {
+      "games": 20,
+      "teams": 4,
+      "series": 10,
+      "max_team_share": 0.4
+    },
+    "lane_matchup": {
+      "games": 20,
+      "teams": 4,
+      "series": 10,
+      "max_team_share": 0.4
+    }
+  },
+  "acceptedCells": {
+    "champion": 4935,
+    "lane_matchup": 1990,
+    "ally_pair": 3118
+  },
+  "excludedCells": {
+    "champion": 27363,
+    "lane_matchup": 168388,
+    "ally_pair": 359260
+  },
+  "excludedOccurrences": {
+    "champion": 168991,
+    "lane_matchup": 412724,
+    "ally_pair": 863627
+  },
+  "exclusionReasons": {
+    "champion:rare": 27361,
+    "lane_matchup:rare": 168386,
+    "lane_matchup:few_teams": 140345,
+    "lane_matchup:few_series": 162772,
+    "lane_matchup:team_concentration": 128962,
+    "champion:few_series": 24071,
+    "ally_pair:rare": 359259,
+    "ally_pair:few_teams": 301781,
+    "ally_pair:few_series": 348465,
+    "ally_pair:team_concentration": 278187,
+    "champion:few_teams": 17935,
+    "champion:team_concentration": 15062
+  },
+  "scopeCount": 235,
+  "latestScopes": [
+    {
+      "patch": "26.01",
+      "tier": "development",
+      "games": 79
+    },
+    {
+      "patch": "26.01",
+      "tier": "top",
+      "games": 184
+    },
+    {
+      "patch": "26.02",
+      "tier": "development",
+      "games": 86
+    },
+    {
+      "patch": "26.02",
+      "tier": "top",
+      "games": 237
+    },
+    {
+      "patch": "26.03",
+      "tier": "development",
+      "games": 111
+    },
+    {
+      "patch": "26.03",
+      "tier": "top",
+      "games": 214
+    },
+    {
+      "patch": "26.04",
+      "tier": "development",
+      "games": 128
+    },
+    {
+      "patch": "26.04",
+      "tier": "top",
+      "games": 36
+    },
+    {
+      "patch": "26.05",
+      "tier": "development",
+      "games": 200
+    },
+    {
+      "patch": "26.06",
+      "tier": "development",
+      "games": 172
+    },
+    {
+      "patch": "26.06",
+      "tier": "top",
+      "games": 49
+    },
+    {
+      "patch": "26.07",
+      "tier": "development",
+      "games": 227
+    },
+    {
+      "patch": "26.07",
+      "tier": "top",
+      "games": 204
+    },
+    {
+      "patch": "26.08",
+      "tier": "development",
+      "games": 238
+    },
+    {
+      "patch": "26.08",
+      "tier": "top",
+      "games": 180
+    },
+    {
+      "patch": "26.09",
+      "tier": "development",
+      "games": 218
+    },
+    {
+      "patch": "26.09",
+      "tier": "top",
+      "games": 196
+    },
+    {
+      "patch": "26.10",
+      "tier": "development",
+      "games": 323
+    },
+    {
+      "patch": "26.10",
+      "tier": "top",
+      "games": 228
+    },
+    {
+      "patch": "26.11",
+      "tier": "development",
+      "games": 189
+    },
+    {
+      "patch": "26.11",
+      "tier": "top",
+      "games": 51
+    },
+    {
+      "patch": "26.12",
+      "tier": "development",
+      "games": 27
+    },
+    {
+      "patch": "26.13",
+      "tier": "development",
+      "games": 24
+    },
+    {
+      "patch": "26.14",
+      "tier": "development",
+      "games": 161
+    },
+    {
+      "patch": "26.14",
+      "tier": "top",
+      "games": 147
+    },
+    {
+      "patch": "26.15",
+      "tier": "development",
+      "games": 225
+    },
+    {
+      "patch": "26.15",
+      "tier": "top",
+      "games": 231
+    },
+    {
+      "patch": "26.16",
+      "tier": "development",
+      "games": 212
+    },
+    {
+      "patch": "26.16",
+      "tier": "top",
+      "games": 213
+    },
+    {
+      "patch": "26.17",
+      "tier": "development",
+      "games": 235
+    },
+    {
+      "patch": "26.17",
+      "tier": "top",
+      "games": 216
+    },
+    {
+      "patch": "26.18",
+      "tier": "development",
+      "games": 373
+    },
+    {
+      "patch": "26.20",
+      "tier": "development",
+      "games": 190
+    }
+  ],
+  "limitations": "Competition-family proxy, not individual skill certification. Exact published patches, tier-separated; region pooling within tier remains confounded. Role order as documented by dataset, not draft order. Rare cells excluded from derived indicators, games retained for denominators. Shrinkage is descriptive, not strength or causal effect. No model retraining.",
+  "workflowRun": 50784848704
+}
