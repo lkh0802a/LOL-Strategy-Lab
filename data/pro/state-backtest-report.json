@@ -1,0 +1,1478 @@
+{
+  "status": "exploratory_only",
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/cbplexiglass/LoL-Esports-Regional-Analyses/ff34a9f935070b7a9c9610cff423eac1fd6deddc/2025_LoL_esports_match_data_from_OraclesElixir.csv",
+      "sha256": "1adfa81d8ea54cd62b332d18f8a4089cb64331da448b11f0ff7084fac55ed406",
+      "snapshot": "1adfa81d8ea54cd62b332d18f8a4089cb64331da448b11f0ff7084fac55ed406",
+      "last": "2025-12-29T10:52:27"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/chrisvu1007/league-of-legends-match-predictor/29838abc074d60a83c7a9638a456a2d366b5546d/data/2026_LoL_esports_match_data_from_OraclesElixir.csv",
+      "sha256": "fb65687c8a27f9b8ad54c5611a599947837d316c167393fa1bf3f7e896e4011e",
+      "snapshot": "fb65687c8a27f9b8ad54c5611a599947837d316c167393fa1bf3f7e896e4011e",
+      "last": "2026-05-22T21:16:51"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/twodotone/finalLOL/192a8783278f7d1fb6e688d5525b702b8bbe6ec1/data/csv/2026_LoL_esports_match_data_from_OraclesElixir.csv",
+      "sha256": "7a35c56d4f08ebcf23d9986cca9cb26f2e897d1659c5f4d5a1c18760c20b40d5",
+      "snapshot": "7a35c56d4f08ebcf23d9986cca9cb26f2e897d1659c5f4d5a1c18760c20b40d5",
+      "last": "2026-04-10T11:46:50"
+    }
+  ],
+  "excluded": {
+    "scope": 13248,
+    "duplicate": 761
+  },
+  "games": 3787,
+  "validationStart": "2025-09-01",
+  "testStart": "2026-02-23",
+  "counts": {
+    "train": 1499,
+    "validation": 583,
+    "test": 515
+  },
+  "totalCounts": {
+    "train": 2240,
+    "validation": 807,
+    "test": 740
+  },
+  "stateFeatures": [
+    "gold10",
+    "gold15",
+    "xp15",
+    "cs15"
+  ],
+  "observedStateModels": {
+    "gold15_logistic": {
+      "validation": {
+        "games": 583,
+        "logLoss": 0.5456884903937851,
+        "brier": 0.18633576754955614,
+        "calibrationBins": [
+          {
+            "lower": 0,
+            "n": 35,
+            "meanPrediction": 0.06372315585462841,
+            "winRate": 0.05714285714285714
+          },
+          {
+            "lower": 0.1,
+            "n": 39,
+            "meanPrediction": 0.1473884169425907,
+            "winRate": 0.1794871794871795
+          },
+          {
+            "lower": 0.2,
+            "n": 61,
+            "meanPrediction": 0.25583634922153853,
+            "winRate": 0.32786885245901637
+          },
+          {
+            "lower": 0.3,
+            "n": 69,
+            "meanPrediction": 0.3465337426374002,
+            "winRate": 0.36231884057971014
+          },
+          {
+            "lower": 0.4,
+            "n": 70,
+            "meanPrediction": 0.4495376637149118,
+            "winRate": 0.37142857142857144
+          },
+          {
+            "lower": 0.5,
+            "n": 73,
+            "meanPrediction": 0.5518854620881466,
+            "winRate": 0.547945205479452
+          },
+          {
+            "lower": 0.6,
+            "n": 75,
+            "meanPrediction": 0.6450718881746268,
+            "winRate": 0.6133333333333333
+          },
+          {
+            "lower": 0.7,
+            "n": 58,
+            "meanPrediction": 0.7482625730560482,
+            "winRate": 0.7758620689655172
+          },
+          {
+            "lower": 0.8,
+            "n": 57,
+            "meanPrediction": 0.8474024914803521,
+            "winRate": 0.8245614035087719
+          },
+          {
+            "lower": 0.9,
+            "n": 46,
+            "meanPrediction": 0.9513284831767743,
+            "winRate": 1
+          }
+        ]
+      },
+      "test": {
+        "games": 515,
+        "logLoss": 0.5569585846931171,
+        "brier": 0.18933557229582984,
+        "calibrationBins": [
+          {
+            "lower": 0,
+            "n": 25,
+            "meanPrediction": 0.05194762208022517,
+            "winRate": 0.08
+          },
+          {
+            "lower": 0.1,
+            "n": 52,
+            "meanPrediction": 0.14799228198872008,
+            "winRate": 0.21153846153846154
+          },
+          {
+            "lower": 0.2,
+            "n": 46,
+            "meanPrediction": 0.2532808306173133,
+            "winRate": 0.32608695652173914
+          },
+          {
+            "lower": 0.3,
+            "n": 52,
+            "meanPrediction": 0.35273841969987213,
+            "winRate": 0.34615384615384615
+          },
+          {
+            "lower": 0.4,
+            "n": 55,
+            "meanPrediction": 0.4482671733302305,
+            "winRate": 0.4727272727272727
+          },
+          {
+            "lower": 0.5,
+            "n": 58,
+            "meanPrediction": 0.5429744931501858,
+            "winRate": 0.6206896551724138
+          },
+          {
+            "lower": 0.6,
+            "n": 41,
+            "meanPrediction": 0.6527663679779594,
+            "winRate": 0.6829268292682927
+          },
+          {
+            "lower": 0.7,
+            "n": 76,
+            "meanPrediction": 0.7460389133393155,
+            "winRate": 0.6710526315789473
+          },
+          {
+            "lower": 0.8,
+            "n": 60,
+            "meanPrediction": 0.8548056065981132,
+            "winRate": 0.8166666666666667
+          },
+          {
+            "lower": 0.9,
+            "n": 50,
+            "meanPrediction": 0.9396257440218518,
+            "winRate": 0.94
+          }
+        ]
+      }
+    },
+    "state_logistic": {
+      "validation": {
+        "games": 583,
+        "logLoss": 0.554547565024029,
+        "brier": 0.1884595975411868,
+        "calibrationBins": [
+          {
+            "lower": 0,
+            "n": 38,
+            "meanPrediction": 0.06323360464469582,
+            "winRate": 0.07894736842105263
+          },
+          {
+            "lower": 0.1,
+            "n": 42,
+            "meanPrediction": 0.1485019922968062,
+            "winRate": 0.21428571428571427
+          },
+          {
+            "lower": 0.2,
+            "n": 62,
+            "meanPrediction": 0.25554623602940596,
+            "winRate": 0.22580645161290322
+          },
+          {
+            "lower": 0.3,
+            "n": 68,
+            "meanPrediction": 0.35198305083594733,
+            "winRate": 0.39705882352941174
+          },
+          {
+            "lower": 0.4,
+            "n": 58,
+            "meanPrediction": 0.451506869259393,
+            "winRate": 0.4827586206896552
+          },
+          {
+            "lower": 0.5,
+            "n": 62,
+            "meanPrediction": 0.5515722353834674,
+            "winRate": 0.43548387096774194
+          },
+          {
+            "lower": 0.6,
+            "n": 64,
+            "meanPrediction": 0.6525589924061878,
+            "winRate": 0.703125
+          },
+          {
+            "lower": 0.7,
+            "n": 68,
+            "meanPrediction": 0.7428619831676149,
+            "winRate": 0.7352941176470589
+          },
+          {
+            "lower": 0.8,
+            "n": 67,
+            "meanPrediction": 0.8449961899478644,
+            "winRate": 0.7164179104477612
+          },
+          {
+            "lower": 0.9,
+            "n": 54,
+            "meanPrediction": 0.9515798513790676,
+            "winRate": 0.9814814814814815
+          }
+        ]
+      },
+      "test": {
+        "games": 515,
+        "logLoss": 0.5468755582749065,
+        "brier": 0.18468131650477326,
+        "calibrationBins": [
+          {
+            "lower": 0,
+            "n": 34,
+            "meanPrediction": 0.05384428210687203,
+            "winRate": 0.08823529411764706
+          },
+          {
+            "lower": 0.1,
+            "n": 41,
+            "meanPrediction": 0.15440970206146354,
+            "winRate": 0.17073170731707318
+          },
+          {
+            "lower": 0.2,
+            "n": 53,
+            "meanPrediction": 0.25193840167007847,
+            "winRate": 0.3018867924528302
+          },
+          {
+            "lower": 0.3,
+            "n": 49,
+            "meanPrediction": 0.35601398609926105,
+            "winRate": 0.3673469387755102
+          },
+          {
+            "lower": 0.4,
+            "n": 36,
+            "meanPrediction": 0.4464660132733622,
+            "winRate": 0.3611111111111111
+          },
+          {
+            "lower": 0.5,
+            "n": 60,
+            "meanPrediction": 0.554209350091292,
+            "winRate": 0.6333333333333333
+          },
+          {
+            "lower": 0.6,
+            "n": 51,
+            "meanPrediction": 0.6551685738208821,
+            "winRate": 0.7647058823529411
+          },
+          {
+            "lower": 0.7,
+            "n": 62,
+            "meanPrediction": 0.7459583027074616,
+            "winRate": 0.6612903225806451
+          },
+          {
+            "lower": 0.8,
+            "n": 66,
+            "meanPrediction": 0.8494926689901426,
+            "winRate": 0.7575757575757576
+          },
+          {
+            "lower": 0.9,
+            "n": 63,
+            "meanPrediction": 0.9413696879176738,
+            "winRate": 0.9206349206349206
+          }
+        ]
+      }
+    },
+    "state_xgboost": {
+      "validation": {
+        "games": 583,
+        "logLoss": 0.5667590163663492,
+        "brier": 0.18972227923903737,
+        "calibrationBins": [
+          {
+            "lower": 0,
+            "n": 47,
+            "meanPrediction": 0.06500537019777805,
+            "winRate": 0.19148936170212766
+          },
+          {
+            "lower": 0.1,
+            "n": 40,
+            "meanPrediction": 0.14084882456809283,
+            "winRate": 0.15
+          },
+          {
+            "lower": 0.2,
+            "n": 40,
+            "meanPrediction": 0.2554432112723589,
+            "winRate": 0.2
+          },
+          {
+            "lower": 0.3,
+            "n": 57,
+            "meanPrediction": 0.358502154287539,
+            "winRate": 0.3157894736842105
+          },
+          {
+            "lower": 0.4,
+            "n": 85,
+            "meanPrediction": 0.44529757604879494,
+            "winRate": 0.4
+          },
+          {
+            "lower": 0.5,
+            "n": 68,
+            "meanPrediction": 0.5526089124819812,
+            "winRate": 0.5588235294117647
+          },
+          {
+            "lower": 0.6,
+            "n": 69,
+            "meanPrediction": 0.6473359033681344,
+            "winRate": 0.6376811594202898
+          },
+          {
+            "lower": 0.7,
+            "n": 51,
+            "meanPrediction": 0.7476895451545715,
+            "winRate": 0.803921568627451
+          },
+          {
+            "lower": 0.8,
+            "n": 55,
+            "meanPrediction": 0.8525849569927563,
+            "winRate": 0.7636363636363637
+          },
+          {
+            "lower": 0.9,
+            "n": 71,
+            "meanPrediction": 0.9238047305966767,
+            "winRate": 0.9014084507042254
+          }
+        ]
+      },
+      "test": {
+        "games": 515,
+        "logLoss": 0.5600011729722313,
+        "brier": 0.18840831242123987,
+        "calibrationBins": [
+          {
+            "lower": 0,
+            "n": 42,
+            "meanPrediction": 0.06508491498728593,
+            "winRate": 0.09523809523809523
+          },
+          {
+            "lower": 0.1,
+            "n": 40,
+            "meanPrediction": 0.13734261617064475,
+            "winRate": 0.15
+          },
+          {
+            "lower": 0.2,
+            "n": 32,
+            "meanPrediction": 0.2448970265686512,
+            "winRate": 0.3125
+          },
+          {
+            "lower": 0.3,
+            "n": 43,
+            "meanPrediction": 0.3536550582841385,
+            "winRate": 0.4418604651162791
+          },
+          {
+            "lower": 0.4,
+            "n": 56,
+            "meanPrediction": 0.4529225980596883,
+            "winRate": 0.4107142857142857
+          },
+          {
+            "lower": 0.5,
+            "n": 67,
+            "meanPrediction": 0.5426900796036223,
+            "winRate": 0.5970149253731343
+          },
+          {
+            "lower": 0.6,
+            "n": 39,
+            "meanPrediction": 0.6426731791251745,
+            "winRate": 0.717948717948718
+          },
+          {
+            "lower": 0.7,
+            "n": 52,
+            "meanPrediction": 0.7440932794259145,
+            "winRate": 0.6153846153846154
+          },
+          {
+            "lower": 0.8,
+            "n": 66,
+            "meanPrediction": 0.863350743597204,
+            "winRate": 0.8333333333333334
+          },
+          {
+            "lower": 0.9,
+            "n": 78,
+            "meanPrediction": 0.9197139014036227,
+            "winRate": 0.8461538461538461
+          }
+        ]
+      }
+    }
+  },
+  "draftModels": {
+    "team": {
+      "direct": {
+        "validation": {
+          "games": 583,
+          "logLoss": 0.6715740459941558,
+          "brier": 0.2394585170467216,
+          "calibrationBins": [
+            {
+              "lower": 0.2,
+              "n": 11,
+              "meanPrediction": 0.25545708164630365,
+              "winRate": 0.2727272727272727
+            },
+            {
+              "lower": 0.3,
+              "n": 68,
+              "meanPrediction": 0.37219696411625147,
+              "winRate": 0.36764705882352944
+            },
+            {
+              "lower": 0.4,
+              "n": 129,
+              "meanPrediction": 0.4534803484331287,
+              "winRate": 0.4418604651162791
+            },
+            {
+              "lower": 0.5,
+              "n": 236,
+              "meanPrediction": 0.5419555671867566,
+              "winRate": 0.5423728813559322
+            },
+            {
+              "lower": 0.6,
+              "n": 122,
+              "meanPrediction": 0.6411421676254452,
+              "winRate": 0.6311475409836066
+            },
+            {
+              "lower": 0.7,
+              "n": 17,
+              "meanPrediction": 0.7345911794158106,
+              "winRate": 0.8235294117647058
+            }
+          ]
+        },
+        "test": {
+          "games": 515,
+          "logLoss": 0.6499742244901864,
+          "brier": 0.2289782730163205,
+          "calibrationBins": [
+            {
+              "lower": 0.2,
+              "n": 1,
+              "meanPrediction": 0.2758620065437403,
+              "winRate": 0
+            },
+            {
+              "lower": 0.3,
+              "n": 43,
+              "meanPrediction": 0.3745303064455191,
+              "winRate": 0.20930232558139536
+            },
+            {
+              "lower": 0.4,
+              "n": 109,
+              "meanPrediction": 0.4559601774425558,
+              "winRate": 0.43119266055045874
+            },
+            {
+              "lower": 0.5,
+              "n": 248,
+              "meanPrediction": 0.5409865452794896,
+              "winRate": 0.5846774193548387
+            },
+            {
+              "lower": 0.6,
+              "n": 100,
+              "meanPrediction": 0.6360907043940329,
+              "winRate": 0.69
+            },
+            {
+              "lower": 0.7,
+              "n": 14,
+              "meanPrediction": 0.730785209121299,
+              "winRate": 0.9285714285714286
+            }
+          ]
+        }
+      },
+      "stateTestMAE": {
+        "gold10": 1035.2425053735021,
+        "gold15": 1916.0261111711386,
+        "xp15": 1527.6103561167856,
+        "cs15": 28.04361408349491
+      },
+      "bridgeTest": {
+        "linear_marginal": {
+          "games": 515,
+          "logLoss": 0.6704331768534574,
+          "brier": 0.23875858078792955,
+          "calibrationBins": [
+            {
+              "lower": 0.4,
+              "n": 110,
+              "meanPrediction": 0.46988617816982153,
+              "winRate": 0.34545454545454546
+            },
+            {
+              "lower": 0.5,
+              "n": 353,
+              "meanPrediction": 0.5470490577043656,
+              "winRate": 0.5864022662889519
+            },
+            {
+              "lower": 0.6,
+              "n": 52,
+              "meanPrediction": 0.6211408875119885,
+              "winRate": 0.7307692307692307
+            }
+          ]
+        },
+        "xgboost_marginal": {
+          "games": 515,
+          "logLoss": 0.6710802061420752,
+          "brier": 0.23907533578292722,
+          "calibrationBins": [
+            {
+              "lower": 0.3,
+              "n": 1,
+              "meanPrediction": 0.3995963931083679,
+              "winRate": 0
+            },
+            {
+              "lower": 0.4,
+              "n": 96,
+              "meanPrediction": 0.4709081420054038,
+              "winRate": 0.3333333333333333
+            },
+            {
+              "lower": 0.5,
+              "n": 373,
+              "meanPrediction": 0.5479545572487982,
+              "winRate": 0.5817694369973191
+            },
+            {
+              "lower": 0.6,
+              "n": 45,
+              "meanPrediction": 0.6205040772755941,
+              "winRate": 0.7555555555555555
+            }
+          ]
+        },
+        "xgboost_point": {
+          "games": 515,
+          "logLoss": 0.672108678036408,
+          "brier": 0.2396078271919097,
+          "calibrationBins": [
+            {
+              "lower": 0.3,
+              "n": 43,
+              "meanPrediction": 0.38267266888951146,
+              "winRate": 0.32558139534883723
+            },
+            {
+              "lower": 0.4,
+              "n": 247,
+              "meanPrediction": 0.47316003509378624,
+              "winRate": 0.4979757085020243
+            },
+            {
+              "lower": 0.5,
+              "n": 145,
+              "meanPrediction": 0.5548588374565387,
+              "winRate": 0.6482758620689655
+            },
+            {
+              "lower": 0.6,
+              "n": 80,
+              "meanPrediction": 0.6190844558179378,
+              "winRate": 0.65
+            }
+          ]
+        }
+      }
+    },
+    "player": {
+      "direct": {
+        "validation": {
+          "games": 583,
+          "logLoss": 0.6646482768483578,
+          "brier": 0.2362814565370483,
+          "calibrationBins": [
+            {
+              "lower": 0.1,
+              "n": 4,
+              "meanPrediction": 0.18167511367074873,
+              "winRate": 0.25
+            },
+            {
+              "lower": 0.2,
+              "n": 33,
+              "meanPrediction": 0.25679882505963425,
+              "winRate": 0.21212121212121213
+            },
+            {
+              "lower": 0.3,
+              "n": 85,
+              "meanPrediction": 0.36070762462303313,
+              "winRate": 0.4470588235294118
+            },
+            {
+              "lower": 0.4,
+              "n": 97,
+              "meanPrediction": 0.45200055664712735,
+              "winRate": 0.4536082474226804
+            },
+            {
+              "lower": 0.5,
+              "n": 174,
+              "meanPrediction": 0.5504453941205372,
+              "winRate": 0.5402298850574713
+            },
+            {
+              "lower": 0.6,
+              "n": 111,
+              "meanPrediction": 0.6424105119015147,
+              "winRate": 0.5405405405405406
+            },
+            {
+              "lower": 0.7,
+              "n": 61,
+              "meanPrediction": 0.7366366370761975,
+              "winRate": 0.7540983606557377
+            },
+            {
+              "lower": 0.8,
+              "n": 18,
+              "meanPrediction": 0.8395609167409886,
+              "winRate": 0.7777777777777778
+            }
+          ]
+        },
+        "test": {
+          "games": 515,
+          "logLoss": 0.6194728860425955,
+          "brier": 0.21563573985936246,
+          "calibrationBins": [
+            {
+              "lower": 0.1,
+              "n": 9,
+              "meanPrediction": 0.1766954932085755,
+              "winRate": 0.1111111111111111
+            },
+            {
+              "lower": 0.2,
+              "n": 20,
+              "meanPrediction": 0.26184979208971887,
+              "winRate": 0.1
+            },
+            {
+              "lower": 0.3,
+              "n": 70,
+              "meanPrediction": 0.3570073828616887,
+              "winRate": 0.35714285714285715
+            },
+            {
+              "lower": 0.4,
+              "n": 95,
+              "meanPrediction": 0.45268364356181306,
+              "winRate": 0.42105263157894735
+            },
+            {
+              "lower": 0.5,
+              "n": 136,
+              "meanPrediction": 0.552289738054918,
+              "winRate": 0.6176470588235294
+            },
+            {
+              "lower": 0.6,
+              "n": 108,
+              "meanPrediction": 0.6501567313970315,
+              "winRate": 0.6388888888888888
+            },
+            {
+              "lower": 0.7,
+              "n": 54,
+              "meanPrediction": 0.7412305146088829,
+              "winRate": 0.7777777777777778
+            },
+            {
+              "lower": 0.8,
+              "n": 22,
+              "meanPrediction": 0.8490024159047617,
+              "winRate": 0.8636363636363636
+            },
+            {
+              "lower": 0.9,
+              "n": 1,
+              "meanPrediction": 0.9088601173565273,
+              "winRate": 1
+            }
+          ]
+        }
+      },
+      "stateTestMAE": {
+        "gold10": 1033.901698138246,
+        "gold15": 1906.003560340074,
+        "xp15": 1513.8547342958184,
+        "cs15": 27.832562393042814
+      },
+      "bridgeTest": {
+        "linear_marginal": {
+          "games": 515,
+          "logLoss": 0.6527481570772897,
+          "brier": 0.2302612968785193,
+          "calibrationBins": [
+            {
+              "lower": 0.3,
+              "n": 10,
+              "meanPrediction": 0.3794735742895723,
+              "winRate": 0.1
+            },
+            {
+              "lower": 0.4,
+              "n": 132,
+              "meanPrediction": 0.4608959045604775,
+              "winRate": 0.3712121212121212
+            },
+            {
+              "lower": 0.5,
+              "n": 275,
+              "meanPrediction": 0.5461885684980765,
+              "winRate": 0.56
+            },
+            {
+              "lower": 0.6,
+              "n": 92,
+              "meanPrediction": 0.6359742859827014,
+              "winRate": 0.7934782608695652
+            },
+            {
+              "lower": 0.7,
+              "n": 6,
+              "meanPrediction": 0.7124217546975364,
+              "winRate": 1
+            }
+          ]
+        },
+        "xgboost_marginal": {
+          "games": 515,
+          "logLoss": 0.6534760902956439,
+          "brier": 0.2306011567269516,
+          "calibrationBins": [
+            {
+              "lower": 0.3,
+              "n": 10,
+              "meanPrediction": 0.3821229100227356,
+              "winRate": 0.1
+            },
+            {
+              "lower": 0.4,
+              "n": 116,
+              "meanPrediction": 0.4592876822270196,
+              "winRate": 0.3793103448275862
+            },
+            {
+              "lower": 0.5,
+              "n": 291,
+              "meanPrediction": 0.5460870550670165,
+              "winRate": 0.5463917525773195
+            },
+            {
+              "lower": 0.6,
+              "n": 92,
+              "meanPrediction": 0.6332290541866551,
+              "winRate": 0.7934782608695652
+            },
+            {
+              "lower": 0.7,
+              "n": 6,
+              "meanPrediction": 0.707951158285141,
+              "winRate": 1
+            }
+          ]
+        },
+        "xgboost_point": {
+          "games": 515,
+          "logLoss": 0.6551120515963677,
+          "brier": 0.2318780372610701,
+          "calibrationBins": [
+            {
+              "lower": 0.2,
+              "n": 2,
+              "meanPrediction": 0.2822839617729187,
+              "winRate": 0
+            },
+            {
+              "lower": 0.3,
+              "n": 75,
+              "meanPrediction": 0.36535820722579954,
+              "winRate": 0.30666666666666664
+            },
+            {
+              "lower": 0.4,
+              "n": 162,
+              "meanPrediction": 0.46217353329246424,
+              "winRate": 0.5061728395061729
+            },
+            {
+              "lower": 0.5,
+              "n": 141,
+              "meanPrediction": 0.5571805720633649,
+              "winRate": 0.6099290780141844
+            },
+            {
+              "lower": 0.6,
+              "n": 122,
+              "meanPrediction": 0.6337734446173808,
+              "winRate": 0.6475409836065574
+            },
+            {
+              "lower": 0.7,
+              "n": 7,
+              "meanPrediction": 0.7646108184541974,
+              "winRate": 1
+            },
+            {
+              "lower": 0.8,
+              "n": 6,
+              "meanPrediction": 0.8179535071055094,
+              "winRate": 1
+            }
+          ]
+        }
+      }
+    },
+    "champion": {
+      "direct": {
+        "validation": {
+          "games": 583,
+          "logLoss": 0.6776134710449572,
+          "brier": 0.24177666614548812,
+          "calibrationBins": [
+            {
+              "lower": 0,
+              "n": 1,
+              "meanPrediction": 0.09635065087511693,
+              "winRate": 0
+            },
+            {
+              "lower": 0.1,
+              "n": 16,
+              "meanPrediction": 0.1686444397340866,
+              "winRate": 0.25
+            },
+            {
+              "lower": 0.2,
+              "n": 42,
+              "meanPrediction": 0.2615028697281176,
+              "winRate": 0.38095238095238093
+            },
+            {
+              "lower": 0.3,
+              "n": 67,
+              "meanPrediction": 0.3556000511149059,
+              "winRate": 0.417910447761194
+            },
+            {
+              "lower": 0.4,
+              "n": 101,
+              "meanPrediction": 0.44901348094568705,
+              "winRate": 0.49504950495049505
+            },
+            {
+              "lower": 0.5,
+              "n": 130,
+              "meanPrediction": 0.5488777892438652,
+              "winRate": 0.5076923076923077
+            },
+            {
+              "lower": 0.6,
+              "n": 115,
+              "meanPrediction": 0.6436783297541899,
+              "winRate": 0.5043478260869565
+            },
+            {
+              "lower": 0.7,
+              "n": 76,
+              "meanPrediction": 0.7447941855648993,
+              "winRate": 0.7368421052631579
+            },
+            {
+              "lower": 0.8,
+              "n": 27,
+              "meanPrediction": 0.8383263279206018,
+              "winRate": 0.7037037037037037
+            },
+            {
+              "lower": 0.9,
+              "n": 8,
+              "meanPrediction": 0.9253596620775184,
+              "winRate": 0.875
+            }
+          ]
+        },
+        "test": {
+          "games": 515,
+          "logLoss": 0.6248120292315764,
+          "brier": 0.21833075682460412,
+          "calibrationBins": [
+            {
+              "lower": 0.1,
+              "n": 14,
+              "meanPrediction": 0.16941195368584633,
+              "winRate": 0.14285714285714285
+            },
+            {
+              "lower": 0.2,
+              "n": 23,
+              "meanPrediction": 0.26493042271405637,
+              "winRate": 0.2608695652173913
+            },
+            {
+              "lower": 0.3,
+              "n": 64,
+              "meanPrediction": 0.3536334488273264,
+              "winRate": 0.375
+            },
+            {
+              "lower": 0.4,
+              "n": 92,
+              "meanPrediction": 0.45059839877495234,
+              "winRate": 0.40217391304347827
+            },
+            {
+              "lower": 0.5,
+              "n": 100,
+              "meanPrediction": 0.5530558523988539,
+              "winRate": 0.59
+            },
+            {
+              "lower": 0.6,
+              "n": 121,
+              "meanPrediction": 0.6441451092233876,
+              "winRate": 0.6694214876033058
+            },
+            {
+              "lower": 0.7,
+              "n": 67,
+              "meanPrediction": 0.7401177965151877,
+              "winRate": 0.6417910447761194
+            },
+            {
+              "lower": 0.8,
+              "n": 26,
+              "meanPrediction": 0.8386685063004964,
+              "winRate": 0.8846153846153846
+            },
+            {
+              "lower": 0.9,
+              "n": 8,
+              "meanPrediction": 0.9228859933851867,
+              "winRate": 1
+            }
+          ]
+        }
+      },
+      "stateTestMAE": {
+        "gold10": 1021.8086433867958,
+        "gold15": 1899.3571823941268,
+        "xp15": 1542.137306963024,
+        "cs15": 27.05207843275575
+      },
+      "bridgeTest": {
+        "linear_marginal": {
+          "games": 515,
+          "logLoss": 0.6617110086090847,
+          "brier": 0.23486405241142905,
+          "calibrationBins": [
+            {
+              "lower": 0.2,
+              "n": 1,
+              "meanPrediction": 0.2981735976166451,
+              "winRate": 0
+            },
+            {
+              "lower": 0.3,
+              "n": 21,
+              "meanPrediction": 0.36563348061672135,
+              "winRate": 0.42857142857142855
+            },
+            {
+              "lower": 0.4,
+              "n": 154,
+              "meanPrediction": 0.4624937292633664,
+              "winRate": 0.42857142857142855
+            },
+            {
+              "lower": 0.5,
+              "n": 218,
+              "meanPrediction": 0.5504384840379796,
+              "winRate": 0.5779816513761468
+            },
+            {
+              "lower": 0.6,
+              "n": 107,
+              "meanPrediction": 0.6390708363834963,
+              "winRate": 0.6355140186915887
+            },
+            {
+              "lower": 0.7,
+              "n": 14,
+              "meanPrediction": 0.7503475135693491,
+              "winRate": 1
+            }
+          ]
+        },
+        "xgboost_marginal": {
+          "games": 515,
+          "logLoss": 0.6626239831853419,
+          "brier": 0.23529477081992098,
+          "calibrationBins": [
+            {
+              "lower": 0.3,
+              "n": 19,
+              "meanPrediction": 0.36521182719029877,
+              "winRate": 0.47368421052631576
+            },
+            {
+              "lower": 0.4,
+              "n": 146,
+              "meanPrediction": 0.46389586304965086,
+              "winRate": 0.4452054794520548
+            },
+            {
+              "lower": 0.5,
+              "n": 231,
+              "meanPrediction": 0.5498201872879293,
+              "winRate": 0.5584415584415584
+            },
+            {
+              "lower": 0.6,
+              "n": 105,
+              "meanPrediction": 0.6355304820196969,
+              "winRate": 0.6285714285714286
+            },
+            {
+              "lower": 0.7,
+              "n": 14,
+              "meanPrediction": 0.7478866832596915,
+              "winRate": 1
+            }
+          ]
+        },
+        "xgboost_point": {
+          "games": 515,
+          "logLoss": 0.6570728680492645,
+          "brier": 0.2331495218532431,
+          "calibrationBins": [
+            {
+              "lower": 0.1,
+              "n": 1,
+              "meanPrediction": 0.12412139028310776,
+              "winRate": 1
+            },
+            {
+              "lower": 0.2,
+              "n": 10,
+              "meanPrediction": 0.26188785433769224,
+              "winRate": 0.2
+            },
+            {
+              "lower": 0.3,
+              "n": 59,
+              "meanPrediction": 0.36499401017770927,
+              "winRate": 0.4576271186440678
+            },
+            {
+              "lower": 0.4,
+              "n": 156,
+              "meanPrediction": 0.44968988918341124,
+              "winRate": 0.46153846153846156
+            },
+            {
+              "lower": 0.5,
+              "n": 127,
+              "meanPrediction": 0.5561542370187955,
+              "winRate": 0.5511811023622047
+            },
+            {
+              "lower": 0.6,
+              "n": 127,
+              "meanPrediction": 0.6365828246582211,
+              "winRate": 0.6377952755905512
+            },
+            {
+              "lower": 0.7,
+              "n": 13,
+              "meanPrediction": 0.7361312875380883,
+              "winRate": 0.7692307692307693
+            },
+            {
+              "lower": 0.8,
+              "n": 20,
+              "meanPrediction": 0.8644345551729202,
+              "winRate": 0.9
+            },
+            {
+              "lower": 0.9,
+              "n": 2,
+              "meanPrediction": 0.9086064398288727,
+              "winRate": 1
+            }
+          ]
+        }
+      }
+    },
+    "synergy": {
+      "direct": {
+        "validation": {
+          "games": 583,
+          "logLoss": 0.6941138355292983,
+          "brier": 0.24831775420019916,
+          "calibrationBins": [
+            {
+              "lower": 0,
+              "n": 1,
+              "meanPrediction": 0.08318966418414482,
+              "winRate": 0
+            },
+            {
+              "lower": 0.1,
+              "n": 24,
+              "meanPrediction": 0.1590920960218723,
+              "winRate": 0.4166666666666667
+            },
+            {
+              "lower": 0.2,
+              "n": 46,
+              "meanPrediction": 0.24953124093327733,
+              "winRate": 0.32608695652173914
+            },
+            {
+              "lower": 0.3,
+              "n": 78,
+              "meanPrediction": 0.3516869183376798,
+              "winRate": 0.5
+            },
+            {
+              "lower": 0.4,
+              "n": 101,
+              "meanPrediction": 0.4487587801436956,
+              "winRate": 0.46534653465346537
+            },
+            {
+              "lower": 0.5,
+              "n": 107,
+              "meanPrediction": 0.5480889459322215,
+              "winRate": 0.4392523364485981
+            },
+            {
+              "lower": 0.6,
+              "n": 98,
+              "meanPrediction": 0.6497500830838887,
+              "winRate": 0.5816326530612245
+            },
+            {
+              "lower": 0.7,
+              "n": 79,
+              "meanPrediction": 0.7468087682742286,
+              "winRate": 0.6455696202531646
+            },
+            {
+              "lower": 0.8,
+              "n": 38,
+              "meanPrediction": 0.8502479319108966,
+              "winRate": 0.7631578947368421
+            },
+            {
+              "lower": 0.9,
+              "n": 11,
+              "meanPrediction": 0.9289976366823658,
+              "winRate": 0.8181818181818182
+            }
+          ]
+        },
+        "test": {
+          "games": 515,
+          "logLoss": 0.6403813688991279,
+          "brier": 0.22509203435665495,
+          "calibrationBins": [
+            {
+              "lower": 0.1,
+              "n": 20,
+              "meanPrediction": 0.15710503209636914,
+              "winRate": 0.1
+            },
+            {
+              "lower": 0.2,
+              "n": 24,
+              "meanPrediction": 0.260650470004431,
+              "winRate": 0.4166666666666667
+            },
+            {
+              "lower": 0.3,
+              "n": 71,
+              "meanPrediction": 0.35363756349598646,
+              "winRate": 0.36619718309859156
+            },
+            {
+              "lower": 0.4,
+              "n": 80,
+              "meanPrediction": 0.4542668627637503,
+              "winRate": 0.475
+            },
+            {
+              "lower": 0.5,
+              "n": 98,
+              "meanPrediction": 0.5553148470881434,
+              "winRate": 0.5714285714285714
+            },
+            {
+              "lower": 0.6,
+              "n": 92,
+              "meanPrediction": 0.6488079422513668,
+              "winRate": 0.6304347826086957
+            },
+            {
+              "lower": 0.7,
+              "n": 86,
+              "meanPrediction": 0.7398960357736482,
+              "winRate": 0.686046511627907
+            },
+            {
+              "lower": 0.8,
+              "n": 35,
+              "meanPrediction": 0.8365795289104139,
+              "winRate": 0.7142857142857143
+            },
+            {
+              "lower": 0.9,
+              "n": 9,
+              "meanPrediction": 0.9298711673950373,
+              "winRate": 1
+            }
+          ]
+        }
+      },
+      "stateTestMAE": {
+        "gold10": 1032.847298861876,
+        "gold15": 1918.519489774833,
+        "xp15": 1545.4951744257276,
+        "cs15": 27.104700291370477
+      },
+      "bridgeTest": {
+        "linear_marginal": {
+          "games": 515,
+          "logLoss": 0.6652706729594811,
+          "brier": 0.23662307734031135,
+          "calibrationBins": [
+            {
+              "lower": 0.2,
+              "n": 1,
+              "meanPrediction": 0.2962727568617735,
+              "winRate": 0
+            },
+            {
+              "lower": 0.3,
+              "n": 32,
+              "meanPrediction": 0.36965234471346675,
+              "winRate": 0.40625
+            },
+            {
+              "lower": 0.4,
+              "n": 139,
+              "meanPrediction": 0.46050874696928035,
+              "winRate": 0.4676258992805755
+            },
+            {
+              "lower": 0.5,
+              "n": 215,
+              "meanPrediction": 0.5475865123353924,
+              "winRate": 0.5441860465116279
+            },
+            {
+              "lower": 0.6,
+              "n": 108,
+              "meanPrediction": 0.641139844288095,
+              "winRate": 0.6574074074074074
+            },
+            {
+              "lower": 0.7,
+              "n": 18,
+              "meanPrediction": 0.7238549616666754,
+              "winRate": 0.8333333333333334
+            },
+            {
+              "lower": 0.8,
+              "n": 2,
+              "meanPrediction": 0.8007568384962847,
+              "winRate": 1
+            }
+          ]
+        },
+        "xgboost_marginal": {
+          "games": 515,
+          "logLoss": 0.665996978338258,
+          "brier": 0.23695231615940027,
+          "calibrationBins": [
+            {
+              "lower": 0.3,
+              "n": 27,
+              "meanPrediction": 0.3671732864998005,
+              "winRate": 0.37037037037037035
+            },
+            {
+              "lower": 0.4,
+              "n": 139,
+              "meanPrediction": 0.46097788772137044,
+              "winRate": 0.4676258992805755
+            },
+            {
+              "lower": 0.5,
+              "n": 222,
+              "meanPrediction": 0.5484317594820315,
+              "winRate": 0.536036036036036
+            },
+            {
+              "lower": 0.6,
+              "n": 110,
+              "meanPrediction": 0.6404028507796201,
+              "winRate": 0.6818181818181818
+            },
+            {
+              "lower": 0.7,
+              "n": 17,
+              "meanPrediction": 0.7324662909788244,
+              "winRate": 0.8235294117647058
+            }
+          ]
+        },
+        "xgboost_point": {
+          "games": 515,
+          "logLoss": 0.6688404618637409,
+          "brier": 0.23880616994600765,
+          "calibrationBins": [
+            {
+              "lower": 0.1,
+              "n": 4,
+              "meanPrediction": 0.18104207888245583,
+              "winRate": 0.25
+            },
+            {
+              "lower": 0.2,
+              "n": 9,
+              "meanPrediction": 0.26795636117458344,
+              "winRate": 0.3333333333333333
+            },
+            {
+              "lower": 0.3,
+              "n": 55,
+              "meanPrediction": 0.36748652295632794,
+              "winRate": 0.4727272727272727
+            },
+            {
+              "lower": 0.4,
+              "n": 170,
+              "meanPrediction": 0.44912397160249595,
+              "winRate": 0.4823529411764706
+            },
+            {
+              "lower": 0.5,
+              "n": 109,
+              "meanPrediction": 0.5625896995220709,
+              "winRate": 0.5871559633027523
+            },
+            {
+              "lower": 0.6,
+              "n": 127,
+              "meanPrediction": 0.6377570840317434,
+              "winRate": 0.5748031496062992
+            },
+            {
+              "lower": 0.7,
+              "n": 15,
+              "meanPrediction": 0.7427207032839457,
+              "winRate": 0.7333333333333333
+            },
+            {
+              "lower": 0.8,
+              "n": 24,
+              "meanPrediction": 0.8549424583713213,
+              "winRate": 0.875
+            },
+            {
+              "lower": 0.9,
+              "n": 2,
+              "meanPrediction": 0.9096192717552185,
+              "winRate": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "testPatches": {
+    "16.03": 39,
+    "16.04": 12,
+    "16.05": 45,
+    "16.06": 40,
+    "16.07": 118,
+    "16.08": 111,
+    "16.09": 114,
+    "16.10": 36
+  },
+  "testFirst": "2026-02-23",
+  "testLast": "2026-05-22",
+  "productionRecommendation": false,
+  "limitations": "Previously explored fixed-mirror cohort, complete cases only; no independent confirmation. Fixed 15-minute landmark, not official Riot model. No objective timestamps, buff timers, alive counts or gold shares. No series ID; date split. Joint residuals assumed transferable across drafts and periods; state-to-win relationship omits team and composition effects; marginal bridge is predictive, not causal. No production promotion.",
+  "workflowRun": 50789760406,
+  "evaluatedCommit": "4a85cf8a9ce8a4227ffb3c39e726b70d7fe8f848"
+}
