@@ -1,3 +1,4 @@
+import {searchDiscovery} from '../src/research-discovery.mjs';
 import {selectPerspectives} from '../src/perspectives.mjs';
 import {$,el,table,handle} from './ui.mjs';
 import {ORDER,draftState,frequencies,validateMatch} from '../src/draft.mjs';
@@ -107,3 +108,24 @@ $('perspectiveLoad').onclick=handle(async()=>{
  $('perspectiveDate').value=v.asOf;showPerspectives();
 },'perspectiveStatus');
 for(const id of ['perspectivePatch','perspectiveDate','perspectiveLanguage'])$(id).onchange=handle(showPerspectives,'perspectiveStatus');
+
+let discovery=null;
+function showDiscovery(){
+ if(!discovery)return;
+ const r=searchDiscovery(discovery,{language:$('discoveryLanguage').value,platform:$('discoveryPlatform').value,kind:$('discoveryKind').value,review:$('discoveryReview').value,patchHint:$('discoveryPatch').value,query:$('discoveryQuery').value});
+ const t=$('discoveryRows');t.replaceChildren();
+ for(const x of r.rows){
+  const p=el('p'),a=el('a',x.title);a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a,document.createTextNode(' · '+x.platform+' · '+x.language+' · '+x.kind+' · '+(x.patchHint?'패치 단서 '+x.patchHint:'패치 미확인')+' · '+(x.review==='text_reviewed'?'텍스트 일부 검토':'내용 미검토')+' · '+(x.publishedDay??'게시일 미확인')));t.append(p);
+ }
+ $('discoveryStatus').textContent=r.rows.length+'/'+r.total+'건 · 텍스트 검토 '+r.reviewed+'건 · 내용 미검토 '+r.unreviewed+'건';
+}
+$('discoveryLoad').onclick=handle(async()=>{
+ const res=await fetch('/api/pro-research-discovery'),v=await res.json();if(!res.ok)throw Error('수집 목록 조회 실패');
+ discovery=v;
+ for(const [id,k] of [['discoveryLanguage','language'],['discoveryPlatform','platform'],['discoveryKind','kind'],['discoveryReview','review'],['discoveryPatch','patchHint']]){
+  proOptions(id,['',...new Set(v.entries.map(x=>x[k]).filter(Boolean))]);$(id).options[0].textContent='전체 '+({language:'언어',platform:'플랫폼',kind:'종류',review:'상태',patchHint:'패치 단서'}[k]);
+ }
+ showDiscovery();
+},'discoveryStatus');
+for(const id of ['discoveryLanguage','discoveryPlatform','discoveryKind','discoveryReview','discoveryPatch'])$(id).onchange=()=>showDiscovery();
+$('discoveryQuery').oninput=showDiscovery;

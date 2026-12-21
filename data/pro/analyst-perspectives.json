@@ -181,6 +181,72 @@
       "url": "https://www.bilibili.com/video/BV1gTHG6kEzu/",
       "review": "metadata_only",
       "origin": "bilibili-20261025"
+    },
+    {
+      "id": "fm-composition",
+      "publisher": "FMKorea",
+      "author": "커뮤니티 글·댓글",
+      "language": "ko",
+      "publishedDay": "2026-12-02",
+      "kind": "community_thread",
+      "url": "https://m.fmkorea.com/index.php?category=8070092549&document_srl=10616585795&mid=lol&order_type=desc",
+      "review": "text_reviewed",
+      "origin": "fm-composition"
+    },
+    {
+      "id": "fm-final3",
+      "publisher": "FMKorea",
+      "author": "커뮤니티 글·댓글",
+      "language": "ko",
+      "publishedDay": "2026-12-16",
+      "kind": "community_thread",
+      "url": "https://www.fmkorea.com/10660989889",
+      "review": "text_reviewed",
+      "origin": "fm-final3"
+    },
+    {
+      "id": "mania-gen-lyon",
+      "publisher": "Mania",
+      "author": "커뮤니티 글·댓글",
+      "language": "ko",
+      "publishedDay": "2026-10-25",
+      "kind": "community_thread",
+      "url": "https://mania.kr/g2/bbs/board.php?bo_table=loltalk&wr_id=857817",
+      "review": "text_reviewed",
+      "origin": "mania-gen-lyon"
+    },
+    {
+      "id": "inv-solo",
+      "publisher": "Inven",
+      "author": "인벤 일반 이용자",
+      "language": "ko",
+      "publishedDay": "2024-07-02",
+      "kind": "community_thread",
+      "url": "https://www.inven.co.kr/board/lol/3369/2498929",
+      "review": "text_reviewed",
+      "origin": "inv-solo"
+    },
+    {
+      "id": "inv-fundamentals",
+      "publisher": "Inven",
+      "author": "인벤 일반 이용자",
+      "language": "ko",
+      "publishedDay": "2023-07-21",
+      "kind": "community_thread",
+      "url": "https://www.inven.co.kr/board/lol/3371/563445",
+      "review": "text_reviewed",
+      "origin": "inv-fundamentals"
+    },
+    {
+      "id": "dpm-fearless",
+      "publisher": "DPM",
+      "author": "Ethan Cohen / Molecule / Zeph / Trayton",
+      "language": "en",
+      "publishedDay": "2026-03-26",
+      "kind": "interview_article",
+      "url": "https://dpm.lol/news/fear-no-more-first-assessment-of-fearless-draft-after-a-full-year",
+      "review": "text_reviewed",
+      "origin": "dpm-fearless"
     }
   ],
   "claims": [
@@ -393,6 +459,196 @@
       "summary": "지역별 정글 선호가 달랐으며 이전 경기의 선택 분포를 월즈 패치와 분리할 필요가 있다는 분석.",
       "check": "실제 경기 패치·리그별로 정글 픽과 밴을 재집계; 혼합 표본의 수치를 단일 패치에 적용하지 않음.",
       "locator": "역할별 지역 메타 및 데이터 범위",
+      "status": "hypothesis"
+    },
+    {
+      "id": "community-mania-scale",
+      "sourceId": "mania-gen-lyon",
+      "topic": "growth_vs_priority",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "post_match",
+      "region": "Worlds GEN–LYON",
+      "condition": "특정 성장 아이템 구간에 도달할 수 있다는 조건",
+      "summary": "초반 손해를 감수하더라도 포킹과 진입이 결합된 중반 조합이 상대의 대응을 어렵게 만들 수 있다는 게시자의 평가.",
+      "check": "아이템 완료 시간·초반 손해·상대 교전 선택과 포킹 및 진입 전환을 확인.",
+      "locator": "본문 (2026-10-25)",
+      "status": "hypothesis"
+    },
+    {
+      "id": "community-mania-priority",
+      "sourceId": "mania-gen-lyon",
+      "topic": "growth_vs_priority",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "post_match",
+      "region": "Worlds GEN–LYON",
+      "condition": "상대도 초반 우위를 효율적으로 전환할 수 있다고 가정",
+      "summary": "반대 댓글은 여러 라인의 주도권을 내주면 성장 구간 도달 자체가 불확실하므로 팀의 체급에 의존한 선택을 경계한다.",
+      "check": "동일 조합의 초반 자원 손실과 상대 수준, 투자 실패 시 복구 경로를 비교.",
+      "locator": "2026-10-25 23:21 이후 댓글",
+      "status": "hypothesis"
+    },
+    {
+      "id": "community-mania-side",
+      "sourceId": "mania-gen-lyon",
+      "topic": "side_pressure",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "post_match",
+      "region": "Worlds GEN–LYON",
+      "condition": "카밀·갈리오의 사이드 위협",
+      "summary": "사이드 챔피언이 단독으로 이동하기 어려워지는 합류 위협도 조합의 운영 가치라는 댓글 관점.",
+      "check": "실제 사이드 배치 및 글로벌 합류 가능 거리·쿨다운·시야를 확인.",
+      "locator": "2026-10-25 23:30 댓글",
+      "status": "hypothesis"
+    },
+    {
+      "id": "community-fm-dive",
+      "sourceId": "fm-composition",
+      "topic": "response_strategy",
+      "patches": [],
+      "scope": "unknown_patch",
+      "timing": "hypothetical",
+      "region": "솔로랭크·팀게임 구분 불명",
+      "condition": "레넥톤·릴리아·럭스·징크스·아무무 상대",
+      "summary": "기동성이 낮은 상대 후방을 노리는 진입 연계와 안정적인 탑 선택을 대안으로 제안.",
+      "check": "해당 상대의 CC·보호기·거리 유지와 진입기의 실효성을 실제 버전에서 확인.",
+      "locator": "12:01 댓글",
+      "status": "hypothesis"
+    },
+    {
+      "id": "community-fm-side",
+      "sourceId": "fm-composition",
+      "topic": "response_strategy",
+      "patches": [],
+      "scope": "unknown_patch",
+      "timing": "hypothetical",
+      "region": "솔로랭크",
+      "condition": "팀의 탱커 수행 신뢰도와 사이드 관리",
+      "summary": "다른 댓글은 사이드를 담당할 브루저와 독립적인 바텀 구도가 더 현실적일 수 있다고 주장.",
+      "check": "팀게임과 솔랭을 구분하고 사이드 운영·탑 역할 수행 난이도를 비교.",
+      "locator": "12:11 및 12:10 댓글",
+      "status": "hypothesis"
+    },
+    {
+      "id": "community-fm-final",
+      "sourceId": "fm-final3",
+      "topic": "ban_build_up",
+      "patches": [
+        "26.20"
+      ],
+      "scope": "exact_patch",
+      "timing": "post_event",
+      "region": "Worlds Finals game 3",
+      "condition": "최종 픽의 효과와 이전 선택의 누적",
+      "summary": "마지막 상대 카드가 불리함을 확정하기 전에 앞선 상체 선택부터 문제가 있었다는 관점.",
+      "check": "공식 순서·합법 후보·선점 위험을 복원하고 후보 조합의 대안 경로를 비교.",
+      "locator": "본문 및 02:30 댓글",
+      "status": "hypothesis"
+    },
+    {
+      "id": "community-inv-solo",
+      "sourceId": "inv-solo",
+      "topic": "pick_timing",
+      "patches": [],
+      "scope": "unknown_patch",
+      "timing": "historical",
+      "region": "솔로랭크 2024",
+      "condition": "솔랭식 밴 및 카운터 중심 예시; 조합 연계와 특수 OP는 별도",
+      "summary": "라인별 후픽 보존과 카운터 제거를 우선하는 순서 가설을 제시.",
+      "check": "실제 모드 규칙·챔피언 숙련도·상대 선픽 여부를 고려해 다른 순서와 비교.",
+      "locator": "글 하단 가정 설명",
+      "status": "hypothesis"
+    },
+    {
+      "id": "community-inv-priority",
+      "sourceId": "inv-fundamentals",
+      "topic": "pick_timing",
+      "patches": [],
+      "scope": "unknown_patch",
+      "timing": "historical",
+      "region": "솔로랭크 2023",
+      "condition": "상대 포지션이 공개되는 시점",
+      "summary": "일반적인 포지션별 후픽 선호가 있어도 상대 픽이 먼저 공개되면 순서를 바꿀 수 있다는 주장.",
+      "check": "픽 공개가 후보의 안전성과 카운터 선택 가치에 미치는 영향 비교.",
+      "locator": "6) 밴픽 전략",
+      "status": "hypothesis"
+    },
+    {
+      "id": "community-inv-functions",
+      "sourceId": "inv-fundamentals",
+      "topic": "composition_functions",
+      "patches": [],
+      "scope": "unknown_patch",
+      "timing": "historical",
+      "region": "솔로랭크 2023",
+      "condition": "라인 구도와 다수 기능의 관계",
+      "summary": "탱킹·변수 창출·보호·사이드·포킹·피해 유형·전성기 등을 복합 고려해야 한다는 분류.",
+      "check": "중복 변수와 조건부 가치 및 자원 충돌을 검토; 체크리스트 점수화 금지.",
+      "locator": "4) 구도와 조합",
+      "status": "hypothesis"
+    },
+    {
+      "id": "dpm-molecule-pool",
+      "sourceId": "dpm-fearless",
+      "topic": "series_depth",
+      "patches": [],
+      "scope": "unknown_patch",
+      "timing": "cross_season_review",
+      "region": "2024–2025 주요 리그",
+      "condition": "피어리스 도입 전후의 챔피언 분포",
+      "summary": "Molecule은 신규 챔피언 종류 증가와 기존 챔피언 선택 분산을 구분해야 한다고 설명.",
+      "check": "경기 수·패치·시리즈 길이를 통제한 종류 수와 분포 집중도 분석.",
+      "locator": "Fear No More 도입부",
+      "status": "hypothesis"
+    },
+    {
+      "id": "dpm-molecule-links",
+      "sourceId": "dpm-fearless",
+      "topic": "series_depth",
+      "patches": [],
+      "scope": "unknown_patch",
+      "timing": "cross_season_review",
+      "region": "주요 리그",
+      "condition": "피어리스 카드 소진",
+      "summary": "Molecule은 하나의 반복 조합보다 여러 포지션 연계 묶음을 재조립하는 준비가 중요해졌다고 설명.",
+      "check": "세트별 동일 기능의 대체 후보와 실제 연계 변경을 비교.",
+      "locator": "The Puzzle Begins at Game Three",
+      "status": "hypothesis"
+    },
+    {
+      "id": "dpm-trayton-late",
+      "sourceId": "dpm-fearless",
+      "topic": "series_depth",
+      "patches": [],
+      "scope": "unknown_patch",
+      "timing": "cross_season_review",
+      "region": "주요 리그",
+      "condition": "BO5 후반 세트",
+      "summary": "Trayton은 후반 세트에서 적응력과 밴픽 격차가 동시에 커질 수 있다고 본다.",
+      "check": "세트 번호·팀 차이·픽 제외 목록·게임 성과를 통제하여 검토.",
+      "locator": "What Gets Lost",
+      "status": "hypothesis"
+    },
+    {
+      "id": "dpm-zeph-adapt",
+      "sourceId": "dpm-fearless",
+      "topic": "series_depth",
+      "patches": [],
+      "scope": "unknown_patch",
+      "timing": "cross_season_review",
+      "region": "주요 리그",
+      "condition": "팀의 새로운 조합 발굴과 전파",
+      "summary": "Zeph는 기존 우선 카드를 넘겨주고 상대 조합에 맞춰 준비한 대안을 쓰는 혁신을 강조한다.",
+      "check": "발언에서 언급된 공개 경기의 순서와 이후 팀별 조합 채택을 확인; 비공개 스크림 주장은 검증 자료로 쓰지 않음.",
+      "locator": "G2's Lab, and Who's Taking Notes",
       "status": "hypothesis"
     }
   ]
