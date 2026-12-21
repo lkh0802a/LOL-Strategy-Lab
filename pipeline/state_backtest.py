@@ -100,6 +100,17 @@ def experiment(rows):
                 w,ok,_ = fit_huber(rx,targets(role_parts[0],k),ri)
                 entry[k] = {"converged":ok,"validationMAE":float(np.mean(abs(targets(role_parts[1],k)-rv@w))),"testMAE":float(np.mean(abs(targets(role_parts[2],k)-rt@w)))}
             role_report["draftProcess"][mode] = entry
+    allocation_keys = [f"{side}_{role}_goldshare15" for side in ("B","R") for role in ROLES]
+    absolute_keys = [f"{side}_{role}_gold15" for side in ("B","R") for role in ROLES]
+    allocation_parts = [[r for r in part if all(finite(r["targets"].get(k)) for k in allocation_keys+absolute_keys)] for part in parts]
+    allocation = {"counts":list(map(len,allocation_parts)), "coverage":{k:sum(finite(r["targets"].get(k)) for r in rows) for k in allocation_keys+absolute_keys}}
+    if min(map(len,allocation_parts)) >= 100 and all(len({r["y"] for r in part}) == 2 for part in allocation_parts):
+        ay = [np.asarray([r["y"] for r in part]) for part in allocation_parts]
+        for label,keys in (("aggregate",[]),("absolute_gold",absolute_keys),("gold_shares",allocation_keys),("absolute_and_shares",absolute_keys+allocation_keys)):
+            arrays = [np.asarray([state_vector(r)+[r["targets"][k] for k in keys] for r in part]) for part in allocation_parts]
+            model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+            model.fit(arrays[0],ay[0])
+            allocation[label] = {name:scores(ay[i],model.predict_proba(arrays[i])[:,1]) for name,i in (("validation",1),("test",2))}
     policy = role_policy(train)
     draft = {}
     for mode in ("team","player","champion","synergy"):
@@ -128,7 +139,7 @@ def experiment(rows):
             "xgboost_point":scores(y[2],tree.predict_proba(mu_t)[:,1])}
         draft[mode] = entry
     return {"counts":counts,"totalCounts":total,"stateFeatures":list(STATE),
-        "observedStateModels":observed,"draftModels":draft,"roleDistribution":role_report,
+        "observedStateModels":observed,"draftModels":draft,"roleDistribution":role_report,"allocation":allocation,
         "testPatches":dict(collections.Counter(r["patch"] for r in test)),
         "testFirst":min(r["day"] for r in test),"testLast":max(r["day"] for r in test)}
 
