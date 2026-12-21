@@ -1,0 +1,29 @@
+name: GRID Open Access connection check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pipeline/grid_probe.py'
+      - '.github/workflows/grid-probe.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check authorised GRID endpoints
+        env:
+          GRID_API_KEY: ${{ secrets.GRID_API_KEY }}
+        run: python pipeline/grid_probe.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grid-coverage-report
+          path: runtime/grid-probe/report.json
+          if-no-files-found: warn
