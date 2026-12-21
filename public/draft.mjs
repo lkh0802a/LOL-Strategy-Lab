@@ -275,3 +275,17 @@ $('metaPatch').onchange=metaDate;
 $('metaDate').onchange=showMeta;
 $('metaDays').onchange=showMeta;
 $('metaQuery').oninput=showMeta;
+
+$('backtestLoad').onclick=handle(async()=>{
+ const res=await fetch('/api/competitive-backtest'),v=await res.json();
+ if(!res.ok)throw Error(v.error??'검증 보고서 조회 실패');
+ const t=$('backtestRows');t.replaceChildren();
+ const labels={side:'진영',team:'팀-연도-지역',champion:'챔피언 추가',matchup:'동일 포지션 상대 추가',synergy:'아군 연계 추가'};
+ for(const [tier,r] of Object.entries(v.tiers)){
+  t.append(el('h3',tier==='top'?'최상위 대회':'개발·육성 대회'));
+  t.append(el('p','훈련 '+r.counts.train+' / 검증 '+r.counts.validation+' / 최종 테스트 '+r.counts.test+' · '+(r.researchGate?'연구 검증 기준 통과':'추천 모형 승격 보류'),'note'));
+  if(r.results)t.append(table(['모형','검증 Log loss','테스트 Log loss','테스트 Brier'],Object.entries(r.results).map(([k,m])=>[labels[k]??k,m.validation.logLoss.toFixed(4),m.test.logLoss.toFixed(4),m.test.brier.toFixed(4)])));
+  if(r.testFirst)t.append(el('p','테스트 관측 '+r.testFirst+' ~ '+r.testLast+' · 패치 '+Object.keys(r.testPatches).sort().join(', '),'muted'));
+ }
+ $('backtestStatus').textContent=v.games+'경기 · 연구 검증 전용 · 자동 전략 점수 미적용';
+},'backtestStatus');

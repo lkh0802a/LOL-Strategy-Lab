@@ -37,7 +37,7 @@ test('three routes and offline catalog, detail and pro API smoke',async()=>{
    child.on('error',e=>{clearTimeout(timer);reject(e);});
    child.on('exit',()=>{clearTimeout(timer);reject(Error('server exited'));});
   });
-  for(const path of ['/draft','/pro','/inhouse','/src/observed-candidates.mjs','/src/draft-evidence.mjs','/assets/evidence-view.mjs','/src/decision-context.mjs','/assets/decision-view.mjs','/src/meta-evolution.mjs','/assets/meta-view.mjs','/api/champions','/api/champion-detail?patch=16.24.1&key=54','/api/pro-observations','/api/pro-replays','/api/pro-vods','/api/pro-perspectives','/api/pro-research-discovery','/src/research-discovery.mjs','/src/perspectives.mjs','/api/champion-atlas?patch=16.24.1']){
+  for(const path of ['/draft','/pro','/inhouse','/src/observed-candidates.mjs','/src/draft-evidence.mjs','/assets/evidence-view.mjs','/src/decision-context.mjs','/assets/decision-view.mjs','/src/meta-evolution.mjs','/assets/meta-view.mjs','/api/champions','/api/champion-detail?patch=16.24.1&key=54','/api/pro-observations','/api/pro-replays','/api/pro-vods','/api/pro-perspectives','/api/pro-research-discovery','/api/competitive-backtest','/src/research-discovery.mjs','/src/perspectives.mjs','/api/champion-atlas?patch=16.24.1']){
    const r=await fetch(origin+path);assert.equal(r.status,200,path);await r.arrayBuffer();
   }
   assert.equal((await fetch(origin+'/api/session')).status,401);
@@ -77,4 +77,22 @@ test('VOD index preserves only verified metadata and no invented observations',(
   assert.deepEqual(x.observations,[]);
   assert.equal(x.matchId,null);
  }
+});
+
+test('competitive evaluation is research-only and has reconciled sample counts',()=>{
+ const r=read('data/pro/competitive-backtest-report.json');
+ assert.equal(r.status,'research_only');
+ let n=0;
+ for(const x of Object.values(r.tiers)){
+  n+=Object.values(x.counts).reduce((a,b)=>a+b,0)+x.boundaryGamesExcluded;
+  if(x.results){
+   assert.equal(x.productionRecommendation,false);
+   for(const m of Object.values(x.results)){
+    assert.equal(m.validation.games,x.counts.validation);
+    assert.equal(m.test.games,x.counts.test);
+    assert.ok(Number.isFinite(m.test.logLoss));
+   }
+  }
+ }
+ assert.equal(n,r.games);
 });

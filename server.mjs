@@ -45,6 +45,9 @@ const server=http.createServer(async(req,res)=>{
    if(!atlasCache||atlasCache.version!==patch)atlasCache=buildAtlas(c,(v,k)=>JSON.parse(readFileSync(new URL('./'+detailPath(v,k),base),'utf8')));
    return send(res,200,atlasCache);
   }
+  if(path==='/api/competitive-backtest'&&req.method==='GET'&&(mode==='all'||mode==='draft'||mode==='pro')){
+   return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/competitive-backtest-report.json',base),'utf8')));
+  }
   if(path==='/api/pro-research-discovery'&&req.method==='GET'&&(mode==='all'||mode==='pro')){
    return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/research-discovery.json',base),'utf8')));
   }
