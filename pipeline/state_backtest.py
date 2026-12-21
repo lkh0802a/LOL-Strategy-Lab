@@ -111,6 +111,36 @@ def experiment(rows):
             model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
             model.fit(arrays[0],ay[0])
             allocation[label] = {name:scores(ay[i],model.predict_proba(arrays[i])[:,1]) for name,i in (("validation",1),("test",2))}
+    # Champion-specific state associations, with shrinkage and train-only vocabulary.
+    from sklearn.feature_extraction import DictVectorizer
+    growth = {"counts":list(map(len,allocation_parts))}
+    if min(map(len,allocation_parts)) >= 100 and all(len({r["y"] for r in part}) == 2 for part in allocation_parts):
+        support = collections.Counter((role,c) for r in allocation_parts[0] for side in ("B","R") for role,c in zip(ROLES,r[side]))
+        def growth_features(r,mode):
+            f = {k:float(v)/scale for k,v,scale in zip(STATE,state_vector(r),(1000,1000,1000,100))}
+            for side,sign in (("B",1),("R",-1)):
+                for role,c in zip(ROLES,r[side]):
+                    gold = r["targets"][f"{side}_{role}_gold15"]/1000
+                    share = r["targets"][f"{side}_{role}_goldshare15"]
+                    f[f"gold:{side}:{role}"] = gold
+                    f[f"share:{side}:{role}"] = share*10
+                    if mode != "state" and support[role,c] >= 20:
+                        key = f"{role}:{c}"
+                        f["champ:"+key] = sign
+                        if mode == "interaction":
+                            f["champ_gold:"+key] = sign*gold
+                            f["champ_share:"+key] = sign*share*10
+            return f
+        growth["minimumTrainingAppearances"] = 20
+        growth["eligibleChampionRoles"] = sum(n>=20 for n in support.values())
+        gy = [np.asarray([r["y"] for r in part]) for part in allocation_parts]
+        for mode in ("state","champion","interaction"):
+            vectorizer = DictVectorizer()
+            gx = vectorizer.fit_transform([growth_features(r,mode) for r in allocation_parts[0]])
+            model = LogisticRegression(C=.1,max_iter=2000)
+            model.fit(gx,gy[0])
+            growth[mode] = {name:scores(gy[i],model.predict_proba(vectorizer.transform([growth_features(r,mode) for r in allocation_parts[i]]))[:,1]) for name,i in (("validation",1),("test",2))}
+            growth[mode]["converged"] = bool(max(model.n_iter_) < model.max_iter)
     policy = role_policy(train)
     draft = {}
     for mode in ("team","player","champion","synergy"):
@@ -139,7 +169,7 @@ def experiment(rows):
             "xgboost_point":scores(y[2],tree.predict_proba(mu_t)[:,1])}
         draft[mode] = entry
     return {"counts":counts,"totalCounts":total,"stateFeatures":list(STATE),
-        "observedStateModels":observed,"draftModels":draft,"roleDistribution":role_report,"allocation":allocation,
+        "observedStateModels":observed,"draftModels":draft,"roleDistribution":role_report,"allocation":allocation,"championGrowth":growth,
         "testPatches":dict(collections.Counter(r["patch"] for r in test)),
         "testFirst":min(r["day"] for r in test),"testLast":max(r["day"] for r in test)}
 
