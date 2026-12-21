@@ -1,0 +1,27 @@
+name: Audit external pro data sources
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pipeline/audit_external_sources.py'
+      - '.github/workflows/audit-external-sources.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pyarrow
+      - run: python pipeline/audit_external_sources.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-coverage-audit
+          path: runtime/source-audit/report.json
+          if-no-files-found: error

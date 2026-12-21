@@ -1,0 +1,178 @@
+{
+  "status": "source_observations_only",
+  "limitations": "Four manually reviewed games; team display order is not verified blue/red. Champion labels are source labels, not automatically mapped. No bans/order inferred. Not merged or used in training.",
+  "games": [
+    {
+      "id": 83722,
+      "teams": [
+        "Gen.G",
+        "Bilibili Gaming"
+      ],
+      "winner": "Gen.G",
+      "duration": "38:59",
+      "picks": [
+        [
+          "Olaf",
+          "Lee Sin",
+          "Syndra",
+          "Corki",
+          "Nami"
+        ],
+        [
+          "K",
+          "Jarvan IV",
+          "Locke",
+          "Kalista",
+          "Renata Glasc"
+        ]
+      ],
+      "date": "2026-11-14",
+      "patch": "16.20",
+      "tournament": "Worlds 2026 Main Event",
+      "series": "Worlds 2026 Finals",
+      "formatReported": "Fearless Draft",
+      "roleOrder": [
+        "top",
+        "jng",
+        "mid",
+        "bot",
+        "sup"
+      ],
+      "source": "Games of Legends",
+      "sourceUrl": "https://gol.gg/game/stats/83722/page-fullstats/",
+      "outcomeUrl": "https://gol.gg/game/stats/83722/page-game/",
+      "side": null,
+      "bans": null,
+      "draftOrder": null
+    },
+    {
+      "id": 83723,
+      "teams": [
+        "Gen.G",
+        "Bilibili Gaming"
+      ],
+      "winner": "Bilibili Gaming",
+      "duration": "53:16",
+      "picks": [
+        [
+          "Vayne",
+          "Cho",
+          "Orianna",
+          "Ezreal",
+          "Karma"
+        ],
+        [
+          "Gnar",
+          "Naafiri",
+          "Cassiopeia",
+          "Ziggs",
+          "Camille"
+        ]
+      ],
+      "date": "2026-11-14",
+      "patch": "16.20",
+      "tournament": "Worlds 2026 Main Event",
+      "series": "Worlds 2026 Finals",
+      "formatReported": "Fearless Draft",
+      "roleOrder": [
+        "top",
+        "jng",
+        "mid",
+        "bot",
+        "sup"
+      ],
+      "source": "Games of Legends",
+      "sourceUrl": "https://gol.gg/game/stats/83723/page-fullstats/",
+      "outcomeUrl": "https://gol.gg/game/stats/83723/page-game/",
+      "side": null,
+      "bans": null,
+      "draftOrder": null
+    },
+    {
+      "id": 83724,
+      "teams": [
+        "Gen.G",
+        "Bilibili Gaming"
+      ],
+      "winner": "Bilibili Gaming",
+      "duration": "37:40",
+      "picks": [
+        [
+          "Ambessa",
+          "Wukong",
+          "Annie",
+          "Jhin",
+          "Rakan"
+        ],
+        [
+          "Jax",
+          "Vi",
+          "Viktor",
+          "Taliyah",
+          "Alistar"
+        ]
+      ],
+      "date": "2026-11-14",
+      "patch": "16.20",
+      "tournament": "Worlds 2026 Main Event",
+      "series": "Worlds 2026 Finals",
+      "formatReported": "Fearless Draft",
+      "roleOrder": [
+        "top",
+        "jng",
+        "mid",
+        "bot",
+        "sup"
+      ],
+      "source": "Games of Legends",
+      "sourceUrl": "https://gol.gg/game/stats/83724/page-fullstats/",
+      "outcomeUrl": "https://gol.gg/game/stats/83724/page-game/",
+      "side": null,
+      "bans": null,
+      "draftOrder": null
+    },
+    {
+      "id": 83725,
+      "teams": [
+        "Bilibili Gaming",
+        "Gen.G"
+      ],
+      "winner": "Bilibili Gaming",
+      "duration": "42:58",
+      "picks": [
+        [
+          "Gwen",
+          "Nocturne",
+          "Twisted Fate",
+          "Yunara",
+          "Neeko"
+        ],
+        [
+          "Aurora",
+          "Pantheon",
+          "Akali",
+          "Xayah",
+          "Lulu"
+        ]
+      ],
+      "date": "2026-11-14",
+      "patch": "16.20",
+      "tournament": "Worlds 2026 Main Event",
+      "series": "Worlds 2026 Finals",
+      "formatReported": "Fearless Draft",
+      "roleOrder": [
+        "top",
+        "jng",
+        "mid",
+        "bot",
+        "sup"
+      ],
+      "source": "Games of Legends",
+      "sourceUrl": "https://gol.gg/game/stats/83725/page-fullstats/",
+      "outcomeUrl": "https://gol.gg/game/stats/83725/page-game/",
+      "side": null,
+      "bans": null,
+      "draftOrder": null
+    }
+  ]
+}
