@@ -1,0 +1,418 @@
+{
+  "status": "descriptive_anomaly_review",
+  "source": "https://huggingface.co/datasets/gptilt/lol-esports-matches/resolve/main/games/games.parquet",
+  "sourceSha256": "1a43794b1454c934ace3b409d899c043d81496e0ef5ece2e6a05d4a818cd59b8",
+  "rawRows": 139119,
+  "cutoffExclusive": "2026-12-21",
+  "first": "2020-01-13",
+  "last": "2026-11-08",
+  "games": 47650,
+  "byTier": {
+    "development": 26330,
+    "top": 21320
+  },
+  "byYear": {
+    "2020": 6134,
+    "2021": 7446,
+    "2022": 7409,
+    "2023": 8192,
+    "2024": 7451,
+    "2025": 5214,
+    "2026": 5804
+  },
+  "by2026Tier": {
+    "top": 2386,
+    "development": 3418
+  },
+  "familyCounts": {
+    "cblol academy": 961,
+    "cblol": 1435,
+    "challengers korea": 302,
+    "circuito desafiante": 525,
+    "elite series": 863,
+    "emea masters": 1640,
+    "european masters": 796,
+    "greek legends league": 1100,
+    "hitpoint masters": 1169,
+    "lck academy series": 2174,
+    "lck cl": 2563,
+    "lck": 3385,
+    "lcl": 355,
+    "lco": 691,
+    "lcp": 467,
+    "lcs": 1631,
+    "ldl": 4933,
+    "lec": 1920,
+    "lfl": 1668,
+    "ljl": 1302,
+    "lla": 904,
+    "lpl": 5186,
+    "lta north": 163,
+    "lta south": 164,
+    "lta": 22,
+    "lvp superliga": 950,
+    "nlc": 1715,
+    "north american challengers league": 1909,
+    "opl": 217,
+    "pcs": 1718,
+    "pg nationals": 702,
+    "tcl": 1378,
+    "ultraliga": 985,
+    "vcs": 1757
+  },
+  "tournaments": 747,
+  "exclusions": {
+    "outside_window": 38794,
+    "unclassified_competition": 50964,
+    "invalid_patch": 1711
+  },
+  "largestUnclassified": [
+    [
+      "Prime League 2nd Division",
+      2029
+    ],
+    [
+      "Prime League 1st Division",
+      1821
+    ],
+    [
+      "LFL Division 2",
+      1266
+    ],
+    [
+      "Esports Balkan League",
+      1220
+    ],
+    [
+      "LPLOL",
+      1205
+    ],
+    [
+      "Liga Master Flow",
+      1062
+    ],
+    [
+      "LCS Proving Grounds",
+      998
+    ],
+    [
+      "Arabian League",
+      985
+    ],
+    [
+      "Liga Nexo",
+      946
+    ],
+    [
+      "Aegis Champion League",
+      914
+    ],
+    [
+      "Hitpoint 2nd Division Challengers",
+      859
+    ],
+    [
+      "Liga de Honor Entel",
+      856
+    ],
+    [
+      "NA Academy League",
+      824
+    ],
+    [
+      "NLC 2nd Division",
+      723
+    ],
+    [
+      "Ultraliga 2nd Division",
+      700
+    ],
+    [
+      "División de Honor",
+      667
+    ],
+    [
+      "Golden League",
+      665
+    ],
+    [
+      "Upsurge Premier League",
+      651
+    ],
+    [
+      "LVP SuperLiga 2nd Division",
+      617
+    ],
+    [
+      "Turkey Academy League",
+      591
+    ],
+    [
+      "LIT",
+      568
+    ],
+    [
+      "Prime League Pro Division",
+      562
+    ],
+    [
+      "Hitpoint Winter",
+      553
+    ],
+    [
+      "Liga Regional Sur",
+      553
+    ],
+    [
+      "Risen Champions League",
+      551
+    ]
+  ],
+  "policy": {
+    "rare_role_share": 0.005,
+    "min_scope_games_for_rare": 100,
+    "prior_games": 20,
+    "prior_win_rate": 0.5,
+    "low_support_games": 10,
+    "high_team_share": 0.6,
+    "extreme_low": 0.15,
+    "extreme_high": 0.85
+  },
+  "allCells": {
+    "champion": 32298,
+    "lane_matchup": 170378,
+    "ally_pair": 362378
+  },
+  "allOccurrences": {
+    "champion": 476500,
+    "lane_matchup": 476500,
+    "ally_pair": 953000
+  },
+  "statusCells": {
+    "champion": {
+      "descriptive": 10996,
+      "review": 11763,
+      "quarantined": 9539
+    },
+    "lane_matchup": {
+      "review": 137311,
+      "descriptive": 8225,
+      "quarantined": 24842
+    },
+    "ally_pair": {
+      "review": 297644,
+      "descriptive": 14841,
+      "quarantined": 49893
+    }
+  },
+  "statusOccurrences": {
+    "champion": {
+      "descriptive": 412908,
+      "review": 50002,
+      "quarantined": 13590
+    },
+    "lane_matchup": {
+      "review": 305002,
+      "descriptive": 144870,
+      "quarantined": 26628
+    },
+    "ally_pair": {
+      "review": 659187,
+      "descriptive": 241190,
+      "quarantined": 52623
+    }
+  },
+  "flagCounts": {
+    "lane_matchup:low_support": 162086,
+    "lane_matchup:team_concentration": 100682,
+    "lane_matchup:single_series": 96314,
+    "lane_matchup:extreme_observed_rate": 115722,
+    "ally_pair:low_support": 347377,
+    "ally_pair:team_concentration": 216911,
+    "ally_pair:single_series": 203586,
+    "ally_pair:extreme_observed_rate": 246223,
+    "champion:low_support": 21235,
+    "lane_matchup:rare_role_member": 24842,
+    "champion:team_concentration": 10598,
+    "champion:single_series": 8556,
+    "champion:rare_role_member": 9539,
+    "ally_pair:rare_role_member": 49893,
+    "champion:extreme_observed_rate": 11619
+  },
+  "extremeCounts": {
+    "lane_matchup:raw": 115722,
+    "ally_pair:raw": 246223,
+    "champion:raw": 11619
+  },
+  "rareChampionCells": 9539,
+  "scopeCount": 235,
+  "latestScopes": [
+    {
+      "patch": "26.01",
+      "tier": "development",
+      "games": 79
+    },
+    {
+      "patch": "26.01",
+      "tier": "top",
+      "games": 184
+    },
+    {
+      "patch": "26.02",
+      "tier": "development",
+      "games": 86
+    },
+    {
+      "patch": "26.02",
+      "tier": "top",
+      "games": 237
+    },
+    {
+      "patch": "26.03",
+      "tier": "development",
+      "games": 111
+    },
+    {
+      "patch": "26.03",
+      "tier": "top",
+      "games": 214
+    },
+    {
+      "patch": "26.04",
+      "tier": "development",
+      "games": 128
+    },
+    {
+      "patch": "26.04",
+      "tier": "top",
+      "games": 36
+    },
+    {
+      "patch": "26.05",
+      "tier": "development",
+      "games": 200
+    },
+    {
+      "patch": "26.06",
+      "tier": "development",
+      "games": 172
+    },
+    {
+      "patch": "26.06",
+      "tier": "top",
+      "games": 49
+    },
+    {
+      "patch": "26.07",
+      "tier": "development",
+      "games": 227
+    },
+    {
+      "patch": "26.07",
+      "tier": "top",
+      "games": 204
+    },
+    {
+      "patch": "26.08",
+      "tier": "development",
+      "games": 238
+    },
+    {
+      "patch": "26.08",
+      "tier": "top",
+      "games": 180
+    },
+    {
+      "patch": "26.09",
+      "tier": "development",
+      "games": 218
+    },
+    {
+      "patch": "26.09",
+      "tier": "top",
+      "games": 196
+    },
+    {
+      "patch": "26.10",
+      "tier": "development",
+      "games": 323
+    },
+    {
+      "patch": "26.10",
+      "tier": "top",
+      "games": 228
+    },
+    {
+      "patch": "26.11",
+      "tier": "development",
+      "games": 189
+    },
+    {
+      "patch": "26.11",
+      "tier": "top",
+      "games": 51
+    },
+    {
+      "patch": "26.12",
+      "tier": "development",
+      "games": 27
+    },
+    {
+      "patch": "26.13",
+      "tier": "development",
+      "games": 24
+    },
+    {
+      "patch": "26.14",
+      "tier": "development",
+      "games": 161
+    },
+    {
+      "patch": "26.14",
+      "tier": "top",
+      "games": 147
+    },
+    {
+      "patch": "26.15",
+      "tier": "development",
+      "games": 225
+    },
+    {
+      "patch": "26.15",
+      "tier": "top",
+      "games": 231
+    },
+    {
+      "patch": "26.16",
+      "tier": "development",
+      "games": 212
+    },
+    {
+      "patch": "26.16",
+      "tier": "top",
+      "games": 213
+    },
+    {
+      "patch": "26.17",
+      "tier": "development",
+      "games": 235
+    },
+    {
+      "patch": "26.17",
+      "tier": "top",
+      "games": 216
+    },
+    {
+      "patch": "26.18",
+      "tier": "development",
+      "games": 373
+    },
+    {
+      "patch": "26.20",
+      "tier": "development",
+      "games": 190
+    }
+  ],
+  "limitations": "Competition-family proxy, not individual skill certification. Exact published patches, tier-separated; region pooling within tier remains confounded. Role order as documented by dataset, not draft order. All valid aggregate cells retained for audit; rare role picks and their interactions have no general descriptive rate. Small and concentrated samples flagged, not discarded. Fixed neutral shrinkage is descriptive, not a team-adjusted or causal estimate. No model retraining.",
+  "workflowRun": 50785885634
+}
