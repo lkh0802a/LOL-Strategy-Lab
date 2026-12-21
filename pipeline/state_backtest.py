@@ -228,7 +228,28 @@ def run():
     cutoff = dt.datetime.now(dt.timezone.utc).date().isoformat()
     with sqlite3.connect(db_path) as db:
         rows,excluded = extract(db,snaps,names,cutoff)
-    report = {"status":"exploratory_only","sources":sources,"excluded":excluded,
+    with sqlite3.connect(db_path) as db:
+        expanded, expanded_excluded = extract(db,snaps,names,cutoff,leagues=None)
+    from build_pro_baseline import LEAGUES
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    import numpy as np
+    cohorts = {"top":rows,"all":expanded,"other":[r for r in expanded if r["region"] not in LEAGUES]}
+    scope = {"excluded":expanded_excluded,"leagues":dict(collections.Counter(r["region"] for r in expanded)),"cohorts":{}}
+    complete = {k:[[r for r in part if state_vector(r) is not None] for part in split(v)] for k,v in cohorts.items()}
+    for k,parts in complete.items():
+        scope["cohorts"][k] = {"total":len(cohorts[k]),"completeCounts":list(map(len,parts))}
+    scope["transfer"] = {}
+    for train_scope in ("top","all","other"):
+        train = complete[train_scope][0]
+        if len(train)<100 or len({r["y"] for r in train})!=2: continue
+        model = make_pipeline(StandardScaler(),LogisticRegression(max_iter=1000))
+        model.fit([state_vector(r) for r in train],[r["y"] for r in train])
+        scope["transfer"][train_scope] = {}
+        for eval_scope in ("top","other"):
+            scope["transfer"][train_scope][eval_scope] = {name:scores(np.asarray([r["y"] for r in part]),model.predict_proba([state_vector(r) for r in part])[:,1]) for name,part in zip(("validation","test"),complete[eval_scope][1:]) if len(part)>=100}
+    report = {"expandedScope":scope,"status":"exploratory_only","sources":sources,"excluded":excluded,
         "games":len(rows),"validationStart":VALID,"testStart":TEST,
         **experiment(rows),"productionRecommendation":False,
         "limitations":"Previously explored fixed-mirror cohort, complete cases only; no independent confirmation. Fixed 15-minute landmark, not official Riot model. No objective timestamps, buff timers, alive counts or gold shares. No series ID; date split. Joint residuals assumed transferable across drafts and periods; state-to-win relationship omits team and composition effects; marginal bridge is predictive, not causal. No production promotion."}
