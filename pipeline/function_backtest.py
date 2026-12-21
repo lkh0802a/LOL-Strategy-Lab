@@ -108,6 +108,24 @@ def run():
         x=vec.fit_transform(masked(parts[0],n))
         model=LogisticRegression(C=.1,max_iter=2000).fit(x,[r["y"] for r in parts[0]])
         partial[str(n)]={label:scores(np.asarray([r["y"] for r in part]),model.predict_proba(vec.transform(masked(part,n)))[:,1]) for label,part in zip(("validation","test"),parts[1:])}
+    # Matched masks across all variants; tune on validation only.
+    partial_repair={}
+    for n in (1,2,3,4,5):
+        masks=[masked(part,n) for part in parts]
+        yy=[np.asarray([r["y"] for r in part]) for part in parts]
+        variants={"constant":{"validation":scores(yy[1],np.full(len(yy[1]),yy[0].mean())),"test":scores(yy[2],np.full(len(yy[2]),yy[0].mean()))}}
+        for mode in ("context","champion","context_champion"):
+            fs=[]
+            for part,mask in zip(parts,masks):
+                fs.append([{**({str(k):v for k,v in features(r,"player",policy).items()} if mode!="champion" else {}),**(m if mode!="context" else {})} for r,m in zip(part,mask)])
+            vec=DictVectorizer();xx=[vec.fit_transform(fs[0]),vec.transform(fs[1]),vec.transform(fs[2])]
+            grid=[]
+            for C in (.0001,.001,.01,.1):
+                model=LogisticRegression(C=C,max_iter=2000).fit(xx[0],yy[0])
+                grid.append((scores(yy[1],model.predict_proba(xx[1])[:,1])["logLoss"],C,model))
+            _,C,model=min(grid,key=lambda t:t[0])
+            variants[mode]={"C":C,"validation":scores(yy[1],model.predict_proba(xx[1])[:,1]),"test":scores(yy[2],model.predict_proba(xx[2])[:,1])}
+        partial_repair[str(n)]=variants
     from role_evidence import evidence,query
     role_report={}
     for label,part in zip(("validation","test"),parts[1:]):
@@ -118,7 +136,7 @@ def run():
             idx=evidence(history,cutoff,half)
             obs=[query(idx,c,pos,r["players"].get((side,pos))) for r in part for side in ("B","R") for pos,c in zip(ROLES,r[side])]
             role_report[label][str(half)]={"appearances":len(obs),"unseenRole":sum(x["status"]=="unknown" for x in obs),"unseenPlayerRoleChampion":sum(x.get("playerEvidence")=="unknown" for x in obs),"missingPlayer":sum("playerEvidence" not in x for x in obs),"roleLogLoss":float(-np.mean(np.log([x["roleUsage"] for x in obs])))}
-    report={"roleEvidence":role_report,"partialMasked":partial,"hierarchy":hierarchy,"counts":list(map(len,parts)),"excluded":excluded,"catalogPatch":catalog["patch"],
+    report={"partialRepair":partial_repair,"roleEvidence":role_report,"partialMasked":partial,"hierarchy":hierarchy,"counts":list(map(len,parts)),"excluded":excluded,"catalogPatch":catalog["patch"],
         "coveredChampions":len([v for v in funcs.values() if v]),"models":{},
         "limitations":"Current-patch lexical proxies applied retrospectively; no causal or production claims; repeated holdout."}
     for mode in ("player","identity","functions","relations"):
