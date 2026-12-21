@@ -58,11 +58,11 @@ test('pair accounting over actual saved records and current reviewed link',()=>{
  assert.ok(past.last===null||past.last<first.date.slice(0,10));
  const atlas=buildAtlas(catalog,(v,k)=>read(detailPath(v,k)));
  assert.equal(atlas.count,catalog.count);
- assert.ok(atlas.links.some(l=>l.id==='malphite-yasuo'));
+ assert.ok(atlas.links.some(l=>l.rule==='airborne_activation'&&l.members[0]==='말파이트'&&l.members[1]==='야스오'));
  const names=catalog.champions.map(c=>c.name),bans=names.filter(n=>!['말파이트','야스오','오리아나'].includes(n)).slice(0,6);
  const q=analyzeDraftEvidence({actions:[...bans,'말파이트',names.find(n=>!bans.includes(n)&&!['말파이트','야스오','오리아나'].includes(n))],index,atlas,version:catalog.patch,catalog:names});
  assert.equal(q.next.side,'R');
  const others=names.filter(n=>!bans.includes(n)&&!['말파이트','야스오','오리아나'].includes(n)).slice(0,2);
  const v=analyzeDraftEvidence({actions:[...bans,'말파이트',...others],index,atlas,version:catalog.patch,catalog:names});
- assert.ok(v.candidates.find(c=>c.name==='야스오').links.some(l=>l.id==='malphite-yasuo'));
+ assert.ok(v.candidates.find(c=>c.name==='야스오').links.some(l=>l.rule==='airborne_activation'&&l.members[0]==='말파이트'&&l.members[1]==='야스오'));
 });
