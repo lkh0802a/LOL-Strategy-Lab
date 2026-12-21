@@ -141,6 +141,39 @@ def experiment(rows):
             model.fit(gx,gy[0])
             growth[mode] = {name:scores(gy[i],model.predict_proba(vectorizer.transform([growth_features(r,mode) for r in allocation_parts[i]]))[:,1]) for name,i in (("validation",1),("test",2))}
             growth[mode]["converged"] = bool(max(model.n_iter_) < model.max_iter)
+    # Predict subsequent resource changes from information available at 15 minutes.
+    trajectory_keys = [f"{side}_{role}_gold{minute}" for side in ("B","R") for role in ROLES for minute in (10,15,20)]
+    trajectory_parts = [[r for r in part if all(finite(r["targets"].get(k)) for k in trajectory_keys)] for part in parts]
+    trajectory = {"counts":list(map(len,trajectory_parts)), "landmark":15,"targetMinute":20}
+    if min(map(len,trajectory_parts)) >= 100:
+        from sklearn.linear_model import Ridge
+        from sklearn.feature_extraction import DictVectorizer
+        support_t = collections.Counter((role,c) for r in trajectory_parts[0] for side in ("B","R") for role,c in zip(ROLES,r[side]))
+        def trajectory_features(r,mode):
+            f = {}
+            for side,sign in (("B",1),("R",-1)):
+                for role,c in zip(ROLES,r[side]):
+                    g10 = r["targets"][f"{side}_{role}_gold10"]/1000
+                    g15 = r["targets"][f"{side}_{role}_gold15"]/1000
+                    f[f"{side}:{role}:gold15"] = g15
+                    if mode != "state":
+                        f[f"{side}:{role}:gain"] = g15-g10
+                    if mode == "champion" and support_t[role,c]>=20:
+                        f[f"{side}:{role}:champ:{c}"] = 1.
+                        f[f"{side}:{role}:champgold:{c}"] = g15
+            return f
+        def trajectory_labels(r):
+            return [r["targets"][f"B_{role}_gold20"]-r["targets"][f"R_{role}_gold20"]-r["targets"][f"B_{role}_gold15"]+r["targets"][f"R_{role}_gold15"] for role in ROLES]
+        ty = [np.asarray([trajectory_labels(r) for r in part]) for part in trajectory_parts]
+        def trajectory_metrics(actual,pred):
+            return {"roleMAE":dict(zip(ROLES,map(float,np.mean(abs(actual-pred),axis=0)))),"teamMAE":float(np.mean(abs((actual-pred).sum(axis=1))))}
+        trajectory["no_change"] = {name:trajectory_metrics(ty[i],np.zeros_like(ty[i])) for name,i in (("validation",1),("test",2))}
+        for mode in ("state","momentum","champion"):
+            vec = DictVectorizer()
+            tx = vec.fit_transform([trajectory_features(r,mode) for r in trajectory_parts[0]])
+            model = Ridge(alpha=30)
+            model.fit(tx,ty[0])
+            trajectory[mode] = {name:trajectory_metrics(ty[i],model.predict(vec.transform([trajectory_features(r,mode) for r in trajectory_parts[i]]))) for name,i in (("validation",1),("test",2))}
     policy = role_policy(train)
     draft = {}
     for mode in ("team","player","champion","synergy"):
@@ -169,7 +202,7 @@ def experiment(rows):
             "xgboost_point":scores(y[2],tree.predict_proba(mu_t)[:,1])}
         draft[mode] = entry
     return {"counts":counts,"totalCounts":total,"stateFeatures":list(STATE),
-        "observedStateModels":observed,"draftModels":draft,"roleDistribution":role_report,"allocation":allocation,"championGrowth":growth,
+        "observedStateModels":observed,"draftModels":draft,"roleDistribution":role_report,"allocation":allocation,"championGrowth":growth,"trajectory":trajectory,
         "testPatches":dict(collections.Counter(r["patch"] for r in test)),
         "testFirst":min(r["day"] for r in test),"testLast":max(r["day"] for r in test)}
 
