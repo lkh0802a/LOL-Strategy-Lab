@@ -1,0 +1,25 @@
+name: Champion mechanics evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - pipeline/champion_mechanics.py
+      - .github/workflows/champion-mechanics.yml
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          VERSION=$(python -c 'import json; print(json.load(open("data/champions/catalog.json"))["patch"])')
+          python pipeline/champion_mechanics.py --version "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: champion-mechanics
+          path: runtime/mechanics/catalog.json
+          if-no-files-found: error
