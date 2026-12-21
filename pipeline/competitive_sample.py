@@ -1,4 +1,4 @@
-"""Leaguepedia competitive sample + conservative rare-pick exclusion.
+"""Leaguepedia competitive sample + complete descriptive indicators and anomaly handling.
 
 The source supplies role-ordered lineups, not observed draft order. No raw rows
 or unqualified extreme win rates are published. Source scope is an explicit
@@ -6,6 +6,7 @@ competition-family allowlist, not an assertion of each player's employment.
 """
 import collections
 import datetime as dt
+import gzip
 import hashlib
 import itertools
 import json
@@ -94,25 +95,34 @@ def bucket():
 def add(b,team,series,region,win):
     b["games"]+=1;b["wins"]+=win;b["teams"][team]+=1;b["series"].add(series);b["regions"].add(region)
 
-# These are conservative operational thresholds, not statistical significance.
-POLICY={"champion":{"games":30,"teams":5,"series":15,"max_team_share":0.4},
-        "ally_pair":{"games":20,"teams":4,"series":10,"max_team_share":0.4},
-        "lane_matchup":{"games":20,"teams":4,"series":10,"max_team_share":0.4}}
-def gate(b,kind,policy=POLICY):
-    p=policy[kind];reasons=[]
-    if b["games"]<p["games"]:reasons.append("rare")
-    if len(b["teams"])<p["teams"]:reasons.append("few_teams")
-    if len(b["series"])<p["series"]:reasons.append("few_series")
-    if max(b["teams"].values(),default=0)/max(1,b["games"])>p["max_team_share"]:reasons.append("team_concentration")
-    return reasons
+# Operational review policy, not an estimated threshold or causal model.
+# Rare means low prevalence in the current role/patch/tier, not low pair count.
+POLICY={"rare_role_share":0.005,"min_scope_games_for_rare":100,
+        "prior_games":20,"prior_win_rate":0.5,"low_support_games":10,
+        "high_team_share":0.6,"extreme_low":0.15,"extreme_high":0.85}
 
-def summarize(b):
-    n=b["games"];w=b["wins"]
-    # Descriptive shrinkage only. Weak neutral Beta(10,10) prior; not causal.
+def rare_role(b,scope_games,policy=POLICY):
+    # There are 2 team slots for each role in every validated game.
+    return scope_games>=policy["min_scope_games_for_rare"] and b["games"]/(2*scope_games)<policy["rare_role_share"]
+
+def summarize(b,scope_games,quarantined=False,policy=POLICY):
+    n=b["games"];w=b["wins"];rate=w/n
+    share=max(b["teams"].values())/n
+    prior=policy["prior_games"];mu=policy["prior_win_rate"]
+    shrunk=(w+prior*mu)/(n+prior)
+    flags=[]
+    if n<policy["low_support_games"]:flags.append("low_support")
+    if share>policy["high_team_share"]:flags.append("team_concentration")
+    if len(b["series"])==1:flags.append("single_series")
+    if rate<=policy["extreme_low"] or rate>=policy["extreme_high"]:flags.append("extreme_observed_rate")
+    if quarantined:flags.append("rare_role_member")
     return {"games":n,"wins":w,"teams":len(b["teams"]),"series":len(b["series"]),"regions":len(b["regions"]),
-            "maxTeamShare":max(b["teams"].values())/n,"observedWinRate":w/n,"shrunkWinRate":(w+10)/(n+20)}
+        "scopeGames":scope_games,"maxTeamShare":share,"observedWinRate":rate,"shrunkWinRate":shrunk,
+        "descriptiveRate":None if quarantined else shrunk,
+        "status":"quarantined" if quarantined else "review" if flags else "descriptive",
+        "flags":flags}
 
-def aggregate(rows):
+def aggregate(rows,emit=None):
     groups=collections.defaultdict(bucket)
     scope=collections.Counter()
     for r in rows:
@@ -124,18 +134,39 @@ def aggregate(rows):
                 add(groups[k+("lane_matchup",ROLES[i],c,r[enemy][i])],team,r["series"],r["region"],win)
             for i,j in itertools.combinations(range(5),2):
                 add(groups[k+("ally_pair",ROLES[i],line[i],ROLES[j],line[j])],team,r["series"],r["region"],win)
-    accepted=[];excluded=collections.Counter();reason_counts=collections.Counter();excluded_occ=collections.Counter();kept=collections.Counter()
+    rare={k for k,b in groups.items() if k[2]=="champion" and rare_role(b,scope[k[:2]])}
+    all_rows=[];cell_counts=collections.Counter();occurrences=collections.Counter()
+    statuses=collections.defaultdict(collections.Counter);status_occ=collections.defaultdict(collections.Counter)
+    flags=collections.Counter();extremes=collections.Counter()
     for key,b in groups.items():
         p,t,kind,*identity=key
-        reasons=gate(b,kind)
-        if reasons:
-            excluded[kind]+=1;excluded_occ[kind]+=b["games"]
-            for reason in reasons:reason_counts[kind+":"+reason]+=1
-            continue
-        kept[kind]+=1
-        accepted.append({"patch":p,"tier":t,"kind":kind,"identity":identity,**summarize(b)})
-    return {"rows":accepted,"scope":[{"patch":p,"tier":t,"games":n} for (p,t),n in sorted(scope.items())],
-      "acceptedCells":dict(kept),"excludedCells":dict(excluded),"excludedOccurrences":dict(excluded_occ),"exclusionReasons":dict(reason_counts)}
+        base=(p,t,"champion")
+        if kind=="champion":
+            members=[base+tuple(identity)]
+        elif kind=="lane_matchup":
+            role,a,c=identity
+            members=[base+(role,a),base+(role,c)]
+        else:
+            role,a,other,c=identity
+            members=[base+(role,a),base+(other,c)]
+        item={"patch":p,"tier":t,"kind":kind,"identity":identity,
+              **summarize(b,scope[p,t],any(m in rare for m in members))}
+        if kind=="champion":
+            item["rolePickShare"]=b["games"]/(2*scope[p,t])
+        cell_counts[kind]+=1;occurrences[kind]+=b["games"]
+        statuses[kind][item["status"]]+=1;status_occ[kind][item["status"]]+=b["games"]
+        for flag in item["flags"]:flags[kind+":"+flag]+=1
+        if "extreme_observed_rate" in item["flags"]:
+            extremes[kind+":raw"]+=1
+            if item["shrunkWinRate"]<=POLICY["extreme_low"] or item["shrunkWinRate"]>=POLICY["extreme_high"]:extremes[kind+":after_shrinkage"]+=1
+        if emit is None:all_rows.append(item)
+        else:emit(item)
+    return {"rows":all_rows,"scope":[{"patch":p,"tier":t,"games":n} for (p,t),n in sorted(scope.items())],
+        "allCells":dict(cell_counts),"allOccurrences":dict(occurrences),
+        "statusCells":{k:dict(v) for k,v in statuses.items()},
+        "statusOccurrences":{k:dict(v) for k,v in status_occ.items()},
+        "flagCounts":dict(flags),"extremeCounts":dict(extremes),
+        "rareChampionCells":len(rare)}
 
 def run():
     root=pathlib.Path("runtime/competitive-sample");root.mkdir(parents=True,exist_ok=True)
@@ -157,10 +188,10 @@ def run():
         if row["riot_id"]:riot_ids.add(row["riot_id"])
         rows.append(row)
     if not rows:raise ValueError("No eligible competitive rows")
-    data=aggregate(rows)
-    # Keep report compact; all qualified cells available in separate artifact,
-    # public summary does not publish source game/player records.
-    summary={"status":"descriptive_filtered","source":source["source"],"sourceSha256":source["sha256"],"rawRows":table.num_rows,
+    # Stream complete aggregates to compressed JSONL; no per-game rows published.
+    with gzip.open(root/"all-indicators.jsonl.gz","wt",encoding="utf-8") as stream:
+        data=aggregate(rows,lambda item:stream.write(json.dumps(item,ensure_ascii=False,separators=(",",":"))+"\n"))
+    summary={"status":"descriptive_anomaly_review","source":source["source"],"sourceSha256":source["sha256"],"rawRows":table.num_rows,
      "cutoffExclusive":cutoff.isoformat(),"first":min(x["day"] for x in rows),"last":max(x["day"] for x in rows),
      "games":len(rows),"byTier":dict(collections.Counter(x["tier"] for x in rows)),
      "byYear":dict(collections.Counter(x["day"][:4] for x in rows)),
@@ -169,8 +200,7 @@ def run():
      "exclusions":dict(exclusions),"largestUnclassified":unknown.most_common(25),"policy":POLICY,
      **{k:v for k,v in data.items() if k not in ("rows","scope")},
      "scopeCount":len(data["scope"]),"latestScopes":[x for x in data["scope"] if x["patch"].startswith("26.")],
-     "limitations":"Competition-family proxy, not individual skill certification. Exact published patches, tier-separated; region pooling within tier remains confounded. Role order as documented by dataset, not draft order. Rare cells excluded from derived indicators, games retained for denominators. Shrinkage is descriptive, not strength or causal effect. No model retraining."}
+     "limitations":"Competition-family proxy, not individual skill certification. Exact published patches, tier-separated; region pooling within tier remains confounded. Role order as documented by dataset, not draft order. All valid aggregate cells retained for audit; rare role picks and their interactions have no general descriptive rate. Small and concentrated samples flagged, not discarded. Fixed neutral shrinkage is descriptive, not a team-adjusted or causal estimate. No model retraining."}
     (root/"report.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n")
-    (root/"qualified-indicators.json").write_text(json.dumps({"source":source["source"],"sourceSha256":source["sha256"],"policy":POLICY,"scope":data["scope"],"rows":data["rows"]},ensure_ascii=False,separators=(",",":"))+"\n")
     print("COMPETITIVE_REPORT "+json.dumps(summary,ensure_ascii=False,separators=(",",":")))
 if __name__=="__main__":run()
