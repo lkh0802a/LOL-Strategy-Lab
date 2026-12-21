@@ -8,7 +8,7 @@ import numpy as np
 from sklearn.feature_extraction import DictVectorizer
 from sklearn.linear_model import LogisticRegression, Ridge
 from champion_mechanics import collect
-from mechanics_candidates import extract as candidates
+from mechanics_candidates import extract as extract_candidates
 from process_backtest import extract, finite, features
 from competitive_backtest import ROLES, role_policy
 from competitive_sample import catalog_map
@@ -21,7 +21,7 @@ def run():
     root=pathlib.Path("runtime/function-backtest");root.mkdir(parents=True,exist_ok=True)
     catalog=json.loads(pathlib.Path("data/champions/catalog.json").read_text())
     collect(catalog["patch"],root/"mechanics.json")
-    evidence=candidates(json.loads((root/"mechanics.json").read_text()))
+    evidence=extract_candidates(json.loads((root/"mechanics.json").read_text()))
     names={str(c["key"]):c["name"] for c in catalog["champions"]}
     funcs=collections.defaultdict(set)
     for e in evidence["candidates"]: funcs[names[e["championKey"]]].add(e["feature"])
