@@ -249,10 +249,33 @@ def run():
         scope["transfer"][train_scope] = {}
         for eval_scope in ("top","other"):
             scope["transfer"][train_scope][eval_scope] = {name:scores(np.asarray([r["y"] for r in part]),model.predict_proba([state_vector(r) for r in part])[:,1]) for name,part in zip(("validation","test"),complete[eval_scope][1:]) if len(part)>=100}
+    # Compare pooled and league-conditioned state models on identical expanded cohorts.
+    from sklearn.feature_extraction import DictVectorizer
+    def domain_features(r,mode):
+        vals = [v/s for v,s in zip(state_vector(r),(1000,1000,1000,100))]
+        f = dict(zip(STATE,vals))
+        if mode != "pooled":
+            group = "top" if r["region"] in LEAGUES else "other"
+            f["group:"+group] = 1.
+            for k,v in zip(STATE,vals): f["group:"+group+":"+k] = v
+        if mode == "league":
+            f["league:"+r["region"]] = 1.
+            for k,v in zip(STATE,vals): f["league:"+r["region"]+":"+k] = v
+        return f
+    scope["domainModels"] = {}
+    train = complete["all"][0]
+    for mode in ("pooled","group","league"):
+        vec = DictVectorizer()
+        x = vec.fit_transform([domain_features(r,mode) for r in train])
+        model = LogisticRegression(C=.1,max_iter=2000)
+        model.fit(x,[r["y"] for r in train])
+        scope["domainModels"][mode] = {"converged":bool(max(model.n_iter_)<model.max_iter)}
+        for group in ("top","other","all"):
+            scope["domainModels"][mode][group] = {name:scores(np.asarray([r["y"] for r in part]),model.predict_proba(vec.transform([domain_features(r,mode) for r in part]))[:,1]) for name,part in zip(("validation","test"),complete[group][1:]) if len(part)>=100}
     report = {"expandedScope":scope,"status":"exploratory_only","sources":sources,"excluded":excluded,
         "games":len(rows),"validationStart":VALID,"testStart":TEST,
-        **experiment(rows),"productionRecommendation":False,
-        "limitations":"Previously explored fixed-mirror cohort, complete cases only; no independent confirmation. Fixed 15-minute landmark, not official Riot model. No objective timestamps, buff timers, alive counts or gold shares. No series ID; date split. Joint residuals assumed transferable across drafts and periods; state-to-win relationship omits team and composition effects; marginal bridge is predictive, not causal. No production promotion."}
+        **experiment(rows),"expandedExperiment":experiment(expanded),"productionRecommendation":False,
+        "limitations":"Previously explored fixed-mirror cohort, complete cases only; no independent confirmation. Fixed 15-minute landmark, not official Riot model. No objective timestamps, buff timers, alive counts ; gold shares are available in allocation experiments. No series ID; date split. Joint residuals assumed transferable across drafts and periods; state-to-win relationship omits team and composition effects; marginal bridge is predictive, not causal. No production promotion."}
     (root/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n")
     print("STATE_REPORT "+json.dumps(report,ensure_ascii=False,separators=(",",":"),allow_nan=False))
 
