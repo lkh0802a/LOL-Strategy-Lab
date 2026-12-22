@@ -3,7 +3,7 @@ import {dynamicTiers,ROLES} from './tiers.mjs';
 import {rosterCompletion} from './roster-completion.mjs';
 import {readinessGuard} from './roster-draft-guard.mjs';
 import {compareDecisionContext} from './decision-context.mjs';
-import {recommendDraft} from './recommend.mjs';
+import {recommendDraft,searchGoalPortfolio} from './recommend.mjs';
 
 const sides=['B','R'];
 const other=s=>s==='B'?'R':'B';
@@ -54,6 +54,8 @@ export function evaluateDraft({draft,teams={},candidates=null,atlas=null,goals=[
  const contextMap=new Map(context.rows.map(r=>[r.card,r]));
  const tierMap=new Map(tiers.rows.map(r=>[r.id,r]));
  const tactical=goals.map(g=>({id:g.id,required:g.required===true,result:recommendDraft({draft,goal:g,candidates:selected,maxDepth:goalDepth,nodeLimit:goalBudget})}));
+ const joint=goals.length?searchGoalPortfolio({draft,goals,candidates:selected,maxDepth:goalDepth,nodeLimit:goalBudget}):null;
+ const jointMap=new Map((joint?.rows??[]).map(r=>[r.id,r]));
  const rows=selected.map(id=>{
   const t=tierMap.get(id);
   const after=draftState({format,history,actions:[...actions,id],firstSide});
@@ -66,7 +68,7 @@ export function evaluateDraft({draft,teams={},candidates=null,atlas=null,goals=[
   }));
   const objectives=tactical.map(g=>{
    const r=g.result.rows.find(r=>r.id===id);
-   return {id:g.id,required:g.required,status:g.result.initialOutcome?'already_resolved':r?.status??'unknown',coverage:catalogComplete?'full_catalog_bounded_search':'limited_catalog',line:r?.line??[],cutoff:r?.cutoff??false};
+   return {id:g.id,required:g.required,status:r?.status??'unknown',initialOutcome:g.result.initialOutcome,coverage:catalogComplete?'full_catalog_bounded_search':'limited_catalog',line:r?.line??[],cutoff:r?.cutoff??false};
   });
   const status=t.group==='own_blocked'||completion[actor].status==='blocked'?'excluded':
    // Explicit patch-scoped readiness supplies stronger evidence than an unknown generic role label.
@@ -74,11 +76,11 @@ export function evaluateDraft({draft,teams={},candidates=null,atlas=null,goals=[
    defense[actor].confirmed==='deniable'?'completion_vulnerable':
    defense[actor].confirmed!=='guaranteed'?'response_unresolved':'constraint_reviewable';
   return {id,status,constraints:{group:t.group,reasons:t.reasons,declaredLayer:t.declaredLayer},
-   completion,defense,mechanics:contextMap.get(id),objectives,
+   completion,defense,mechanics:contextMap.get(id),objectives,jointObjectives:jointMap.get(id)??null,
    power:null,strategicTier:null,winProbability:null};
  });
  return {status:'integrated_constraint_review',actor,enemy,kind:state.next.kind,phase:tiers.phase,version,baseline,
   coverage:{legal:legal.length,compared:rows.length,catalogComplete,explicit:candidates!==null},
   guardCoverage:Object.fromEntries(sides.map(s=>[s,{confirmed:{nodes:guards[s].confirmed.nodes,limited:guards[s].confirmed.limited??false},possible:{nodes:guards[s].possible.nodes,limited:guards[s].possible.limited??false}}])),
-  rows,winProbability:null,notes:['Static completion is independent for each side; no joint lineup guarantee.','Defense is adversarial completion only, not expected response or tactical superiority.','Goal searches are independent; success on each does not establish joint success.','No model power, automatic strategic rank or winner estimate is attached.']};
+  rows,winProbability:null,notes:['Static completion is independent for each side; no joint lineup guarantee.','Defense is adversarial completion only, not expected response or tactical superiority.','Individual goal searches are independent; jointObjectives separately tests all required goals together. Neither proves a shared executable roster continuation.','No model power, automatic strategic rank or winner estimate is attached.']};
 }
