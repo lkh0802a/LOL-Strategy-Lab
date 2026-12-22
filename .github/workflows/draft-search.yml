@@ -6,6 +6,10 @@ on:
       - pipeline/draft_search.py
       - pipeline/draft_policy_search.py
       - pipeline/partial_draft.py
+      - pipeline/swap_support.py
+      - pipeline/draft_model_bundle.py
+      - pipeline/temporal_partial.py
+      - pipeline/temporal_draft.py
       - pipeline/role_evidence.py
       - .github/workflows/draft-search.yml
   workflow_dispatch:
@@ -20,4 +24,5 @@ jobs:
       - run: python pipeline/draft_search.py
       - run: python pipeline/draft_policy_search.py
       - run: python pipeline/partial_draft.py
+      - run: python pipeline/swap_support.py
       - run: python pipeline/role_evidence.py
