@@ -66,8 +66,8 @@ def normalize(gid,p,t,names,year):
         "blue":b["team_name"],"red":a["team_name"],"B":[champs["B",r] for r in ROLES],"R":[champs["R",r] for r in ROLES],
         "players":players,"y":int(outcomes["B"]),"targets":targets},None
 
-def run():
-    root=pathlib.Path("runtime/chaincc-process");root.mkdir(parents=True,exist_ok=True)
+def load(root):
+    root=pathlib.Path(root);root.mkdir(parents=True,exist_ok=True)
     names=catalog_map(json.loads(pathlib.Path("data/champions/catalog.json").read_text()))
     rows=[];seen=set();bad=co.Counter();sources=[];annual=co.Counter()
     for year in (2024,2025,2026):
@@ -79,6 +79,11 @@ def run():
             row,why=normalize(gid,players[gid],teams[gid],names,year)
             if why:bad[why]+=1;continue
             seen.add(gid);rows.append(row);annual[year]+=1
+    return rows,sources,dict(bad),dict(annual)
+
+def run():
+    root=pathlib.Path("runtime/chaincc-process")
+    rows,sources,bad,annual=load(root)
     parts=[[r for r in rows if r["day"]<"2026-02-23"],[r for r in rows if "2026-02-23"<=r["day"]<"2026-05-23"],[r for r in rows if r["day"]>="2026-05-23"]]
     if min(map(len,parts))<100:raise ValueError("Insufficient cohort: "+str(dict(bad)))
     histories=build(rows,180,delay_days=3)
