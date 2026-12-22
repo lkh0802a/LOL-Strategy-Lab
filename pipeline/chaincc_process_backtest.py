@@ -60,6 +60,14 @@ def normalize(gid,p,t,names,year):
     for k in ("dragons","towers","barons","void_grubs"):
         v,w=number(b.get(k)),number(a.get(k))
         targets[k]=v-w if v is not None and w is not None and min(v,w)>=0 else None
+    # Scoreboard proxies, not observed tactical functions. Missing stays missing.
+    for k in ("dpm","vspm","cspm","turretplates","killsat10","killsat15","heralds","inhibitors"):
+        v,w=number(b.get(k)),number(a.get(k))
+        targets[k]=v-w if v is not None and w is not None and min(v,w)>=0 else None
+    for pos in ROLES:
+        for k in ("dpm","damagetakenperminute","damagemitigatedperminute","damageshare","earnedgoldshare","vspm","damagetotowers"):
+            v,w=number(pp["B",pos].get(k)),number(pp["R",pos].get(k))
+            targets[pos+"_"+k]=v-w if v is not None and w is not None and min(v,w)>=0 else None
     # Names scoped to league; no invented persistent cross-league player ID.
     players={(s,r):b["league"]+"|"+x["playername"].strip().casefold() if x.get("playername","").strip() else None for (s,r),x in pp.items()}
     return {"id":gid,"day":day.isoformat(),"patch":patch,"region":b["league"],
