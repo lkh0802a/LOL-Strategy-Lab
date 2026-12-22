@@ -40,7 +40,7 @@ def keys(r):
         match.append((("matchup",role,lo,hi),1 if b==lo else -1))
     return context,champ,match
 
-def build(rows,half_life=90,update=True,freeze_day=None,delay_days=1,observer=None):
+def build(rows,half_life=90,update=True,freeze_day=None,delay_days=1,observer=None,snapshot_day=None):
     """Results enter history after each complete date group.
     With freeze_day, no outcome at or after that date enters history.
     delay_days is minimum calendar-day age before an outcome is visible."""
@@ -49,6 +49,9 @@ def build(rows,half_life=90,update=True,freeze_day=None,delay_days=1,observer=No
     hist=History(half_life)
     side=History(half_life)
     result={}
+    if snapshot_day is not None:
+        date.fromisoformat(snapshot_day)
+        rows=[r for r in rows if r['day']<snapshot_day]
     for daystr,group in groupby(sorted(rows,key=lambda r:(r["day"],r["id"])),key=lambda r:r["day"]):
         day=date.fromisoformat(daystr).toordinal()
         while queue and queue[0][0]+delay_days<=day:
@@ -75,6 +78,14 @@ def build(rows,half_life=90,update=True,freeze_day=None,delay_days=1,observer=No
             pending.append((context,champ+match,residual,r["y"]-.5))
         if update and (freeze_day is None or daystr<freeze_day):
             queue.append((day,pending))
+    if snapshot_day is not None:
+        day=date.fromisoformat(snapshot_day).toordinal()
+        while queue and queue[0][0]+delay_days<=day:
+            played,entries=queue.popleft()
+            for context,extra,residual,blue in entries:
+                side.add("blue",played,blue,1)
+                for k,s in context+extra:hist.add(k,played,s*residual,1)
+        return result,hist,side
     return result
 
 def self_test():
@@ -90,5 +101,9 @@ def self_test():
     delayed=build([r,t,u],delay_days=3)
     assert delayed["3"]["team"]==0
     assert delayed["4"]["team"]!=0
+    _,h,_=build([r,t,u],snapshot_day="2026-01-02")
+    assert h.read(("team","L","a"),date.fromisoformat("2026-01-02").toordinal())[1]>0
+    _,h2,_=build([r,t,u],snapshot_day="2026-01-02",delay_days=3)
+    assert not h2.data
     print("TEMPORAL_DRAFT_TEST passed")
 if __name__=="__main__":self_test()
