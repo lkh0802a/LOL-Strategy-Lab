@@ -70,7 +70,7 @@ def match_roles(g,actions,raw,names,id_by_name):
         role[side]=ids
     return role,None
 
-def run():
+def run(return_rows=False):
     import pyarrow.parquet as pq
     root=pathlib.Path("runtime/ordered-draft");root.mkdir(parents=True,exist_ok=True)
     hf=hf_audit(root)
@@ -85,7 +85,7 @@ def run():
     report={"source":BASE,"license":"CC BY-SA 4.0; Leaguepedia CC BY-SA 3.0; Riot Data Dragon champion IDs",
         "roleSource":hf["source"],"roleSourceSha256":hf["sha256"],"files":[],"years":{},"series":{},
         "limitations":"Same underlying Leaguepedia source; not independent corroboration. Exact ID joins only. Draft sequence reconstructed from recorded slots. Role data final only; no inferred intent or actual swaps. Cross-game pick repeats are descriptive, not inferred tournament rules. Missing/duplicate bans excluded from strict 20-distinct-action cohort."}
-    allgames=[];ids=set();gids=set()
+    allgames=[];ids=set();gids=set();research=[]
     for year,n in EXPECTED.items():
         gp,meta=fetch(root,f"{year}/games.csv");report["files"].append(meta)
         ap,meta=fetch(root,f"{year}/all_patches/all_patches.inter");report["files"].append(meta)
@@ -114,6 +114,14 @@ def run():
             else:
                 joined+=1
                 patch_pairs[(str(raw.get("patch")),g["patch_label"])]+=1
+                if return_rows:
+                    family=str(raw["tournament"]).split("/",1)[0].strip().casefold()
+                    research.append({"id":gid,"series":g["series_id"],"tournament":g["tournament"],
+                        "game":integer(g["game_number"]),"day":g["start_time_utc"][:10],
+                        "patch":str(g["patch"]),"tier":tier,"region":region,
+                        "blue":family+"|"+g["blue_team"],"red":family+"|"+g["red_team"],
+                        "y":int(g["winner_side"]=="blue"),"first": "B" if g["first_side"]=="blue" else "R",
+                        "B":roles["B"],"R":roles["R"],"players":{},"actions":a})
             allgames.append({"series":g["series_id"],"game":integer(g["game_number"]),"day":g["start_time_utc"],"tier":tier,"actions":a})
         if grouped:bad["orphan_action_groups"]=len(grouped)
         report["years"][str(year)]={"metadataGames":n,"strictDrafts":valid,"joinedRoles":joined,"draftIssues":dict(bad),
@@ -139,4 +147,5 @@ def run():
     (root/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
     print("ORDERED_DRAFT_REPORT "+json.dumps({**{k:v for k,v in report.items() if k not in ("files","series","years")},"years":{y:{k:v for k,v in z.items() if k!="patchPairs"} for y,z in report["years"].items()}},ensure_ascii=False))
     if not report["joinedRoles"]:raise ValueError("No joined drafts")
+    if return_rows:return research,report
 if __name__=="__main__":run()
