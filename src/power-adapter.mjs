@@ -4,6 +4,7 @@ import {draftState} from './draft.mjs';
 import {ROLES} from './tiers.mjs';
 import {swapOptions} from './swap-options.mjs';
 import {evaluateDraft,teamInput} from './draft-evaluator.mjs';
+import {generateDraftScenarios} from './draft-scenarios.mjs';
 const sides=['B','R'],metrics=['gold','xp','cs'];
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const same=(a,b)=>a.length===b.length&&[...a].sort().every((v,i)=>v===[...b].sort()[i]);
@@ -79,4 +80,11 @@ export async function evaluateDraftPower({input,officialCatalog,context,scenario
  return {...result,rows:result.rows.map(r=>({...r,power:{status:byCandidate.get(r.id).length?'declared_full_lineup_scenarios':'unassessed',scenarios:byCandidate.get(r.id)}})),
   powerModel:response?{status:'research_only',bundleSha256:response.bundleSha256,sourceAgeDays:response.sourceAgeDays,calibrationAgeDays:response.calibrationAgeDays,context}:null,
   notes:[...result.notes.filter(n=>!n.startsWith('No model power')),'Power scenarios are explicit legal completions, not predicted draft paths. Conditional readiness does not establish proficiency.','No cross-candidate rank: declared scenarios need not have comparable opponent responses or completion coverage. Resource estimates are not total power or win probabilities.']};
+}
+
+export async function evaluateGeneratedDraftPower({input,officialCatalog,context,generation={},bundlePath,infer=runPowerInference}){
+ if(!Array.isArray(input?.candidates)||!input.candidates.length)throw Error('Explicit candidates required for automatic scenarios');
+ const generated=generateDraftScenarios({draft:input.draft,teams:input.teams,candidates:input.candidates,priorities:generation.priorities,perCandidate:generation.perCandidate,nodeBudget:generation.nodeBudget,branchLimit:generation.branchLimit});
+ const result=generated.scenarios.length?await evaluateDraftPower({input,officialCatalog,context,scenarios:generated.scenarios,bundlePath,infer}):evaluateDraft(input);
+ return {...result,scenarioGeneration:generated,notes:[...(result.notes??[]),'Automatically generated paths are bounded samples, not a prediction or exhaustive opponent coverage. No sample does not establish impossibility.']};
 }
