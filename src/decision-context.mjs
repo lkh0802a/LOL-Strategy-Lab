@@ -1,11 +1,11 @@
-import {draftState,ORDER} from './draft.mjs';
+import {draftState} from './draft.mjs';
 const sides=['B','R'],other=t=>t==='B'?'R':'B';
 const unique=a=>[...new Set(a)];
 // This module compares concrete option changes, never assigns intrinsic bonuses
 // to flex/bluff, counts links as strength, or assumes the opponent chooses a line.
-export function compareDecisionContext({actions=[],history=[],format='normal',catalog=[],atlas=null,version=null,candidates=null}={}){
+export function compareDecisionContext({actions=[],history=[],format='normal',firstSide='B',catalog=[],atlas=null,version=null,candidates=null}={}){
  if(!Array.isArray(catalog)||catalog.length>250||catalog.some(c=>typeof c!=='string'||!c.trim())||unique(catalog).length!==catalog.length)throw Error('챔피언 목록 오류');
- const s=draftState({actions,history,format});
+ const s=draftState({actions,history,format,firstSide});
  if(!s.next)return {status:'complete',rows:[]};
  const actor=s.next.side,enemy=other(actor),kind=s.next.kind;
  const valid=!!atlas&&!!version&&atlas.version===version;
@@ -16,9 +16,9 @@ export function compareDecisionContext({actions=[],history=[],format='normal',ca
  const responses=valid?(atlas.opposingLinks??[]).filter(l=>l.members.every(c=>cards.has(c))):[];
  const map=new Map(catalog.map(c=>[c,[]]));
  for(const l of links)for(const c of l.members)map.get(c).push(l);
- const nextOwn=ORDER.findIndex((x,i)=>i>actions.length&&x.side===actor&&x.kind==='pick');
- const intervening=nextOwn<0?[]:ORDER.slice(actions.length+1,nextOwn).map((x,i)=>({...x,step:actions.length+i+2}));
- const slotsAfter=(t,n)=>ORDER.slice(n).filter(x=>x.side===t&&x.kind==='pick').length;
+ const nextOwn=s.order.findIndex((x,i)=>i>actions.length&&x.side===actor&&x.kind==='pick');
+ const intervening=nextOwn<0?[]:s.order.slice(actions.length+1,nextOwn).map((x,i)=>({...x,step:actions.length+i+2}));
+ const slotsAfter=(t,n)=>s.order.slice(n).filter(x=>x.side===t&&x.kind==='pick').length;
  function pool(state,t,c,n){
   return state.picks[t].includes(c)||(!state.used.includes(c)&&slotsAfter(t,n)>0&&!(format==='hard'&&(state.excluded.B.includes(c)||state.excluded.R.includes(c)))&&!(format==='soft'&&state.excluded[t].includes(c)));
  }
@@ -29,7 +29,7 @@ export function compareDecisionContext({actions=[],history=[],format='normal',ca
   return {id:l.id,rule:l.rule,members:l.members,description:l.description,status:l.status,conditions:l.conditions,anchored:l.members.some(c=>state.picks[t].includes(c))};
  }
  const rows=(candidates??legal).map(c=>{
-  const after=draftState({actions:[...actions,c],history,format}),n=actions.length+1;
+  const after=draftState({actions:[...actions,c],history,format,firstSide}),n=actions.length+1;
   const relevant=map.get(c)??[];
   const lost=t=>relevant.filter(l=>possible(s,t,l,actions.length)&&!possible(after,t,l,n)).map(l=>summarize(l,t,s));
   const ready=kind==='pick'?relevant.filter(l=>l.members.every(x=>after.picks[actor].includes(x))).map(l=>summarize(l,actor,after)):[];
