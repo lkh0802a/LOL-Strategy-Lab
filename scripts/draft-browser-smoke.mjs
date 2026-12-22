@@ -47,6 +47,20 @@ try{
  await page.locator('#firstSide').selectOption('R');
  await page.locator('#apply').click();
  assert.match(await page.locator('#next').textContent(),/RED 밴/);
+ // Separate synthetic model, deliberately not a learned bundle.
+ for(const c of 'ABCDEFGH'){
+  await page.locator('#champion').fill(c);await page.locator('#add').click();
+ }
+ await page.locator('#swapSide').selectOption('R');
+ await swap.getByLabel('탑 현재 배치',{exact:true}).selectOption('G');
+ await page.locator('#swapSide').selectOption('B');
+ await swap.getByLabel('탑 현재 배치',{exact:true}).selectOption('H');
+ const metric={intercept:0,fields:['role'],coefficients:{role:1},scale:{top:100,jng:100,mid:100,bot:100,sup:100},
+  entries:[[['role','top','H'],1,10]],testMAE:{top:200},parity:[{role:'top',blue:'H',red:'G',patchYear:'2026',patch:'16.24',expected:100}]};
+ const fixture={schema:1,status:'research_only',scope:'neutral_context',asOf:'2026-12-22',sourceThrough:'2026-12-20',trainedThrough:'2026-02-22',patches:['2026:16.24'],champions:['G','H'],metrics:Object.fromEntries(['gold10','gold15','xp15','cs15','goldDelta'].map(k=>[k,metric]))};
+ await page.locator('#processFile').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
+ await page.locator('#processPatch').selectOption('2026:16.24');
+ assert.match(await page.locator('#processResult').textContent(),/\+100/);
  assert.deepEqual(errors,[]);
  console.log('DRAFT_BROWSER_SMOKE passed');
 }finally{
