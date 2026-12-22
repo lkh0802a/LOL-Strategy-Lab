@@ -6,6 +6,7 @@ on:
     paths:
       - pipeline/temporal_draft.py
       - pipeline/temporal_partial.py
+      - pipeline/draft_model_bundle.py
       - pipeline/temporal_partial_backtest.py
       - .github/workflows/temporal-partial.yml
 jobs:
@@ -23,9 +24,12 @@ jobs:
       - run: pip install numpy scipy scikit-learn
       - run: python pipeline/temporal_draft.py
       - run: python pipeline/temporal_partial.py
+      - run: python pipeline/draft_model_bundle.py
       - run: python pipeline/temporal_partial_backtest.py
       - uses: actions/upload-artifact@v4
         with:
           name: temporal-partial
-          path: runtime/temporal-partial/report.json
+          path: |
+            runtime/temporal-partial/report.json
+            runtime/temporal-partial/bundle.json
           if-no-files-found: error
