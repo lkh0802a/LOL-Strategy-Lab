@@ -4,7 +4,12 @@ export const ORDER = [
   ...['R','B','R','B'].map(side=>({side,kind:'ban'})),
   ...['R','B','B','R'].map(side=>({side,kind:'pick'}))
 ];
-export function draftState({format='normal',history=[],actions=[]}={}) {
+export function draftOrder(firstSide='B') {
+ if(!['B','R'].includes(firstSide))throw Error('선픽 진영 오류');
+ return ORDER.map(x=>({...x,side:firstSide==='B'?x.side:x.side==='B'?'R':'B'}));
+}
+export function draftState({format='normal',history=[],actions=[],firstSide='B'}={}) {
+  const order=draftOrder(firstSide);
   if(!['normal','soft','hard'].includes(format)) throw Error('지원하지 않는 드래프트 규칙');
   if(!Array.isArray(actions)||actions.length>20||!Array.isArray(history)) throw Error('잘못된 드래프트 기록');
   const old={B:new Set(),R:new Set()};
@@ -24,12 +29,12 @@ export function draftState({format='normal',history=[],actions=[]}={}) {
     return true;
   }
   for(let i=0;i<actions.length;i++){
-    const c=actions[i],s=ORDER[i];
+    const c=actions[i],s=order[i];
     if(!allowed(c,s))throw Error('선택 불가: '+c+' (순서 '+(i+1)+')');
     used.add(c);(s.kind==='pick'?picks:bans)[s.side].push(c);
   }
-  const next=ORDER[actions.length]??null;
-  return {next,picks,bans,used:[...used],excluded:{B:[...old.B],R:[...old.R]},allowed:c=>allowed(c,next)};
+  const next=order[actions.length]??null;
+  return {next,picks,bans,firstSide,order,used:[...used],excluded:{B:[...old.B],R:[...old.R]},allowed:c=>allowed(c,next)};
 }
 export const dimensions=['초반 구도','성장 구도','교전 구도','운영 구도','코인','난이도'];
 export const grades=['매우 불리','불리','조금 불리','반반','조금 유리','유리','매우 유리'];
