@@ -13,7 +13,7 @@ from state_backtest import split
 from build_pro_baseline import SOURCES
 from download_pro import download
 from pro_data import import_snapshot
-from role_power_bundle import row_features,portable,predict,support,RolePower
+from role_power_bundle import row_features,portable,predict,support,RolePower,MODES
 
 def run():
     root=pathlib.Path("runtime/role-power");root.mkdir(parents=True,exist_ok=True)
@@ -36,8 +36,13 @@ def run():
             if len(z)<100:raise ValueError("Insufficient role observations")
             scale[role]=max(1.,float(np.std(z)))
         yy=[np.asarray([v/scale[role] for _,_,role,v in part]) for part in samples]
-        result={};packs={}
-        for mode in ("context","shared","role","patch","matchup"):
+        result={};packs={};test_errors={}
+        counts=support(samples[0])
+        def proficiency_count(x):
+            r,_,role,_=x;i=ROLES.index(role)
+            return min(counts.get("playerRoleChamp:"+str(r["players"].get((side,role)))+":"+role+":"+r[side][i],0) for side in ("B","R"))
+        test_support=np.asarray([proficiency_count(x) for x in samples[2]])
+        for mode in MODES:
             vec=DictVectorizer()
             xx=[vec.fit_transform([row_features(x[0],x[2],mode) for x in samples[0]])]
             xx.extend(vec.transform([row_features(x[0],x[2],mode) for x in p]) for p in samples[1:])
@@ -60,10 +65,31 @@ def run():
                 for role in ROLES:
                     keep=np.asarray([p==role for _,_,p,_ in samples[i]])
                     if keep.any():by_role[role]={"n":int(keep.sum()),"mae":float(error[keep].mean()*scale[role])}
-                result[mode][label]={"normalizedMAE":float(error.mean()),"role":by_role}
+                result[mode][label]={"normalizedMAE":float(error.mean()),"normalizedRMSE":float(np.sqrt(np.mean(error**2))),"role":by_role}
+                if i==2:
+                    test_errors[mode]=error
+                    result[mode][label]["proficiencySupport"]={}
+                    for name,keep in (("zero",test_support==0),("oneToFour",(test_support>=1)&(test_support<5)),("fivePlus",test_support>=5)):
+                        result[mode][label]["proficiencySupport"][name]={"n":int(keep.sum()),"normalizedMAE":float(error[keep].mean()) if keep.any() else None}
         chosen=min(result,key=lambda m:result[m]["validationNormalizedMAE"])
         exported[metric]={**packs[chosen],"support":support(samples[0])}
-        report["metrics"][metric]={"scale":scale,"models":result,"selectedByValidation":chosen}
+        baseline=min(("context","shared","role","patch","matchup"),key=lambda m:result[m]["validationNormalizedMAE"])
+        challenger=min(("proficiency","proficiency_matchup"),key=lambda m:result[m]["validationNormalizedMAE"])
+        delta=test_errors[challenger]-test_errors[baseline]
+        # Cluster by match date to avoid treating five correlated lanes as independent.
+        days=np.asarray([x[0]["day"] for x in samples[2]])
+        unique_days,inv=np.unique(days,return_inverse=True)
+        sums=np.bincount(inv,weights=delta);ns=np.bincount(inv)
+        rng=np.random.default_rng(42)
+        boot=[]
+        for _ in range(1000):
+            ix=rng.integers(0,len(unique_days),len(unique_days))
+            boot.append(float(sums[ix].sum()/ns[ix].sum()))
+        report["metrics"][metric]={"scale":scale,"models":result,"selectedByValidation":chosen,
+            "proficiencyComparison":{"baseline":baseline,"challenger":challenger,
+                "validationDelta":result[challenger]["validationNormalizedMAE"]-result[baseline]["validationNormalizedMAE"],
+                "testDelta":float(delta.mean()),"dateClusterBootstrap95":np.quantile(boot,[.025,.975]).tolist(),
+                "testDates":len(unique_days),"interpretation":"Repeated holdout; negative delta favors proficiency; exploratory interval."}}
     bundle={"schema":1,"status":"research_only","trainedThrough":max(r["day"] for r in parts[0]),
         "calibratedThrough":max(r["day"] for r in parts[1]),"evaluationStart":min(r["day"] for r in parts[2]),
         "sourceThrough":max(r["day"] for r in rows),"metrics":exported}
