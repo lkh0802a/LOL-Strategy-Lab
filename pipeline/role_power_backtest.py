@@ -52,10 +52,11 @@ def run():
             names=vec.get_feature_names_out()
             proficiency=np.asarray([k.startswith("playerRoleChamp:") for k in names])
             shared_proficiency=np.asarray([k.startswith("playerChamp:") for k in names])
-            profiles=((1.,1.),(4.,1.),(16.,1.),(4.,4.),(16.,4.)) if mode in ("hierarchical","interaction") else tuple((v,1.) for v in ((1.,4.,16.) if proficiency.any() else (1.,)))
+            profiles=((1.,1.),(4.,1.),(16.,1.),(4.,4.),(16.,4.)) if mode in ("hierarchical","interaction","league_pool") else tuple((v,1.) for v in ((1.,4.,16.) if proficiency.any() else (1.,)))
             pairs=np.asarray([k.startswith("rolePair:") for k in names])
+            league_effect=np.asarray([k.startswith("leagueEffect:") for k in names])
             for multiplier,shared_multiplier in profiles:
-                weights=np.where(proficiency,1./np.sqrt(multiplier),np.where(shared_proficiency,1./np.sqrt(shared_multiplier),np.where(pairs,0.5,1.)))
+                weights=np.where(proficiency,1./np.sqrt(multiplier),np.where(shared_proficiency,1./np.sqrt(shared_multiplier),np.where(pairs,0.5,np.where(league_effect,0.25,1.))))
                 train=xx[0].multiply(weights).tocsr()
                 val=xx[1].multiply(weights).tocsr()
                 for alpha in (3.,30.,300.):
@@ -89,6 +90,9 @@ def run():
         exported[metric]={**packs[chosen],"support":support(samples[0])}
         baseline=min(("context","shared","role","patch","matchup"),key=lambda m:result[m]["validationNormalizedMAE"])
         challenger=min(("proficiency","proficiency_matchup"),key=lambda m:result[m]["validationNormalizedMAE"])
+        league_delta=test_errors["league_pool"]-test_errors["interaction"]
+        leagues=np.asarray([x[0]["region"] for x in samples[2]])
+        league_report={"baseline":"interaction","validationDelta":result["league_pool"]["validationNormalizedMAE"]-result["interaction"]["validationNormalizedMAE"],"testDelta":float(league_delta.mean()),"leaguePenaltyMultiplier":16.0,"byLeague":{str(l):{"n":int((leagues==l).sum()),"delta":float(league_delta[leagues==l].mean())} for l in sorted(set(leagues))},"interpretation":"League codes are not skill tiers; repeated holdout."}
         interaction_delta=test_errors["interaction"]-test_errors["hierarchical"]
         interaction_report={"baseline":"hierarchical","validationDelta":result["interaction"]["validationNormalizedMAE"]-result["hierarchical"]["validationNormalizedMAE"],"testDelta":float(interaction_delta.mean()),"byRole":{role:float(interaction_delta[np.asarray([p==role for _,_,p,_ in samples[2]])].mean()) for role in ROLES},"pairPenaltyMultiplier":4.0}
         hierarchy_delta=test_errors["hierarchical"]-test_errors[challenger]
@@ -103,7 +107,7 @@ def run():
         for _ in range(1000):
             ix=rng.integers(0,len(unique_days),len(unique_days))
             boot.append(float(sums[ix].sum()/ns[ix].sum()))
-        report["metrics"][metric]={"scale":scale,"models":result,"selectedByValidation":chosen,"hierarchyComparison":report_hierarchy,"interactionComparison":interaction_report,
+        report["metrics"][metric]={"scale":scale,"models":result,"selectedByValidation":chosen,"hierarchyComparison":report_hierarchy,"interactionComparison":interaction_report,"leagueComparison":league_report,
             "proficiencyComparison":{"baseline":baseline,"challenger":challenger,
                 "validationDelta":result[challenger]["validationNormalizedMAE"]-result[baseline]["validationNormalizedMAE"],
                 "testDelta":float(delta.mean()),"dateClusterBootstrap95":np.quantile(boot,[.025,.975]).tolist(),
@@ -117,6 +121,7 @@ def run():
     test=scorer.estimate(example,dict(zip(ROLES,example["B"])),dict(zip(ROLES,example["R"])))
     if any(v["status"]!="estimated" for v in test["roles"].values()):raise ValueError("Incomplete bundle estimate")
     report["bundle"]={"portableParity":"passed","selected":{k:v["mode"] for k,v in exported.items()},"sourceThrough":bundle["sourceThrough"]}
+    print("LEAGUE_POOL_COMPARISON "+json.dumps({k:v["leagueComparison"] for k,v in report["metrics"].items()}))
     print("INTERACTION_COMPARISON "+json.dumps({k:v["interactionComparison"] for k,v in report["metrics"].items()}))
     print("HIERARCHY_COMPARISON "+json.dumps({k:v["hierarchyComparison"] for k,v in report["metrics"].items()}))
     print("PROFICIENCY_COMPARISON "+json.dumps({k:v["proficiencyComparison"] for k,v in report["metrics"].items()}))
