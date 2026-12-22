@@ -40,7 +40,7 @@ def run():
         for mode in ("context","shared","role","patch","matchup"):
             vec=DictVectorizer()
             xx=[vec.fit_transform([row_features(x[0],x[2],mode) for x in samples[0]])]
-            xx.extend(vec.transform([row_features(x,mode) for x in p]) for p in samples[1:])
+            xx.extend(vec.transform([row_features(x[0],x[2],mode) for x in p]) for p in samples[1:])
             candidates=[]
             for alpha in (3.,30.,300.):
                 m=Ridge(alpha=alpha,solver="lsqr").fit(xx[0],yy[0])
