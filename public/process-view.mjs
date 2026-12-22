@@ -50,6 +50,6 @@ export function renderProcessEvidence({side,state,current,ready=[]}){
    rows.push([Object.entries(a.lineup).map(([r,c])=>labels[r]+' '+c).join(' / '),labels[role],own[role]+' → '+a.lineup[role],...metrics.map(([m])=>fmt(sign*(n[m].blueMinusRed-base[role][m].blueMinusRed))),n.gold15.roleSupport.some(v=>v===0)?'미관측 역할 있음':'관측 근거 있음']);
   }
   if(rows.length)out.append(el('h3','숙련도 확인된 재배치 · 현재 대비 변화'),table(['대안','라인','변경',...metrics.map(x=>x[1]),'근거'],rows));
-  out.append(el('p','중립 조건(팀·선수·숙련도 효과 0)에서의 역사적 연관 추정입니다. 실제 선수의 기대 성능 또는 인과적 스왑 이득이 아니며, 기존 테스트 MAE는 개별 추정의 신뢰구간이 아닙니다. 근거는 시간감쇠된 경기 수입니다. 최대 10개 대안을 입력 순서로 표시하며 전략 순위가 아닙니다.','note'));
+  out.append(el('p','중립 조건(팀·선수·숙련도 효과 0)에서의 역사적 연관 추정입니다. 실제 선수의 기대 성능 또는 인과적 스왑 이득이 아니며, 기존 테스트 MAE는 개별 추정의 신뢰구간이 아닙니다. 근거는 시간감쇠된 경기 수입니다. 과거 패치를 선택하더라도 자료 기준일의 누적 근거를 사용하며 당시 시점의 메타를 재현하는 기능은 아닙니다. 최대 10개 대안을 입력 순서로 표시하며 전략 순위가 아닙니다.','note'));
  }catch(e){out.append(el('p',e.message,'error'));}
 }
