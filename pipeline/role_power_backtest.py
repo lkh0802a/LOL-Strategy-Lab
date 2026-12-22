@@ -13,6 +13,7 @@ from state_backtest import split
 from build_pro_baseline import SOURCES
 from download_pro import download
 from pro_data import import_snapshot
+from role_power_bundle import row_features,portable,predict,support,RolePower
 
 def run():
     root=pathlib.Path("runtime/role-power");root.mkdir(parents=True,exist_ok=True)
@@ -26,6 +27,7 @@ def run():
     parts=split(rows);policy=role_policy(parts[0])
     report={"counts":list(map(len,parts)),"excluded":excluded,"metrics":{},
             "limitations":"Role-relative resource differentials reflect team allocation, opponent, play, and champion effects. Not pure lane ability or causal swap gain. No actual pick order. Repeated holdout."}
+    exported={}
     for metric in ("gold","xp","cs"):
         samples=[[(r,i,role,float(r["targets"][f"{role}_{metric}15"])) for r in part for i,role in enumerate(ROLES) if finite(r["targets"].get(f"{role}_{metric}15"))] for part in parts]
         scale={}
@@ -34,25 +36,10 @@ def run():
             if len(z)<100:raise ValueError("Insufficient role observations")
             scale[role]=max(1.,float(np.std(z)))
         yy=[np.asarray([v/scale[role] for _,_,role,v in part]) for part in samples]
-        def row_features(item,mode):
-            r,i,role,_=item
-            f={str(k):v for k,v in features(r,"player",policy).items()}
-            f["role:"+role]=1.
-            for side,sign in (("B",1),("R",-1)):
-                c=r[side][i]
-                pid=r["players"].get((side,role))
-                if pid:f["focalPlayer:"+role+":"+pid]=sign
-                if mode!="context":f["champ:"+c]=sign
-                if mode in ("role","patch","matchup"):f["roleChamp:"+role+":"+c]=sign
-                if mode in ("patch","matchup"):f["patchRoleChamp:"+r["day"][:4]+":"+r["patch"]+":"+role+":"+c]=sign
-            if mode=="matchup":
-                b,a=r["B"][i],r["R"][i];lo,hi=sorted((b,a))
-                f["matchup:"+role+":"+lo+":"+hi]=1. if b==lo else -1.
-            return f
-        result={}
+        result={};packs={}
         for mode in ("context","shared","role","patch","matchup"):
             vec=DictVectorizer()
-            xx=[vec.fit_transform([row_features(x,mode) for x in samples[0]])]
+            xx=[vec.fit_transform([row_features(x[0],x[2],mode) for x in samples[0]])]
             xx.extend(vec.transform([row_features(x,mode) for x in p]) for p in samples[1:])
             candidates=[]
             for alpha in (3.,30.,300.):
@@ -61,6 +48,12 @@ def run():
                 candidates.append((loss,alpha,m))
             loss,alpha,m=min(candidates,key=lambda a:a[0])
             result[mode]={"alpha":alpha,"validationNormalizedMAE":loss}
+            pack=portable(vec,m)
+            check=np.asarray([predict(pack,row_features(x[0],x[2],mode)) for x in samples[2]])
+            if not np.allclose(check,m.predict(xx[2]),atol=1e-9,rtol=1e-9):raise ValueError("Portable prediction mismatch")
+            residual=yy[1]-m.predict(xx[1])
+            packs[mode]={"mode":mode,"model":pack,"scale":scale,
+                "validationResidualQuantiles":{role:np.quantile(residual[np.asarray([p==role for _,_,p,_ in samples[1]])]*scale[role],[.1,.9]).tolist() for role in ROLES}}
             for i,label in ((1,"validation"),(2,"test")):
                 error=abs(m.predict(xx[i])-yy[i])
                 by_role={}
@@ -68,7 +61,19 @@ def run():
                     keep=np.asarray([p==role for _,_,p,_ in samples[i]])
                     if keep.any():by_role[role]={"n":int(keep.sum()),"mae":float(error[keep].mean()*scale[role])}
                 result[mode][label]={"normalizedMAE":float(error.mean()),"role":by_role}
-        report["metrics"][metric]={"scale":scale,"models":result}
+        chosen=min(result,key=lambda m:result[m]["validationNormalizedMAE"])
+        exported[metric]={**packs[chosen],"support":support(samples[0])}
+        report["metrics"][metric]={"scale":scale,"models":result,"selectedByValidation":chosen}
+    bundle={"schema":1,"status":"research_only","trainedThrough":max(r["day"] for r in parts[0]),
+        "calibratedThrough":max(r["day"] for r in parts[1]),"evaluationStart":min(r["day"] for r in parts[2]),
+        "sourceThrough":max(r["day"] for r in rows),"metrics":exported}
+    (root/"bundle.json").write_text(json.dumps(bundle,ensure_ascii=False,allow_nan=False))
+    scorer=RolePower(json.loads((root/"bundle.json").read_text()))
+    example=parts[2][0]
+    test=scorer.estimate(example,dict(zip(ROLES,example["B"])),dict(zip(ROLES,example["R"])))
+    if any(v["status"]!="estimated" for v in test["roles"].values()):raise ValueError("Incomplete bundle estimate")
+    report["bundle"]={"portableParity":"passed","selected":{k:v["mode"] for k,v in exported.items()},"sourceThrough":bundle["sourceThrough"]}
+    print("ROLE_POWER_BUNDLE_REPORT "+json.dumps(report["bundle"]))
     (root/"report.json").write_text(json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2))
     print("ROLE_POWER_REPORT "+json.dumps({k:{m:{"validation":z["validationNormalizedMAE"],"test":z["test"]} for m,z in v["models"].items()} for k,v in report["metrics"].items()},allow_nan=False))
 if __name__=="__main__":run()
