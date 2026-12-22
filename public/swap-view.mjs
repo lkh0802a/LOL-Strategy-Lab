@@ -11,8 +11,8 @@ function select(options,value,label){
  for(const [v,name] of options){const o=el('option',name);o.value=v;s.append(o);}
  s.value=value;return s;
 }
-export function renderSwapPanel({state,version,tierData=[],obsReport=null}){
- last={state,version,tierData,obsReport};
+export function renderSwapPanel({state,version,tierData=[],obsReport=null,officialCatalog=null}){
+ last={state,version,tierData,obsReport,officialCatalog};
  const side=$('swapSide').value,picks=state.picks[side],roster=rosters[side];
  const target=$('swapInputs');target.replaceChildren();
  const result=$('swapResult');result.replaceChildren();
@@ -51,8 +51,9 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null}){
    s.disabled=!pid||!version;
    s.onchange=()=>{readiness.set(k,s.value);update();};
    td.append(s);
-   const obs=obsReport?.roleObservations?.find(x=>String(x.champion)===String(obsReport?.championNameToKey?.[c]));
-   if(obs)td.append(el('small','과거 관측 '+(obs.roles?.[role]??0)+'회'));
+   const champKey=officialCatalog?.champions?.find(x=>x.name===c)?.key;
+   const obs=champKey==null?null:obsReport?.roleObservations?.find(x=>String(x.champion)===String(champKey));
+   if(obs)td.append(el('small','과거 여러 패치 관측 '+(obs.roles?.[role]??0)+'회'));
    tr.append(td);
   }
   t.append(tr);
