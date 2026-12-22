@@ -8,14 +8,19 @@ const statusLabels={unknown:'미확인',ready:'수행 가능',conditional:'조�
 const rosters={B:{},R:{}},current={B:{},R:{}},watchlists={B:[],R:[]},readiness=new Map();
 const key=(version,side,player,role,champion)=>JSON.stringify([version,side,player,role,champion]);
 let last=null;
+export function readinessSnapshot(version,catalog){
+ const result={rosters:structuredClone(rosters),readiness:{B:[],R:[]}};
+ for(const side of ['B','R'])for(const role of ROLES){const player=rosters[side][role];if(!player)continue;for(const champion of catalog){const status=readiness.get(key(version,side,player,role,champion));if(status)result.readiness[side].push({player,role,champion,status});}}
+ return result;
+}
 export function initSwapProcess(){initProcessPanel(refreshSwapPanel);}
 function select(options,value,label){
  const s=el('select');s.setAttribute('aria-label',label);
  for(const [v,name] of options){const o=el('option',name);o.value=v;s.append(o);}
  s.value=value;return s;
 }
-export function renderSwapPanel({state,version,tierData=[],obsReport=null,officialCatalog=null,catalog=[],catalogComplete=false,format='normal'}){
- last={state,version,tierData,obsReport,officialCatalog,catalog,catalogComplete,format};
+export function renderSwapPanel({state,version,tierData=[],obsReport=null,officialCatalog=null,catalog=[],catalogComplete=false,format='normal',onChange=()=>{}}){
+ last={state,version,tierData,obsReport,officialCatalog,catalog,catalogComplete,format,onChange};
  const side=$('swapSide').value,picks=state.picks[side],roster=rosters[side];
  const target=$('swapInputs');target.replaceChildren();
  const result=$('swapResult');result.replaceChildren();$('processResult').replaceChildren();
@@ -31,7 +36,7 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
  for(const role of ROLES){
   const label=el('label',labels[role]+' 선수'),input=el('input');
   input.value=roster[role]??'';input.placeholder='선수 ID 또는 이름';input.maxLength=80;
-  input.onchange=()=>{roster[role]=input.value.trim();renderSwapPanel(last);};
+  input.onchange=()=>{roster[role]=input.value.trim();onChange();renderSwapPanel(last);};
   label.append(input);rosterRow.append(label);
  }
  target.append(rosterRow);
@@ -60,7 +65,7 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
    if(allowed[c]!==null&&!allowed[c].includes(role)){td.textContent='선언된 역할 제약';tr.append(td);continue;}
    const s=select(Object.entries(statusLabels),readiness.get(k)??'unknown',c+' '+labels[role]+' 숙련도');
    s.disabled=!pid||!version;
-   s.onchange=()=>{readiness.set(k,s.value);update();};
+   s.onchange=()=>{readiness.set(k,s.value);onChange();update();};
    td.append(s);
    const champKey=officialCatalog?.champions?.find(x=>x.name===c)?.key;
    const obs=champKey==null?null:obsReport?.roleObservations?.find(x=>String(x.champion)===String(champKey));
@@ -116,4 +121,4 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
  update();
 }
 export function refreshSwapPanel(){if(last)renderSwapPanel(last);}
-export function clearSwapRoster(){const side=$('swapSide').value;rosters[side]={};current[side]={};watchlists[side]=[];for(const k of readiness.keys())if(JSON.parse(k)[1]===side)readiness.delete(k);refreshSwapPanel();}
+export function clearSwapRoster(){const side=$('swapSide').value;rosters[side]={};current[side]={};watchlists[side]=[];for(const k of readiness.keys())if(JSON.parse(k)[1]===side)readiness.delete(k);last?.onChange();refreshSwapPanel();}
