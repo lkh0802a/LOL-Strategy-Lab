@@ -6,7 +6,8 @@ const text=x=>typeof x==='string'&&x.trim().length>0;
 const unique=a=>Array.isArray(a)&&new Set(a).size===a.length;
 const same=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
 function planStatus(statuses){
- return statuses.includes('blocked')?'blocked':statuses.length&&statuses.every(x=>x==='possible')?'possible':'unresolved';
+ // Individual resource feasibility does not establish joint funding or timing.
+ return statuses.includes('blocked')?'blocked':statuses.length===1&&statuses[0]==='possible'?'possible':'unresolved';
 }
 function shared(a,b,field){return a[field].filter(x=>b[field].includes(x));}
 
@@ -86,5 +87,5 @@ export function generateWinPlans({cases,strategies}={}){
  }
  return {status:'conditional_win_plan_options',version:base.B.strategy.version,lineups:Object.fromEntries(SIDES.map(s=>[s,base[s].strategy.lineup])),teams,
   pairedComparisons:reports.map(c=>({id:c.id,summary:c.report.summary})),winProbability:null,
-  notes:['Primary candidates are enumerated, not ranked. Objective evidence and each required resource plan must be reviewed separately.','Multiple individually feasible resource plans are not a guarantee of joint funding, scheduling or execution.','Fallback coverage means alternative feasibility under a declared blocked condition or single response, before spending or transition costs; it does not establish recovery after failed execution.','Shared dependencies and path overlap are explicit risks. No declared overlap is not verified independence.','Scenario coverage is not a probability; no automatic composition superiority or victory guarantee.']};
+  notes:['Primary candidates are enumerated, not ranked. Objective evidence and each required resource plan must be reviewed separately.','Multiple required resource plans remain unresolved even if individually feasible, until joint funding and scheduling are established.','Fallback coverage means alternative feasibility under a declared blocked condition or single response, before spending or transition costs; it does not establish recovery after failed execution.','Shared dependencies and path overlap are explicit risks. No declared overlap is not verified independence.','Scenario coverage is not a probability; no automatic composition superiority or victory guarantee.']};
 }
