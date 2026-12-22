@@ -1,7 +1,7 @@
 import {searchDiscovery} from '../src/research-discovery.mjs';
 import {selectPerspectives} from '../src/perspectives.mjs';
 import {$,el,table,handle} from './ui.mjs';
-import {ORDER,draftState,frequencies,validateMatch} from '../src/draft.mjs';
+import {draftState,frequencies,validateMatch} from '../src/draft.mjs';
 import {importOracle} from '../src/oracle.mjs';
 import {buildPairIndex,analyzeDraftEvidence} from '../src/draft-evidence.mjs';
 import {renderEvidence} from './evidence-view.mjs';
@@ -13,14 +13,14 @@ function render(){
 }
 function replay(){if(!match)return;const n=Number($('step').value),s=draftState({...match,actions:match.actions.slice(0,n)});$('progress').textContent=n+' / 20 · '+(match.orderAssumption?'순서 재구성 · ':'')+(s.next?(s.next.side==='B'?'BLUE':'RED')+' '+(s.next.kind==='pick'?'픽':'밴'):'완료');
  $('replay').replaceChildren(table(['팀','픽','밴'],[['BLUE · '+match.blue,s.picks.B.join(', '),s.bans.B.join(', ')],['RED · '+match.red,s.picks.R.join(', '),s.bans.R.join(', ')]]));
- $('timeline').replaceChildren(...ORDER.map((a,i)=>el('div',(i+1)+' '+a.side+' '+a.kind+' '+(i<n?match.actions[i]:'—'),'step '+(i===n?'active':''))));
+ $('timeline').replaceChildren(...s.order.map((a,i)=>el('div',(i+1)+' '+a.side+' '+a.kind+' '+(i<n?match.actions[i]:'—'),'step '+(i===n?'active':''))));
  const target=$('replayEvidence');
  try{
   if(typeof match.date!=='string'||!match.league)throw Error('경기 날짜 또는 리그 없음 · 사전 관측 분석 미평가');
   if(replayIndexId!==match.id){
    replayIndex=buildPairIndex(matches,{league:match.league,patch:match.patch,beforeDay:match.date.slice(0,10),excludeId:match.id});replayIndexId=match.id;
   }
-  renderEvidence(target,analyzeDraftEvidence({actions:match.actions.slice(0,n),history:match.history??[],format:match.format??'normal',index:replayIndex}));
+  renderEvidence(target,analyzeDraftEvidence({actions:match.actions.slice(0,n),history:match.history??[],format:match.format??'normal',firstSide:match.firstSide??'B',index:replayIndex}));
  }catch(e){target.replaceChildren(el('p',e.message,'note'));}
 }
 function load(raw){replayIndex=null;replayIndexId=null;if(!Array.isArray(raw)||!raw.length)throw Error('경기 배열 필요');const next=raw.map(validateMatch);if(new Set(next.map(m=>m.id)).size!==next.length)throw Error('경기 ID 중복');matches=next;
