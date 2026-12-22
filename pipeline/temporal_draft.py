@@ -1,5 +1,5 @@
 """Prequential research. All same-day features precede all outcome updates."""
-from collections import defaultdict
+from collections import deque
 from datetime import date
 from itertools import groupby
 from math import exp,log,isfinite
@@ -40,14 +40,22 @@ def keys(r):
         match.append((("matchup",role,lo,hi),1 if b==lo else -1))
     return context,champ,match
 
-def build(rows,half_life=90,update=True,freeze_day=None):
+def build(rows,half_life=90,update=True,freeze_day=None,delay_days=1):
     """Results enter history after each complete date group.
-    With freeze_day, no outcome at or after that date enters history."""
+    With freeze_day, no outcome at or after that date enters history.
+    delay_days is minimum calendar-day age before an outcome is visible."""
+    if not isinstance(delay_days,int) or delay_days<1:raise ValueError('delay must be a positive integer')
+    queue=deque()
     hist=History(half_life)
     side=History(half_life)
     result={}
     for daystr,group in groupby(sorted(rows,key=lambda r:(r["day"],r["id"])),key=lambda r:r["day"]):
         day=date.fromisoformat(daystr).toordinal()
+        while queue and queue[0][0]+delay_days<=day:
+            played,entries=queue.popleft()
+            for context,extra,residual,blue in entries:
+                side.add('blue',played,blue,1)
+                for k,s in context+extra:hist.add(k,played,s*residual,1)
         pending=[]
         for r in group:
             context,champ,match=keys(r)
@@ -64,9 +72,7 @@ def build(rows,half_life=90,update=True,freeze_day=None):
             residual=r["y"]-base
             pending.append((context,champ+match,residual,r["y"]-.5))
         if update and (freeze_day is None or daystr<freeze_day):
-            for context,extra,residual,blue in pending:
-                side.add("blue",day,blue,1)
-                for k,s in context+extra:hist.add(k,day,s*residual,1)
+            queue.append((day,pending))
     return result
 
 def self_test():
@@ -78,5 +84,9 @@ def self_test():
     assert a["3"]!=b["3"]
     assert build([r,t],freeze_day="2026-01-01")["3"]["team"]==0
     assert all(isfinite(v) for f in a.values() for v in f.values())
+    u={**r,"id":"4","day":"2026-01-04"}
+    delayed=build([r,t,u],delay_days=3)
+    assert delayed["3"]["team"]==0
+    assert delayed["4"]["team"]!=0
     print("TEMPORAL_DRAFT_TEST passed")
 if __name__=="__main__":self_test()
