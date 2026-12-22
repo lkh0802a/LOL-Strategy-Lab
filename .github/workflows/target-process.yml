@@ -6,6 +6,8 @@ on:
     paths:
       - pipeline/target_process_backtest.py
       - pipeline/process_history.py
+      - pipeline/process_export.py
+      - src/process-evidence.mjs
       - pipeline/chaincc_process_backtest.py
       - .github/workflows/target-process.yml
 jobs:
@@ -23,8 +25,14 @@ jobs:
       - run: pip install numpy scipy scikit-learn
       - run: python pipeline/process_history.py
       - run: python pipeline/target_process_backtest.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --input-type=module -e "import {readFileSync} from 'node:fs'; import {loadProcessBundle} from './src/process-evidence.mjs'; const b=loadProcessBundle(JSON.parse(readFileSync('runtime/target-process/process-bundle.json','utf8'))); console.log('PROCESS_BROWSER_PARITY passed', b.asOf);"
       - uses: actions/upload-artifact@v4
         with:
           name: target-process
-          path: runtime/target-process/report.json
+          path: |
+            runtime/target-process/report.json
+            runtime/target-process/process-bundle.json
           if-no-files-found: error
