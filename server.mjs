@@ -7,6 +7,7 @@ import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {optimize,viewSession,TYPES} from './src/inhouse.mjs';
+import {evaluateDraftPower} from './src/power-adapter.mjs';
 const base=new URL('./',import.meta.url);
 const mode=process.argv[2]??'all';
 if(!['all','inhouse','draft','pro'].includes(mode))throw Error('실행 모드 오류');
@@ -28,10 +29,22 @@ if(mode==='all'||mode==='draft'){routes['/src/choice-evidence.mjs']=['src/choice
 if(mode==='all'||mode==='draft'||mode==='pro'){routes['/src/meta-evolution.mjs']=['src/meta-evolution.mjs','text/javascript'];routes['/assets/meta-view.mjs']=['public/meta-view.mjs','text/javascript'];}
 if(mode==='all'||mode==='pro')routes['/src/perspectives.mjs']=['src/perspectives.mjs','text/javascript'];
 if(mode==='all'||mode==='pro')routes['/src/research-discovery.mjs']=['src/research-discovery.mjs','text/javascript'];
-let atlasCache=null;
+let atlasCache=null,powerBusy=false;
 const server=http.createServer(async(req,res)=>{
  try{
   const path=new URL(req.url,'http://localhost').pathname;
+  if(path==='/api/draft-power'&&req.method==='POST'&&(mode==='all'||mode==='draft')){
+   if(!process.env.ROLE_POWER_BUNDLE||!process.env.ADMIN_TOKEN)return send(res,503,{error:'연구용 전력 모델 및 관리자 토큰을 서버에 설정하세요'});
+   if(identity(req)!=='admin')return send(res,401,{error:'관리자 토큰 필요'});
+   if(powerBusy)return send(res,429,{error:'전력 분석 실행 중'});
+   powerBusy=true;
+   try{
+    const {input,context,scenarios}=await body(req);
+    const officialCatalog=JSON.parse(readFileSync(new URL('./data/champions/catalog.json',base),'utf8'));
+    const result=await evaluateDraftPower({input,context,scenarios,officialCatalog,bundlePath:process.env.ROLE_POWER_BUNDLE});
+    return send(res,200,result);
+   }finally{powerBusy=false;}
+  }
   if(path==='/api/champions'&&req.method==='GET' ){
      const patch=new URL(req.url,'http://localhost').searchParams.get('patch')??'';
      let stored=null;
