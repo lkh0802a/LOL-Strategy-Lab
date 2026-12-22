@@ -1,9 +1,9 @@
 import {$,el,table} from './ui.mjs';
 import {ROLES} from '../src/tiers.mjs';
-import {swapOptions} from '../src/swap-options.mjs';
+import {swapOptions,candidateReadiness} from '../src/swap-options.mjs';
 const labels={top:'탑',jng:'정글',mid:'미드',bot:'바텀',sup:'서포터'};
 const statusLabels={unknown:'미확인',ready:'수행 가능',conditional:'조건부',unavailable:'수행 불가'};
-const rosters={B:{},R:{}},current={B:{},R:{}},readiness=new Map();
+const rosters={B:{},R:{}},current={B:{},R:{}},watchlists={B:[],R:[]},readiness=new Map();
 const key=(version,side,player,role,champion)=>JSON.stringify([version,side,player,role,champion]);
 let last=null;
 function select(options,value,label){
@@ -11,13 +11,15 @@ function select(options,value,label){
  for(const [v,name] of options){const o=el('option',name);o.value=v;s.append(o);}
  s.value=value;return s;
 }
-export function renderSwapPanel({state,version,tierData=[],obsReport=null,officialCatalog=null}){
- last={state,version,tierData,obsReport,officialCatalog};
+export function renderSwapPanel({state,version,tierData=[],obsReport=null,officialCatalog=null,catalog=[]}){
+ last={state,version,tierData,obsReport,officialCatalog,catalog};
  const side=$('swapSide').value,picks=state.picks[side],roster=rosters[side];
  const target=$('swapInputs');target.replaceChildren();
  const result=$('swapResult');result.replaceChildren();
  const extra=new Map(tierData.map(x=>[x.id,x]));
- const allowed=Object.fromEntries(picks.map(c=>{
+ const watched=watchlists[side].filter(c=>catalog.includes(c)&&!picks.includes(c));
+ const cards=[...picks,...watched];
+ const allowed=Object.fromEntries(cards.map(c=>{
   const x=extra.get(c);const lists=[x?.roles,x?.teams?.[side]?.roles].filter(Array.isArray);
   return [c,lists.length?ROLES.filter(r=>lists.every(a=>a.includes(r))):null];
  }));
@@ -30,7 +32,13 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
   label.append(input);rosterRow.append(label);
  }
  target.append(rosterRow);
- if(!picks.length){result.append(el('p','아군 픽을 확정하면 배치 후보가 표시됩니다.','note'));return;}
+ const watchLabel=el('label','검토할 미선택 챔피언 (쉼표 구분, 최대 12개)');
+ const watch=el('input');watch.value=watchlists[side].join(', ');watch.placeholder='챔피언명 입력';
+ const watchApply=el('button','검토 목록 적용','secondary');
+ watchApply.onclick=()=>{const next=[...new Set(watch.value.split(',').map(x=>x.trim()).filter(Boolean))];if(next.length>12||next.some(c=>!catalog.includes(c))){$('swapStatus').textContent='현재 목록의 챔피언을 최대 12개 입력하세요';return;}watchlists[side]=next;renderSwapPanel(last);};
+ watchLabel.append(watch);target.append(watchLabel,watchApply);
+ if(!version)target.append(el('p','숙련도 입력을 위해 패치 버전을 먼저 지정하세요.','note'));
+ if(!cards.length){result.append(el('p','검토 챔피언을 등록하거나 픽을 확정하세요.','note'));return;}
  const currentRow=el('div',null,'row');
  for(const role of ROLES){
   const label=el('label',labels[role]+' 현재 배치');
@@ -42,8 +50,8 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
  const wrap=el('div',null,'scroll'),t=el('table'),head=el('tr');
  for(const h of ['확정 챔피언',...ROLES.map(r=>labels[r])])head.append(el('th',h));
  t.append(head);
- for(const c of picks){
-  const tr=el('tr');tr.append(el('th',c));
+ for(const c of cards){
+  const tr=el('tr');tr.append(el('th',c+(picks.includes(c)?' · 확정':' · 검토')));
   for(const role of ROLES){
    const td=el('td'),pid=roster[role],k=key(version,side,pid,role,c);
    if(allowed[c]!==null&&!allowed[c].includes(role)){td.textContent='선언된 역할 제약';tr.append(td);continue;}
@@ -63,7 +71,7 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
   result.replaceChildren();$('swapStatus').textContent='';
   try{
    const entries=[];
-   for(const c of picks)for(const role of ROLES){
+   for(const c of cards)for(const role of ROLES){
     const player=roster[role];if(!player)continue;
     const status=readiness.get(key(version,side,player,role,c));if(status)entries.push({player,role,champion:c,status});
    }
@@ -79,10 +87,16 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
     ])));
     if(rows.length>20)result.append(el('p','전체 '+rows.length+'개 중 20개 표시. 전략 순위 아님.','note'));
    }
+   if(state.next?.kind==='pick'&&state.next.side===side&&picks.length<5){
+    const legal=watched.filter(c=>state.allowed(c));
+    if(legal.length){const candidates=candidateReadiness({picks,roster,allowed,readiness:entries,current:current[side],candidates:legal});
+     result.append(el('h3','이번 픽 후보별 배치 가능성'),table(['챔피언','수행 확인 배치','조건부 배치','수행 불가 배치','미선택 슬롯'],candidates.map(c=>[c.champion,c.ready,c.conditional,c.excluded,c.remainingSlots])));
+     result.append(el('p','현재 픽과의 즉시 배치 가능성만 비교합니다. 배치 수는 전략적 우위 또는 추천 순위가 아닙니다.','note'));}
+   }
    result.append(el('p','수행 가능은 입력한 선수·포지션·챔피언에 대한 확인이며 승리 전략의 우위를 뜻하지 않습니다. 미선택 슬롯의 완성 가능성과 상대 대응은 별도입니다.','note'));
   }catch(e){$('swapStatus').textContent=e.message;}
  }
  update();
 }
 export function refreshSwapPanel(){if(last)renderSwapPanel(last);}
-export function clearSwapRoster(){const side=$('swapSide').value;rosters[side]={};current[side]={};for(const k of readiness.keys())if(JSON.parse(k)[1]===side)readiness.delete(k);refreshSwapPanel();}
+export function clearSwapRoster(){const side=$('swapSide').value;rosters[side]={};current[side]={};watchlists[side]=[];for(const k of readiness.keys())if(JSON.parse(k)[1]===side)readiness.delete(k);refreshSwapPanel();}
