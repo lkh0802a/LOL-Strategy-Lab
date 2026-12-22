@@ -132,6 +132,10 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
        if(!cards.length)continue;
        guardCandidates.append(el('p',names[status]+' ('+cards.length+')'),el('p',cards.map(c=>c.champion).join(', '),'note'));
       }
+      const examples=g.candidates.filter(c=>c.exampleReply);
+      const reviewed=examples.filter(c=>watched.includes(c.champion));
+      const shown=(reviewed.length?reviewed:examples).slice(0,12);
+      if(shown.length)guardCandidates.append(el('h3','다음 대응 카드 예시'),table(['이번 선택','다음 진영·행동','대응 예시','이후 방어'],shown.map(c=>[c.champion,c.exampleReply.side+' '+(c.exampleReply.kind==='pick'?'픽':'밴'),c.exampleReply.champion,names[c.status]])),el('p','검토 목록 우선, 최대 12개. 확인된 대응 예시이며 전략 순위나 상대의 실제 선택 예측이 아닙니다.','note'));
       const readinessLabels={confirmed:'숙련도 확인으로 방어 가능',conditional:'추가 숙련도 확인에 따라 방어 가능성',blocked_even_optimistic:'낙관적 숙련도에서도 방어 보장 불가',unknown:'탐색 미확정'};
       guardCandidates.append(el('h3','미확인 숙련도에 따른 조건부 방어'),el('p',readinessLabels[result.status]));
       for(const status of Object.keys(readinessLabels)){
