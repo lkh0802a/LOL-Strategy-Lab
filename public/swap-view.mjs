@@ -117,14 +117,25 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
    result.append(el('p','현재 남은 카드에서 선택 가능하다는 가정입니다. 상대의 다음 픽·밴이나 조합 강도까지 보장하지 않습니다.','note'));
    const guardButton=el('button','실제 후속 밴픽 순서로 구성 방어 검사','secondary');
    const guardResult=el('p','','note');
+   const guardCandidates=el('div');
    guardButton.onclick=()=>{
     try{
-     const g=guardDraft({catalog,catalogComplete,format,history,actions,firstSide,own:side,roster,readiness:entries,allowed});
+     guardCandidates.replaceChildren();
+     const g=guardDraft({catalog,catalogComplete,format,history,actions,firstSide,own:side,roster,readiness:entries,allowed,compare:true});
      const names={guaranteed:'확인된 구성 방어 가능',deniable:'확인된 구성 방어 보장 불가',unknown:'미확정'};
      guardResult.textContent=names[g.status]+' · '+g.reason+' · 탐색 '+g.nodes+'개'+(g.limited?' · 탐색 예산 제한':'');
+     if(g.candidates.length){
+      guardCandidates.append(el('h3',(g.actor===side?'아군':'상대')+' 이번 '+(g.kind==='pick'?'픽':'밴')+' 이후 구성 방어'));
+      for(const status of ['guaranteed','deniable','unknown']){
+       const cards=g.candidates.filter(c=>c.status===status);
+       if(!cards.length)continue;
+       guardCandidates.append(el('p',names[status]+' ('+cards.length+')'),el('p',cards.map(c=>c.champion).join(', '),'note'));
+      }
+      guardCandidates.append(el('p','동일 분류 내 전략 순위는 평가하지 않습니다. 보장 불가는 실제 실패 예측이 아니며 미확인 숙련도는 반영하지 않습니다.','note'));
+     }
     }catch(e){guardResult.textContent=e.message;}
    };
-   result.append(guardButton,guardResult,el('p','상대는 자신의 조합에 불리한 선택도 할 수 있다고 가정합니다. 이 검사는 승리 전략이나 상대의 실제 선택을 예측하지 않습니다.','note'));
+   result.append(guardButton,guardResult,guardCandidates,el('p','상대는 자신의 조합에 불리한 선택도 할 수 있다고 가정합니다. 이 검사는 승리 전략이나 상대의 실제 선택을 예측하지 않습니다.','note'));
    renderProcessEvidence({side,state,current,ready:q.ready});
    result.append(el('p','수행 가능은 입력한 선수·포지션·챔피언에 대한 확인이며 승리 전략의 우위를 뜻하지 않습니다. 미선택 슬롯의 완성 가능성과 상대 대응은 별도입니다.','note'));
   }catch(e){$('swapStatus').textContent=e.message;}
