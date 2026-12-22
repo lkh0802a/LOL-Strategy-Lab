@@ -1,0 +1,87 @@
+import {$,el,table} from './ui.mjs';
+import {ROLES} from '../src/tiers.mjs';
+import {swapOptions} from '../src/swap-options.mjs';
+const labels={top:'탑',jng:'정글',mid:'미드',bot:'바텀',sup:'서포터'};
+const statusLabels={unknown:'미확인',ready:'수행 가능',conditional:'조건부',unavailable:'수행 불가'};
+const rosters={B:{},R:{}},current={B:{},R:{}},readiness=new Map();
+const key=(version,side,player,role,champion)=>JSON.stringify([version,side,player,role,champion]);
+let last=null;
+function select(options,value,label){
+ const s=el('select');s.setAttribute('aria-label',label);
+ for(const [v,name] of options){const o=el('option',name);o.value=v;s.append(o);}
+ s.value=value;return s;
+}
+export function renderSwapPanel({state,version,tierData=[],obsReport=null}){
+ last={state,version,tierData,obsReport};
+ const side=$('swapSide').value,picks=state.picks[side],roster=rosters[side];
+ const target=$('swapInputs');target.replaceChildren();
+ const result=$('swapResult');result.replaceChildren();
+ const extra=new Map(tierData.map(x=>[x.id,x]));
+ const allowed=Object.fromEntries(picks.map(c=>{
+  const x=extra.get(c);const lists=[x?.roles,x?.teams?.[side]?.roles].filter(Array.isArray);
+  return [c,lists.length?ROLES.filter(r=>lists.every(a=>a.includes(r))):null];
+ }));
+ for(const r of ROLES)if(!picks.includes(current[side][r]))delete current[side][r];
+ const rosterRow=el('div',null,'row');
+ for(const role of ROLES){
+  const label=el('label',labels[role]+' 선수'),input=el('input');
+  input.value=roster[role]??'';input.placeholder='선수 ID 또는 이름';input.maxLength=80;
+  input.onchange=()=>{roster[role]=input.value.trim();renderSwapPanel(last);};
+  label.append(input);rosterRow.append(label);
+ }
+ target.append(rosterRow);
+ if(!picks.length){result.append(el('p','아군 픽을 확정하면 배치 후보가 표시됩니다.','note'));return;}
+ const currentRow=el('div',null,'row');
+ for(const role of ROLES){
+  const label=el('label',labels[role]+' 현재 배치');
+  const s=select([['','미정'],...picks.map(c=>[c,c])],current[side][role]??'',labels[role]+' 현재 배치');
+  s.onchange=()=>{if(s.value){for(const r of ROLES)if(current[side][r]===s.value)delete current[side][r];current[side][role]=s.value;}else delete current[side][role];renderSwapPanel(last);};
+  label.append(s);currentRow.append(label);
+ }
+ target.append(currentRow);
+ const wrap=el('div',null,'scroll'),t=el('table'),head=el('tr');
+ for(const h of ['확정 챔피언',...ROLES.map(r=>labels[r])])head.append(el('th',h));
+ t.append(head);
+ for(const c of picks){
+  const tr=el('tr');tr.append(el('th',c));
+  for(const role of ROLES){
+   const td=el('td'),pid=roster[role],k=key(version,side,pid,role,c);
+   if(allowed[c]!==null&&!allowed[c].includes(role)){td.textContent='선언된 역할 제약';tr.append(td);continue;}
+   const s=select(Object.entries(statusLabels),readiness.get(k)??'unknown',c+' '+labels[role]+' 숙련도');
+   s.disabled=!pid||!version;
+   s.onchange=()=>{readiness.set(k,s.value);update();};
+   td.append(s);
+   const obs=obsReport?.roleObservations?.find(x=>String(x.champion)===String(obsReport?.championNameToKey?.[c]));
+   if(obs)td.append(el('small','과거 관측 '+(obs.roles?.[role]??0)+'회'));
+   tr.append(td);
+  }
+  t.append(tr);
+ }
+ wrap.append(t);target.append(wrap);
+ function update(){
+  result.replaceChildren();$('swapStatus').textContent='';
+  try{
+   const entries=[];
+   for(const c of picks)for(const role of ROLES){
+    const player=roster[role];if(!player)continue;
+    const status=readiness.get(key(version,side,player,role,c));if(status)entries.push({player,role,champion:c,status});
+   }
+   const q=swapOptions({picks,roster,allowed,readiness:entries,current:current[side]});
+   $('swapStatus').textContent='확인 '+q.ready.length+' / 조건부 '+q.conditional.length+' / 수행 불가 '+q.excluded.length+' · 미선택 슬롯 '+q.remainingSlots;
+   for(const [category,title] of [['ready','수행 확인된 배치'],['conditional','추가 확인 필요한 배치']]){
+    result.append(el('h3',title));
+    if(!q[category].length){result.append(el('p','해당 없음','muted'));continue;}
+    const rows=q[category].slice().sort((a,b)=>Number(b.isCurrent)-Number(a.isCurrent)||a.moves.length-b.moves.length);
+    result.append(table([...ROLES.map(r=>labels[r]),'현재 대비 변경','미확인·조건부'],rows.slice(0,20).map(x=>[
+     ...ROLES.map(r=>x.lineup[r]??'미정'),x.isCurrent?'현재 배치':x.moves.map(m=>m.champion+' → '+labels[m.to]).join(' / '),
+     x.checks.filter(y=>y.status!=='ready').map(y=>labels[y.role]+' '+statusLabels[y.status]).join(' / ')||'없음'
+    ])));
+    if(rows.length>20)result.append(el('p','전체 '+rows.length+'개 중 20개 표시. 전략 순위 아님.','note'));
+   }
+   result.append(el('p','수행 가능은 입력한 선수·포지션·챔피언에 대한 확인이며 승리 전략의 우위를 뜻하지 않습니다. 미선택 슬롯의 완성 가능성과 상대 대응은 별도입니다.','note'));
+  }catch(e){$('swapStatus').textContent=e.message;}
+ }
+ update();
+}
+export function refreshSwapPanel(){if(last)renderSwapPanel(last);}
+export function clearSwapRoster(){const side=$('swapSide').value;rosters[side]={};current[side]={};for(const k of readiness.keys())if(JSON.parse(k)[1]===side)readiness.delete(k);refreshSwapPanel();}
