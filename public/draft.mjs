@@ -10,6 +10,7 @@ import {compareDecisionContext} from '../src/decision-context.mjs';
 import {renderDecision} from './decision-view.mjs';
 import {compareMeta} from '../src/meta-evolution.mjs';
 import {renderMeta} from './meta-view.mjs';
+import {renderSwapPanel,refreshSwapPanel,clearSwapRoster} from './swap-view.mjs';
 let obsReport=null,officialCatalog=null,atlas=null,pairMatches=null,pairIndex=null,pairRequest=0;
 let actions=[],history=[],format='normal',firstSide='B',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[],appliedSeries=null;
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
@@ -28,6 +29,9 @@ function renderTiers(){
   if(visible.length>60)target.append(el('p','60개 표시 · 챔피언명 검색으로 나머지 후보 확인','muted'));
  }catch(e){$('tierStatus').textContent=e.message;}
 }
+function renderSwaps(){renderSwapPanel({state:draftState({format,history,firstSide,actions}),version:catalogVersion,tierData,obsReport,officialCatalog});}
+$('swapSide').onchange=refreshSwapPanel;
+$('swapClear').onclick=handle(()=>{if(confirm('현재 팀의 선수 및 숙련도 입력을 초기화할까요?'))clearSwapRoster();},'swapStatus');
 function clearRecommendation(){ $('recommendSummary').replaceChildren();$('recommendOutput').textContent='';$('recommendStatus').textContent=''; }
 function clearSeries(){ $('seriesSummary').replaceChildren();$('seriesOutput').textContent='';$('seriesStatus').textContent=''; }
 function render(){
@@ -38,7 +42,7 @@ function render(){
  $('add').disabled=!s.next;$('undo').disabled=!actions.length;
  $('choices').replaceChildren(...catalog.filter(c=>s.allowed(c)&&c.toLowerCase().includes($('champion').value.toLowerCase())).slice(0,60).map(c=>{const b=el('button',c,'secondary');b.onclick=handle(()=>{actions.push(c);$('champion').value='';render();});return b;}));
  $('excluded').textContent='이전 세트 BLUE: '+(s.excluded.B.join(', ')||'없음')+' / RED: '+(s.excluded.R.join(', ')||'없음');
- renderTiers();renderObserved();renderAtlas();renderCurrentEvidence();renderDecisionContext();metaFreshness();
+ renderTiers();renderObserved();renderAtlas();renderCurrentEvidence();renderDecisionContext();metaFreshness();renderSwaps();
 }
 $('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]'),first=$('firstSide').value;if(actions.length&&first!==firstSide)throw Error('선픽 진영을 바꾸려면 현재 밴픽을 초기화하세요');draftState({format:f,history:h,actions,firstSide:first});format=f;history=h;firstSide=first;appliedSeries=null;render();});
 $('catalogApply').onclick=handle(()=>{catalogRequest++;resetProfiles();officialCatalog=null;atlas=null;catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
@@ -48,7 +52,7 @@ $('undo').onclick=()=>{actions.pop();render();};
 $('reset').onclick=()=>{if(confirm('현재 픽·밴 기록을 초기화할까요?')){actions=[];render();}};
 for(const d of dimensions){const label=el('label',d);const select=el('select');for(const g of ['미평가',...grades]){const o=el('option',g);select.append(o);}const reason=el('input');reason.placeholder='판단 근거 (직접 기록)';const row=el('div',null,'row');row.append(label,select,reason);$('analysis').append(row);}
 $('export').onclick=()=>{$('output').textContent=JSON.stringify({format,history,firstSide,actions,analysis:[...$('analysis').children].map(r=>({dimension:r.firstChild.textContent,grade:r.querySelector('select').value,reason:r.querySelector('input').value})),bluePath:$('bluePath').value,redPath:$('redPath').value},null,2);};
-$('tierApply').onclick=handle(()=>{const v=JSON.parse($('tierInput').value||'[]');if(!Array.isArray(v))throw Error('평가 JSON 배열 필요');tierData=v;clearRecommendation();clearSeries();renderTiers();},'tierStatus');
+$('tierApply').onclick=handle(()=>{const v=JSON.parse($('tierInput').value||'[]');if(!Array.isArray(v))throw Error('평가 JSON 배열 필요');tierData=v;clearRecommendation();clearSeries();renderTiers();renderSwaps();},'tierStatus');
 render();
 
 let catalogRequest=0,profileRequest=0;
@@ -169,7 +173,7 @@ function renderObserved(){
 }
 function obsPatchOptions(){if(!obsReport)return;obsOptions('obsPatch',[...new Set(obsReport.leaguePatchCounts.filter(x=>x.league===$('obsLeague').value).map(x=>x.patch))].reverse());renderObserved();}
 $('obsLeague').onchange=obsPatchOptions;$('obsPatch').onchange=renderObserved;$('obsRole').onchange=renderObserved;
-$('obsLoad').onclick=handle(async()=>{const r=await fetch('/api/pro-observations'),v=await r.json();if(!r.ok)throw Error(v.error);obsReport=v;obsOptions('obsLeague',[...new Set(v.leaguePatchCounts.map(x=>x.league))]);obsPatchOptions();},'obsStatus');
+$('obsLoad').onclick=handle(async()=>{const r=await fetch('/api/pro-observations'),v=await r.json();if(!r.ok)throw Error(v.error);obsReport=v;obsOptions('obsLeague',[...new Set(v.leaguePatchCounts.map(x=>x.league))]);obsPatchOptions();renderSwaps();},'obsStatus');
 
 function renderAtlas(){
  const target=$('atlasRows');target.replaceChildren();
