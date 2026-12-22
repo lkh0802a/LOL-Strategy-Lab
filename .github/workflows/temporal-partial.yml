@@ -1,0 +1,31 @@
+name: Temporal partial draft
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - pipeline/temporal_draft.py
+      - pipeline/temporal_partial.py
+      - pipeline/temporal_partial_backtest.py
+      - .github/workflows/temporal-partial.yml
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy scikit-learn
+      - run: python pipeline/temporal_draft.py
+      - run: python pipeline/temporal_partial.py
+      - run: python pipeline/temporal_partial_backtest.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: temporal-partial
+          path: runtime/temporal-partial/report.json
+          if-no-files-found: error
