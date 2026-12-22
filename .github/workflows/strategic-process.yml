@@ -1,0 +1,30 @@
+name: Strategic process proxy research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - pipeline/strategic_process_backtest.py
+      - pipeline/chaincc_process_backtest.py
+      - pipeline/process_history.py
+      - .github/workflows/strategic-process.yml
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy scikit-learn
+      - run: python pipeline/process_history.py
+      - run: python pipeline/strategic_process_backtest.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strategic-process
+          path: runtime/strategic-process/report.json
+          if-no-files-found: error
