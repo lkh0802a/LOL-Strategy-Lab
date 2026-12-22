@@ -159,6 +159,7 @@ class RolePower:
             for candidate in grid[category]:
                 proposed=candidate["lineup"]
                 scenarios={}
+                team_scenarios={}
                 for label,opponents in (("confirmed",ready),("possible",possible)):
                     # Different occupied role sets are evaluated independently.
                     buckets={}
@@ -173,15 +174,24 @@ class RolePower:
                             "supportedResponses":sum(x["supportedResponses"] for x in summaries),
                             "totalResponses":len(opponents)}
                     scenarios[label]=metrics
-                rows.append({"lineup":proposed,"readiness":category,"scenarios":scenarios})
+                    team_metrics={}
+                    for metric in METRICS:
+                        values=[row["comparison"]["teamCoverage"][metric]["teamResourceDelta"] for report in reports for row in report["responses"]]
+                        known=[v for v in values if v is not None]
+                        complete=bool(values) and len(known)==len(values)
+                        team_metrics[metric]={"worstCase":min(known) if complete else None,"bestCase":max(known) if complete else None,
+                            "supportedResponses":len(known),"totalResponses":len(values)}
+                    team_scenarios[label]=team_metrics
+                rows.append({"lineup":proposed,"readiness":category,"scenarios":scenarios,"teamScenarios":team_scenarios})
         # Pareto comparison of worst-case resource deltas only, on complete evidence.
-        eligible=[x for x in rows if x["readiness"]=="ready" and all(x["scenarios"]["possible"][m]["worstCase"] is not None for m in METRICS)]
-        def dominates(a,b):
-            x=[a["scenarios"]["possible"][m]["worstCase"] for m in METRICS]
-            y=[b["scenarios"]["possible"][m]["worstCase"] for m in METRICS]
-            return all(i>=j for i,j in zip(x,y)) and any(i>j for i,j in zip(x,y))
-        for row in rows:
-            row["resourceFront"]=None if row not in eligible else not any(dominates(x,row) for x in eligible)
+        for scope,field in (("scenarios","resourceFront"),("teamScenarios","teamResourceFront")):
+            eligible=[x for x in rows if x["readiness"]=="ready" and all(x[scope]["possible"][m]["worstCase"] is not None for m in METRICS)]
+            def dominates(a,b):
+                x=[a[scope]["possible"][m]["worstCase"] for m in METRICS]
+                y=[b[scope]["possible"][m]["worstCase"] for m in METRICS]
+                return all(i>=j for i,j in zip(x,y)) and any(i>j for i,j in zip(x,y))
+            for row in rows:
+                row[field]=None if row not in eligible else not any(dominates(x,row) for x in eligible)
         return {"status":"research_only","rows":rows,"limitations":"Resource-only Pareto front over declared possible responses; not a strategic recommendation or win probability."}
 
 def self_test():
@@ -231,6 +241,12 @@ def self_test():
     full=p.compare(r,"B",full_own,{**full_own,"top":"B","mid":"A"},full_opp)
     assert full["teamCoverage"]["gold"]["teamResourceDelta"]==-200
     assert full["teamCoverage"]["gold"]["unchangedRoleDelta"]==0
+    assert evaluated["rows"][0]["teamResourceFront"] is None
+    full_grid={**grid,"current":full_own,"ready":[{"lineup":full_own},{"lineup":{**full_own,"top":"B","mid":"A"}}],
+        "opponentGroups":[{"ready":[full_opp],"conditional":[]}]}
+    full_eval=p.evaluate_grid(r,"B",full_grid)
+    assert full_eval["rows"][0]["teamResourceFront"] is True
+    assert full_eval["rows"][1]["teamResourceFront"] is False
     grid["currentStatus"]="conditional"
     assert p.evaluate_grid(r,"B",grid)["status"]=="baseline_not_confirmed"
     print("ROLE_POWER_BUNDLE_TEST passed")
