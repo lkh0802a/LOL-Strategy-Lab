@@ -6,6 +6,7 @@ import {swapOptions} from './swap-options.mjs';
 import {evaluateDraft,teamInput} from './draft-evaluator.mjs';
 import {generateDraftScenarios} from './draft-scenarios.mjs';
 import {compareMatchedPower} from './draft-power-comparison.mjs';
+import {buildStrategicTiers} from './draft-policy.mjs';
 const sides=['B','R'],metrics=['gold','xp','cs'];
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const same=(a,b)=>a.length===b.length&&[...a].sort().every((v,i)=>v===[...b].sort()[i]);
@@ -81,7 +82,8 @@ export async function evaluateDraftPower({input,officialCatalog,context,scenario
  const evaluated={...result,rows:result.rows.map(r=>({...r,power:{status:byCandidate.get(r.id).length?'declared_full_lineup_scenarios':'unassessed',scenarios:byCandidate.get(r.id)}})),
   powerModel:response?{status:'research_only',bundleSha256:response.bundleSha256,sourceAgeDays:response.sourceAgeDays,calibrationAgeDays:response.calibrationAgeDays,context}:null,
   notes:[...result.notes.filter(n=>!n.startsWith('No model power')),'Power scenarios are explicit legal completions, not predicted draft paths. Conditional readiness does not establish proficiency.','No cross-candidate rank: declared scenarios need not have comparable opponent responses or completion coverage. Resource estimates are not total power or win probabilities.']};
- return {...evaluated,matchedPower:compareMatchedPower(evaluated)};
+ const matched={...evaluated,matchedPower:compareMatchedPower(evaluated)};
+ return {...matched,strategicTiers:buildStrategicTiers(matched,input.policy)};
 }
 
 export async function evaluateGeneratedDraftPower({input,officialCatalog,context,generation={},bundlePath,infer=runPowerInference}){
@@ -98,5 +100,6 @@ export async function evaluateGeneratedDraftPower({input,officialCatalog,context
   generated={status:'matched_opponent_sample',actor:blocks[0].actor,scenarios:blocks.flatMap(b=>b.scenarios).map((s,i)=>({...s,id:'scenario-'+(i+1)})),coverage:blocks.map(b=>({opponent:b.fixedOpponent,candidates:b.coverage})),limits:{perCandidatePerResponse:quota,responseCount:responses.length},notes:['Same declared opponent lineups searched for every candidate; coverage can differ because of legality, readiness or budget.']};
  }
  const result=generated.scenarios.length?await evaluateDraftPower({input,officialCatalog,context,scenarios:generated.scenarios,bundlePath,infer}):evaluateDraft(input);
- return {...result,scenarioGeneration:generated,notes:[...(result.notes??[]),'Automatically generated paths are bounded samples, not a prediction or exhaustive opponent coverage. No sample does not establish impossibility.']};
+ const evaluated={...result,scenarioGeneration:generated,notes:[...(result.notes??[]),'Automatically generated paths are bounded samples, not a prediction or exhaustive opponent coverage. No sample does not establish impossibility.']};
+ return evaluated.status==='complete'?evaluated:{...evaluated,strategicTiers:buildStrategicTiers(evaluated,input.policy)};
 }
