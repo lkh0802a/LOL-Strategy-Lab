@@ -44,6 +44,54 @@ export function reviewJointCommitments({strategy,planIds}={}){
   notes:['All committed plans use their declared earliest start and duration. A collision blocks this schedule, not every possible schedule.','Whole plan windows reserve listed providers conservatively. Resource pools are nonrenewable; unknown costs prevent a remaining-budget claim.','No automatic rescheduling, travel, state evolution or proof of successful joint execution.']};
 }
 
+// Review an explicit failure branch after all initial commitments have ended.
+export function reviewPortfolioRecovery({strategy,planIds,alternatives,failure}={}){
+ const initial=reviewJointCommitments({strategy,planIds});
+ if(!failure||!integer(failure.elapsed)||!['complete','partial'].includes(failure.costCoverage)||
+    failure.releaseAll!==true||!text(failure.basis)||!Array.isArray(failure.spent)||failure.spent.length>100||
+    !failure.conditions||typeof failure.conditions!=='object'||Array.isArray(failure.conditions)||
+    Object.values(failure.conditions).some(v=>![true,false,null].includes(v)))throw Error('Explicit failure state and released commitments required');
+ if(!Array.isArray(alternatives)||!unique(alternatives.map(a=>a?.id))||alternatives.length>12||alternatives.some(a=>!text(a.id)||!['retry','fallback'].includes(a.mode)||!['candidate_for_review','unresolved'].includes(a.intent)||!unique(a.planIds)||!a.planIds.length||a.planIds.some(id=>!strategy.plans.some(p=>p.id===id))))throw Error('Invalid recovery alternatives');
+ const at=strategy.now+failure.elapsed;
+ if(!integer(at))throw Error('Invalid recovery time');
+ const bank=new Map(strategy.pools.map(p=>[p.id,p])),spent=new Map(),byPlan=new Map();
+ const spendKey=(plan,pool,recipient)=>JSON.stringify([plan,pool,recipient]);
+ const limits=new Map();
+ for(const id of planIds){
+  const p=strategy.plans.find(p=>p.id===id);
+  for(const x of p.investments??[]){
+   const k=spendKey(id,x.pool,x.recipient),sum=(limits.get(k)??0)+x.amount;
+   if(!integer(sum))throw Error('Resource arithmetic overflow');
+   limits.set(k,sum);
+  }
+ }
+ for(const x of failure.spent){
+  const p=strategy.plans.find(p=>p.id===x?.planId),pool=bank.get(x?.pool);
+  if(!p||!planIds.includes(p.id)||!pool||!strategy.lineup.includes(x.recipient)||pool.owner!=='team'&&pool.owner!==x.recipient||!integer(x.amount)||x.amount===0)throw Error('Invalid failure spending');
+  const start=initial.schedule.find(q=>q.id===p.id).start;
+  if(at<start)throw Error('Spending before plan start');
+  const k=spendKey(p.id,x.pool,x.recipient),sum=(byPlan.get(k)??0)+x.amount,total=(spent.get(x.pool)??0)+x.amount;
+  if(!integer(sum)||!integer(total))throw Error('Resource arithmetic overflow');
+  if(p.investments!==null&&sum>(limits.get(k)??0))throw Error('Failure spending exceeds declared plan');
+  byPlan.set(k,sum);spent.set(x.pool,total);
+ }
+ const remaining=strategy.pools.map(p=>{
+  const amount=spent.get(p.id)??0;
+  if(p.available!==null&&amount>p.available)throw Error('Failure spending exceeds available pool');
+  return {...p,available:p.available===null||failure.costCoverage==='partial'?null:p.available-amount};
+ });
+ const rows=alternatives.map(a=>{
+  if(initial.status==='blocked')return {id:a.id,mode:a.mode,status:'initial_commitments_blocked',commitments:null};
+  if(at>strategy.deadline)return {id:a.id,mode:a.mode,status:'deadline_elapsed',commitments:null};
+  const commitments=reviewJointCommitments({strategy:{...strategy,now:at,pools:remaining,conditions:{...failure.conditions}},planIds:a.planIds});
+  const status=commitments.status==='blocked'?'blocked':initial.status!=='declared_commitments_compatible'||failure.costCoverage!=='complete'||a.intent!=='candidate_for_review'||commitments.status!=='declared_commitments_compatible'?'unresolved':'conditional_recovery';
+  return {id:a.id,mode:a.mode,status,commitments};
+ });
+ return {status:'declared_post_failure_review',at,initialStatus:initial.status,costCoverage:failure.costCoverage,remaining,rows,
+  coverage:{conditional:rows.filter(r=>r.status==='conditional_recovery').map(r=>r.id),unresolved:rows.filter(r=>r.status==='unresolved').map(r=>r.id),blocked:rows.filter(r=>['blocked','deadline_elapsed','initial_commitments_blocked'].includes(r.status)).map(r=>r.id)},winProbability:null,
+  notes:['All initial commitments are assumed released; remaining obligations require a different branch.','Spending is attributed to each committed plan and deducted once; complete spending assumes omitted costs are zero. Partial spending makes remaining capacity unknown.','No old condition is carried forward. Recovery starts at the declared failure time, with no automatic replenishment, travel or state transition. Conditional recovery is not verified execution.']};
+}
+
 function validateLinks(links,plans){
  if(!Array.isArray(links)||links.length>60)throw Error('At most 60 role links per team');
  const ids=new Set(plans.map(p=>p.id)),keys=new Set();
@@ -54,9 +102,10 @@ function validateLinks(links,plans){
   keys.add(k);
  }
 }
-function build(report,cases,links,maxPortfolios){
+function build(report,cases,links,maxPortfolios,recoveryCases={}){
  if(!integer(maxPortfolios)||maxPortfolios<1||maxPortfolios>96)throw Error('Invalid portfolio limit');
  if(!links||typeof links!=='object'||Array.isArray(links)||Object.keys(links).some(s=>!SIDES.includes(s)))throw Error('Invalid portfolio links');
+ if(!recoveryCases||typeof recoveryCases!=='object'||Array.isArray(recoveryCases)||Object.keys(recoveryCases).some(s=>!SIDES.includes(s)))throw Error('Invalid recovery cases');
  const result={};
  // Mirror the validated growth-derived conditions in assessComposition.
  const contexts=cases.map(c=>{
@@ -69,6 +118,9 @@ function build(report,cases,links,maxPortfolios){
   const team=report.teams[side],relations=links[side]??[];
   validateLinks(relations,team.plans);
   const plans=new Map(team.plans.map(p=>[p.id,p]));
+  const failures=recoveryCases[side]??[];
+  if(!Array.isArray(failures)||failures.length>16||!unique(failures.map(f=>f?.id))||failures.some(f=>!text(f.id)||!plans.has(f.primary)||!contexts.some(c=>c.id===f.caseId)||!unique(f.activePlanIds)||!f.activePlanIds.length||!f.activePlanIds.every(text)))throw Error('Invalid portfolio failure cases');
+  const matchedFailures=new Set();
   const rows=[],coverage=[],cache=new Map();
   function commitments(c,ids){
    const key=JSON.stringify([c.id,[...ids].sort()]);
@@ -105,7 +157,12 @@ function build(report,cases,links,maxPortfolios){
       const additional=commitments(c,[...new Set([...planIds,...p.resourcePlans])]);
       return {id:a.id,status:p.status==='candidate_for_review'?additional.status:'objective_unresolved',commitments:additional};
      });
-     return {id:c.id,committed,sharedPlans,opportunities};
+     const recovery=failures.filter(f=>f.caseId===c.id&&f.primary===primary.id&&f.activePlanIds.length===planIds.length&&f.activePlanIds.every(id=>planIds.includes(id))).map(f=>{
+      matchedFailures.add(f.id);
+      const choices=[{id:primary.id,mode:'retry',intent:primary.status,planIds:primary.resourcePlans},...alternatives.filter(a=>a.role==='fallback').map(a=>({id:a.id,mode:'fallback',intent:a.intent,planIds:plans.get(a.id).resourcePlans}))];
+      return {id:f.id,...reviewPortfolioRecovery({strategy:c.strategies[side],planIds,alternatives:choices,failure:f})};
+     });
+     return {id:c.id,committed,sharedPlans,opportunities,recovery};
     });
     const intent=selected.every(p=>p.status==='candidate_for_review');
     const status=scenarioReviews.some(c=>c.committed.status==='blocked')?'blocked_in_declared_schedule':!intent?'objective_unresolved':scenarioReviews.some(c=>c.committed.status==='unresolved')?'unresolved':'declared_commitments_compatible';
@@ -116,14 +173,14 @@ function build(report,cases,links,maxPortfolios){
    }
    coverage.push({primary:primary.id,alternatives:total,compared,truncated:compared<total});
   }
-  result[side]={rows,coverage};
+  result[side]={rows,coverage,unmatchedRecoveryCases:failures.filter(f=>!matchedFailures.has(f.id)).map(f=>f.id)};
  }
- return {...report,strategyPortfolios:result,notes:[...report.notes,'Role links are declared strategy relationships, not inferred causal benefits. Enumerates at most one support and one defense for each primary.','Opportunity plans are tested as additional commitments, not counted as free gains. Fallbacks are not funded in advance; pre-execution coverage does not prove post-spending recovery.','Compatible means static shared resource and fixed-window checks pass, not verified temporal execution. No automatic optimal portfolio or rank.']};
+ return {...report,strategyPortfolios:result,notes:[...report.notes,'Role links are declared strategy relationships, not inferred causal benefits. Enumerates at most one support and one defense for each primary.','Opportunity plans are tested as additional commitments, not counted as free gains. Fallbacks are not funded in advance; explicit failure branches separately review recovery after declared spending.','Compatible means static shared resource and fixed-window checks pass, not verified temporal execution. No automatic optimal portfolio or rank.']};
 }
-export function generateStrategyPortfolios({cases,strategies,links={},maxPortfolios=48}={}){
- return build(generateWinPlans({cases,strategies}),cases,links,maxPortfolios);
+export function generateStrategyPortfolios({cases,strategies,links={},maxPortfolios=48,recoveryCases={}}={}){
+ return build(generateWinPlans({cases,strategies}),cases,links,maxPortfolios,recoveryCases);
 }
-export function generateDraftStrategyPortfolios({links={},maxPortfolios=48,...input}={}){
+export function generateDraftStrategyPortfolios({links={},maxPortfolios=48,recoveryCases={},...input}={}){
  const report=generateDraftWinPlans(input);
- return report.status==='lineup_blocked'?report:build(report,input.cases,links,maxPortfolios);
+ return report.status==='lineup_blocked'?report:build(report,input.cases,links,maxPortfolios,recoveryCases);
 }
