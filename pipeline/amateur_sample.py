@@ -1,0 +1,72 @@
+"""Separate amateur research cohort. Classifications are event-level proxies, not individual skill."""
+import collections
+import datetime as dt
+import gzip
+import json
+import pathlib
+import re
+from competitive_sample import normalize,catalog_map,classify
+from audit_external_sources import hf_audit
+
+# Exact family aliases. Ambiguous leagues and generic cups are review-only.
+COLLEGE={"clol","collegiate league of legends","college league of legends","college championship","university esports","university esports masters","university league of legends","nse","nexus collegiate"}
+AMATEUR={"keg","president's cup","presidential amateur esports tournament","korea esports games","nacl qualifiers","nacl open qualifiers","lck academy series open tournament"}
+MIXED={"lck academy series","lck as","lck academy series open tournament"}
+
+def tier_for(t,year):
+    t=t if isinstance(t,str) else ""
+    p=t.split("/",1)[0].strip().casefold()
+    if p in MIXED:
+        if re.search(r"open tournament|open qualifier|오픈 토너먼트",t,re.I):return "amateur","KR"
+        return "academy_mixed","KR"
+    if p in COLLEGE:return "collegiate","unknown"
+    if p in AMATEUR:return "amateur","unknown"
+    if re.search(r"\b(nacl|north american challengers league)\b",t,re.I) and re.search(r"open qualifier|qualifiers",t,re.I):
+        return "open_qualifier","NA"
+    tier,region,_=classify(t,year)
+    if tier:return tier,region
+    if re.search(r"\bamateur\b|collegiate|university|college|open qualifier|academy|division [234]|아마추어|대학",t,re.I):return "review","unknown"
+    return "unclassified","unknown"
+
+def run():
+    import pyarrow.parquet as pq
+    root=pathlib.Path("runtime/amateur-sample");root.mkdir(parents=True,exist_ok=True)
+    source=hf_audit(root)
+    table=pq.read_table(root/"leaguepedia.parquet")
+    names=catalog_map(json.loads(pathlib.Path("data/champions/catalog.json").read_text()))
+    cutoff=dt.datetime.now(dt.timezone.utc).date()
+    # Validate using existing normalizer without altering its historical classification.
+    import competitive_sample as cs
+    old=cs.classify
+    cs.classify=lambda tournament,year: (*tier_for(tournament,year),str(tournament).split("/",1)[0].casefold())
+    rows=[];ids=set();riot=set();excluded=collections.Counter();inventory=collections.Counter();families=collections.Counter();annual=collections.Counter()
+    try:
+        for raw in table.to_pylist():
+            t=str(raw.get("tournament") or "")
+            try:year=dt.date.fromisoformat(str(raw.get("datetime_utc"))[:10]).year
+            except ValueError:excluded["invalid_date"]+=1;continue
+            if year<2020:continue
+            tier,_=tier_for(t,year)
+            inventory[tier,t.split("/",1)[0]]+=1
+            if tier not in {"amateur","collegiate","academy_mixed","open_qualifier"}:continue
+            row,reason=normalize(raw,names,cutoff)
+            if reason:excluded[reason]+=1;continue
+            if row["id"] in ids or (row["riot_id"] and row["riot_id"] in riot):
+                excluded["duplicate"]+=1;continue
+            ids.add(row["id"])
+            if row["riot_id"]:riot.add(row["riot_id"])
+            rows.append(row);families[row["tier"],row["family"]]+=1;annual[row["tier"],row["day"][:4]]+=1
+    finally:cs.classify=old
+    # Publish only aggregate evidence, no raw source rows.
+    review=[{"family":f,"rawRows":n,"classification":t} for (t,f),n in inventory.most_common() if t in {"review","unclassified"}]
+    result={"source":source["source"],"sourceSha256":source["sha256"],"rawRows":table.num_rows,
+            "eligibleGames":len(rows),"byTier":dict(collections.Counter(r["tier"] for r in rows)),
+            "familyCounts":[{"tier":t,"family":f,"games":n} for (t,f),n in families.most_common()],
+            "byYear":[{"tier":t,"year":y,"games":n} for (t,y),n in sorted(annual.items())],
+            "exclusions":dict(excluded),"candidateFamilies":review,
+            "latest":max((r["day"] for r in rows),default=None),
+            "limitations":"Separate event cohorts, mixed academy not pure amateur. Exact event aliases require source review. Counts not additive to earlier development cohort. No game timeline or true pick order. No new raw external source beyond refreshed Leaguepedia mirror."}
+    (root/"report.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
+    print("AMATEUR_REPORT "+json.dumps({**result,"candidateFamilies":review[:40]},ensure_ascii=False))
+    if not rows:raise ValueError("No validated amateur candidates")
+if __name__=="__main__":run()
