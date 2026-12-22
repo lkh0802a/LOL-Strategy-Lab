@@ -31,7 +31,7 @@ def assess(picks,allowed,roster,readiness,evaluate,current=None,evidence=None):
     """Roster maps role -> player. Readiness keyed by (player,role,champion).
     Only explicit readiness can establish ready; unavailable is excluded.
     Unknown and conditional are retained, separately from ready choices.
-    evaluate returns comparable own-side theoretical utility.
+    evaluate returns comparable own-side estimated utility.
     """
     if set(roster)-set(ROLES):raise ValueError("Unknown role")
     ids=[p for p in roster.values() if p is not None]
@@ -53,14 +53,14 @@ def assess(picks,allowed,roster,readiness,evaluate,current=None,evidence=None):
         if category!="excluded":
             v=float(evaluate(lineup))
             if not isfinite(v):raise ValueError("Invalid strategic evaluation")
-            row["theoreticalUtility"]=v
+            row["estimatedUtility"]=v
         out[category].append(row)
         if current is not None and lineup==current:out["current"]=row
     for category in ("ready","conditional"):
-        out[category].sort(key=lambda x:x["theoreticalUtility"],reverse=True)
+        out[category].sort(key=lambda x:x["estimatedUtility"],reverse=True)
         for row in out[category]:
             base=out["current"]
-            row["theoreticalDelta"]=None if base is None or "theoreticalUtility" not in base else row["theoreticalUtility"]-base["theoreticalUtility"]
+            row["estimatedDelta"]=None if base is None or "estimatedUtility" not in base else row["estimatedUtility"]-base["estimatedUtility"]
     out["readyOptionsAvailable"]=bool(out["ready"])
     out["requiresPlayerConfirmation"]=bool(out["conditional"])
     return out
@@ -102,7 +102,7 @@ def self_test():
     assert result["ready"][0]["lineup"]==current and len(result["excluded"])==1
     del readiness[("t","top","B")]
     result=assess(picks,allowed,roster,readiness,eval_fn,current)
-    assert result["conditional"][0]["theoreticalDelta"]==1 and result["ready"][0]["lineup"]==current
+    assert result["conditional"][0]["estimatedDelta"]==1 and result["ready"][0]["lineup"]==current
     readiness[("t","top","B")]={"status":"ready"}
     assert assess(picks,allowed,roster,readiness,eval_fn,current)["ready"][0]["lineup"]=={"mid":"A","top":"B"}
     day=date.fromisoformat("2026-01-02").toordinal();h=History(180)
