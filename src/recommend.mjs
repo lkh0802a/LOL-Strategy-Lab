@@ -89,3 +89,66 @@ export function recommendDraft({draft,goal,candidates=[],maxDepth=3,nodeLimit=40
    '후보 목록이 불완전하면 전체 상대 대응을 보장할 수 없습니다. 예시 선택열은 하나의 경로이며 상대의 실제 의도가 아닙니다.',
    '포지션 제약은 독립적 완성 가능성 검사입니다. 후속 상대의 포지션 합리성은 가정하지 않습니다.']};
 }
+
+// Joint tactical goals: one shared continuation must satisfy every required
+// goal. Optional goals remain independent evidence; never sum guarantees.
+// A deny goal means preventing the complete target bundle, not every member.
+export function searchGoalPortfolio({draft,goals,candidates,maxDepth=3,nodeLimit=400}={}){
+ if(!draft||!Array.isArray(draft.catalog)||!Array.isArray(draft.actions))throw Error('Draft required');
+ if(!Number.isInteger(maxDepth)||maxDepth<0||maxDepth>5||!Number.isInteger(nodeLimit)||nodeLimit<1||nodeLimit>2000)throw Error('Search limit');
+ const {format='normal',history=[],firstSide='B',actions,catalogComplete=false}=draft;
+ const ids=draft.catalog.map(c=>c.id);
+ if(!validList(ids,250)||typeof catalogComplete!=='boolean')throw Error('Invalid catalog');
+ const state=draftState({format,history,firstSide,actions});
+ if(!state.next)return {status:'complete',rows:[]};
+ if(catalogComplete&&[...state.used,...state.excluded.B,...state.excluded.R].some(c=>!ids.includes(c)))throw Error('Incomplete declared catalog');
+ const actor=state.next.side;
+ if(!validList(candidates,12)||!candidates.length||candidates.some(c=>!ids.includes(c)||!state.allowed(c)))throw Error('Explicit legal candidates required');
+ if(!Array.isArray(goals)||!goals.length||goals.length>4||!unique(goals.map(g=>g?.id))||goals.some(g=>!g||!text(g.id)||!['secure','deny'].includes(g.kind)||!validList(g.cards,5)||!g.cards.length||g.cards.some(c=>!ids.includes(c))||!Number.isInteger(g.deadlineStep)||g.deadlineStep<=actions.length||g.deadlineStep>20))throw Error('Invalid portfolio goals');
+ const required=goals.filter(g=>g.required===true).map(g=>({...g,target:g.kind==='secure'?actor:other(actor)}));
+ if(!required.length)return {status:'no_required_goals',actor,rows:candidates.map(id=>({id,status:'not_requested',nodes:0,cutoff:false,line:[]}))};
+ const relevant=new Set(required.flatMap(g=>g.cards));
+ // Freeze each outcome at its own deadline. Later picks cannot retroactively
+ // rescue a failed secure goal or invalidate a completed deny goal.
+ function outcomes(seq,st){
+  return required.map(g=>{
+   const prefix=seq.length>g.deadlineStep?seq.slice(0,g.deadlineStep):seq;
+   const gs=prefix===seq?st:draftState({format,history,firstSide,actions:prefix});
+   const end=terminal(gs,prefix,g,format,history);
+   return {id:g.id,status:end?resultFor(end,g):'pending'};
+  });
+ }
+ const rows=candidates.map(id=>{
+  let nodes=0,cutoff=false;
+  const cache=new Map();
+  function walk(seq,depth){
+   const st=draftState({format,history,firstSide,actions:seq});
+   const values=outcomes(seq,st);
+   if(values.some(x=>x.status==='failure'))return {status:'failure',line:[],outcomes:values};
+   if(values.every(x=>x.status==='success'))return {status:'success',line:[],outcomes:values};
+   if(depth===0||nodes>=nodeLimit||!st.next){cutoff=true;return {status:'unknown',line:[],outcomes:values};}
+   const key=JSON.stringify(seq);
+   if(cache.has(key))return cache.get(key);
+   nodes++;
+   const legal=ids.filter(c=>st.allowed(c)).sort((a,b)=>Number(relevant.has(b))-Number(relevant.has(a))||a.localeCompare(b));
+   const wanted=st.next.side===actor?'success':'failure';
+   let unknown=false,example=null;
+   for(const c of legal){
+    const child=walk([...seq,c],depth-1);
+    const result={...child,line:[{side:st.next.side,kind:st.next.kind,champion:c},...child.line]};
+    if(child.status===wanted){cache.set(key,result);return result;}
+    if(child.status==='unknown')unknown=true;
+    else if(!example)example=result;
+    if(nodes>=nodeLimit){cutoff=true;unknown=true;break;}
+   }
+   if(unknown||!example||!catalogComplete)return {status:'unknown',line:[],outcomes:values};
+   cache.set(key,example);return example;
+  }
+  const result=walk([...actions,id],maxDepth);
+  // On incomplete catalogs, even an existential line may rely on unexamined
+  // opposing branches. Do not label a scoped result a universal guarantee.
+  return {id,...result,status:catalogComplete?result.status:'unknown',scopedStatus:result.status,nodes,cutoff};
+ });
+ return {status:'joint_tactical_goals_only',actor,required:required.map(g=>g.id),catalogComplete,rows,
+  notes:['All required goals share a continuation. Optional goals are not included.','Success means the actor can force all required card goals within the modeled legal space; failure means opposition can prevent at least one.','Example line is a witness, not a complete policy. Roster readiness and strategic superiority are not jointly proven.']};
+}
