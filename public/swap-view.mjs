@@ -1,11 +1,13 @@
 import {$,el,table} from './ui.mjs';
 import {ROLES} from '../src/tiers.mjs';
 import {swapOptions,candidateReadiness} from '../src/swap-options.mjs';
+import {renderProcessEvidence,initProcessPanel} from './process-view.mjs';
 const labels={top:'탑',jng:'정글',mid:'미드',bot:'바텀',sup:'서포터'};
 const statusLabels={unknown:'미확인',ready:'수행 가능',conditional:'조건부',unavailable:'수행 불가'};
 const rosters={B:{},R:{}},current={B:{},R:{}},watchlists={B:[],R:[]},readiness=new Map();
 const key=(version,side,player,role,champion)=>JSON.stringify([version,side,player,role,champion]);
 let last=null;
+export function initSwapProcess(){initProcessPanel(refreshSwapPanel);}
 function select(options,value,label){
  const s=el('select');s.setAttribute('aria-label',label);
  for(const [v,name] of options){const o=el('option',name);o.value=v;s.append(o);}
@@ -15,7 +17,7 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
  last={state,version,tierData,obsReport,officialCatalog,catalog};
  const side=$('swapSide').value,picks=state.picks[side],roster=rosters[side];
  const target=$('swapInputs');target.replaceChildren();
- const result=$('swapResult');result.replaceChildren();
+ const result=$('swapResult');result.replaceChildren();$('processResult').replaceChildren();
  const extra=new Map(tierData.map(x=>[x.id,x]));
  const watched=watchlists[side].filter(c=>catalog.includes(c)&&!picks.includes(c));
  const cards=[...picks,...watched];
@@ -93,6 +95,7 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
      result.append(el('h3','이번 픽 후보별 배치 가능성'),table(['챔피언','수행 확인 배치','조건부 배치','수행 불가 배치','미선택 슬롯'],candidates.map(c=>[c.champion,c.ready,c.conditional,c.excluded,c.remainingSlots])));
      result.append(el('p','현재 픽과의 즉시 배치 가능성만 비교합니다. 배치 수는 전략적 우위 또는 추천 순위가 아닙니다.','note'));}
    }
+   renderProcessEvidence({side,state,current,ready:q.ready});
    result.append(el('p','수행 가능은 입력한 선수·포지션·챔피언에 대한 확인이며 승리 전략의 우위를 뜻하지 않습니다. 미선택 슬롯의 완성 가능성과 상대 대응은 별도입니다.','note'));
   }catch(e){$('swapStatus').textContent=e.message;}
  }
