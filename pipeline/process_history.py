@@ -24,10 +24,11 @@ def keys(r,role):
 
 PRIORS={"team":10,"player":15,"shared":20,"role":20,"patch":25,"familiarity":30,"matchup":30}
 
-def history(rows,metric,scales,half_life=180,delay=3):
+def history(rows,metric,scales,half_life=180,delay=3,snapshot_day=None):
     """Train scales fixed outside; current-game target only used in delayed queue."""
     if delay<1:raise ValueError("Positive delay required")
     h=History(half_life);q=deque();out={}
+    if snapshot_day is not None:rows=[r for r in rows if r['day']<snapshot_day]
     for day,group in groupby(sorted(rows,key=lambda r:(r["day"],r["id"])),key=lambda r:r["day"]):
         d=date.fromisoformat(day).toordinal()
         while q and q[0][0]+delay<=d:
@@ -53,6 +54,12 @@ def history(rows,metric,scales,half_life=180,delay=3):
                     residual=z-f["side"] if family in ("team","player") else z-baseline
                     pending.extend((key,s*residual) for key,s in entries)
         q.append((d,pending))
+    if snapshot_day is not None:
+        d=date.fromisoformat(snapshot_day).toordinal()
+        while q and q[0][0]+delay<=d:
+            played,entries=q.popleft()
+            for key,v in entries:h.add(key,played,v,1)
+        return out,h
     return out
 
 def self_test():
@@ -64,5 +71,9 @@ def self_test():
     assert a["a","top"]==b["a","top"]==a["b","top"]
     assert a["c","top"]!=b["c","top"]
     assert a["c","mid"]["role_support"]==0
+    _,h=history([r,s,t],"gold15",dict.fromkeys(ROLES,100),snapshot_day="2026-01-04")
+    assert h.read(("role","top","A"),date.fromisoformat("2026-01-04").toordinal())[1]==2
+    _,h=history([r,s,t],"gold15",dict.fromkeys(ROLES,100),snapshot_day="2026-01-03")
+    assert not h.data
     print("PROCESS_HISTORY_TEST passed")
 if __name__=="__main__":self_test()
