@@ -40,7 +40,7 @@ def keys(r):
         match.append((("matchup",role,lo,hi),1 if b==lo else -1))
     return context,champ,match
 
-def build(rows,half_life=90,update=True,freeze_day=None,delay_days=1):
+def build(rows,half_life=90,update=True,freeze_day=None,delay_days=1,observer=None):
     """Results enter history after each complete date group.
     With freeze_day, no outcome at or after that date enters history.
     delay_days is minimum calendar-day age before an outcome is visible."""
@@ -69,6 +69,8 @@ def build(rows,half_life=90,update=True,freeze_day=None,delay_days=1):
                 f[family]=sum(s*hist.mean(k,day,prior) for k,s in selected)/5
                 f[family+"_support"]=sum(hist.read(k,day)[1] for k,s in selected)/max(1,len(selected))
             result[r["id"]]=f
+            if observer is not None:
+                observer({k:r[k] for k in ("id","day","patch","region","blue","red","B","R","players")},hist,day,{k:f[k] for k in ("side","team","player")})
             residual=r["y"]-base
             pending.append((context,champ+match,residual,r["y"]-.5))
         if update and (freeze_day is None or daystr<freeze_day):
