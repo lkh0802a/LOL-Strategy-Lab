@@ -19,6 +19,12 @@ def number(v):
     try:x=float(v)
     except (ValueError,TypeError):return None
     return x if math.isfinite(x) else None
+def outcome(v):
+    s=str(v).strip().casefold()
+    if s in ("1","1.0","win","won","victory","true","w"):return 1.
+    if s in ("0","0.0","loss","lose","lost","defeat","false","l"):return 0.
+    return None
+
 def side(s):
     return {"blue":"B","red":"R","b":"B","r":"R"}.get(str(s).strip().lower())
 def role(s):
@@ -36,10 +42,10 @@ def normalize(gid,p,t,names,year):
     if any(x["date"][:10]!=day.isoformat() or x["league"]!=b["league"] for x in p+t):return None,"metadata"
     patch=patch_key(b["patch"],year)
     if patch is None or any(patch_key(x["patch"],year)!=patch for x in p+t):return None,"patch"
-    outcomes={s:number(x["result"]) for s,x in tt.items()}
+    outcomes={s:outcome(x["result"]) for s,x in tt.items()}
     if set(outcomes.values())!={0.,1.}:return None,"outcomes"
     if not b["team_name"] or not a["team_name"] or b["team_name"]==a["team_name"]:return None,"teams"
-    if any(x["team_name"]!=tt[s]["team_name"] or number(x["result"])!=outcomes[s] for (s,r),x in pp.items()):return None,"player_team_result"
+    if any(x["team_name"]!=tt[s]["team_name"] or outcome(x["result"])!=outcomes[s] for (s,r),x in pp.items()):return None,"player_team_result"
     champs={(s,r):names.get(normalize_name(x["champion"])) for (s,r),x in pp.items()}
     if None in champs.values() or len(set(champs.values()))!=10:return None,"champions"
     targets={}
