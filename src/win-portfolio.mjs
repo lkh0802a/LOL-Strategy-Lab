@@ -1,5 +1,6 @@
 import {generateWinPlans,generateDraftWinPlans} from './win-plan.mjs';
 import {assessResources} from './resources.mjs';
+import {analyzeGrowth} from './growth.mjs';
 
 const SIDES=['B','R'],ROLES=['support','defense','opportunity','fallback'];
 const text=x=>typeof x==='string'&&x.trim().length>0;
@@ -57,11 +58,23 @@ function build(report,cases,links,maxPortfolios){
  if(!integer(maxPortfolios)||maxPortfolios<1||maxPortfolios>96)throw Error('Invalid portfolio limit');
  if(!links||typeof links!=='object'||Array.isArray(links)||Object.keys(links).some(s=>!SIDES.includes(s)))throw Error('Invalid portfolio links');
  const result={};
+ // Mirror the validated growth-derived conditions in assessComposition.
+ const contexts=cases.map(c=>{
+  const growth=c.assessment.growth;
+  const derived=growth?analyzeGrowth({previous:growth.previous??null,current:growth.current,rules:growth.rules??[]}):null;
+  const conditions=derived?Object.fromEntries((growth.rules??[]).map(r=>[r.condition,derived.current.conditions[r.condition]??null])):{};
+  return {id:c.id,strategies:Object.fromEntries(SIDES.map(s=>[s,{...c.assessment.teams[s].strategy,conditions:{...c.assessment.teams[s].strategy.conditions,...conditions}}]))};
+ });
  for(const side of SIDES){
   const team=report.teams[side],relations=links[side]??[];
   validateLinks(relations,team.plans);
   const plans=new Map(team.plans.map(p=>[p.id,p]));
-  const rows=[],coverage=[];
+  const rows=[],coverage=[],cache=new Map();
+  function commitments(c,ids){
+   const key=JSON.stringify([c.id,[...ids].sort()]);
+   if(!cache.has(key))cache.set(key,reviewJointCommitments({strategy:c.strategies[side],planIds:[...ids].sort()}));
+   return cache.get(key);
+  }
   // One support and one defense at most. Opportunities/fallbacks are options,
   // not simultaneously committed resources. No implicit assignment of roles.
   for(const base of team.portfolios){
@@ -82,15 +95,14 @@ function build(report,cases,links,maxPortfolios){
      return {id:p.id,role:l.role,basis:l.basis,intent:p.status,sharedDependencies:[...new Set(selected.flatMap(a=>intersects(a.dependencies,p.dependencies)))],sharedPaths:[...new Set(selected.flatMap(a=>intersects(a.requiredPaths,p.requiredPaths)))],
       preExecutionFallback:l.role==='fallback'?base.fallbackCandidates.find(f=>f.id===p.id)??null:null};
     });
-    const scenarioReviews=cases.map(c=>{
-     const strategy=c.assessment.teams[side].strategy;
-     const committed=reviewJointCommitments({strategy,planIds});
+    const scenarioReviews=contexts.map(c=>{
+     const committed=commitments(c,planIds);
      // Reusing the exact same resource plan across strategy labels is allowed
      // only as shared work, not independent gains or two executions.
      const sharedPlans=planIds.filter(id=>selected.filter(p=>p.resourcePlans.includes(id)).length>1);
      const opportunities=alternatives.filter(a=>a.role==='opportunity').map(a=>{
       const p=plans.get(a.id);
-      const additional=reviewJointCommitments({strategy,planIds:[...new Set([...planIds,...p.resourcePlans])]});
+      const additional=commitments(c,[...new Set([...planIds,...p.resourcePlans])]);
       return {id:a.id,status:p.status==='candidate_for_review'?additional.status:'objective_unresolved',commitments:additional};
      });
      return {id:c.id,committed,sharedPlans,opportunities};
