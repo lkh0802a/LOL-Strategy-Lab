@@ -90,7 +90,7 @@ export function guardDraft({catalog,catalogComplete=false,format='normal',histor
   return v;
  }
  const value=solve(actions.length,counts,initial);
- const candidates=[];
+ const candidates=[],branches=[];
  if(compare&&state.next){
   const action=state.next;
   // Compare all legal first actions, sharing the same transposition cache and budget.
@@ -99,7 +99,28 @@ export function guardDraft({catalog,catalogComplete=false,format='normal',histor
    const next=[...counts];next[i]--;
    const held=action.side===own&&action.kind==='pick'?[...initial,g.mask].sort((a,b)=>a-b):initial;
    const v=action.side===own&&action.kind==='pick'&&!g.mask?-1:solve(actions.length+1,next,held);
-   for(const champion of g.cards)candidates.push({champion,status:v===1?'guaranteed':v===-1?'deniable':'unknown',confirmedRoles:ROLES.filter(r=>g.mask&bit(r))});
+   const rows=g.cards.map(champion=>({champion,status:v===1?'guaranteed':v===-1?'deniable':'unknown',...(readinessMode==='confirmed'?{confirmedRoles:ROLES.filter(r=>g.mask&bit(r))}:{assumedRoles:ROLES.filter(r=>g.mask&bit(r))}),exampleReply:null}));
+   candidates.push(...rows);branches.push({i,next,held,v,rows});
+  }
+  // Only show a concrete next action when it witnesses an existential
+  // result. Finish all root classifications first; witness extraction
+  // cannot consume the budget before another root is evaluated.
+  const replyStep=actions.length+1,reply=state.order[replyStep];
+  if(reply)for(const branch of branches){
+   const {i,next,held,v,rows}=branch,isOwn=reply.side===own;
+   if(!v||held.length===5||isOwn&&v!==1||!isOwn&&v!==-1)continue;
+   for(let j=0;j<groups.length;j++){
+    const g=groups[j];
+    if(!next[j]||reply.kind==='pick'&&!g[reply.side]||isOwn&&reply.kind==='pick'&&!g.mask)continue;
+    const remain=[...next];remain[j]--;
+    const h=isOwn&&reply.kind==='pick'?[...held,g.mask].sort((a,b)=>a-b):held;
+    if(solve(replyStep+1,remain,h)!==v)continue;
+    for(const row of rows){
+     const champion=g.cards.find(c=>c!==row.champion);
+     if(champion)row.exampleReply={champion,side:reply.side,kind:reply.kind,status:row.status};
+    }
+    break;
+   }
   }
  }
  candidates.sort((a,b)=>a.champion.localeCompare(b.champion));
