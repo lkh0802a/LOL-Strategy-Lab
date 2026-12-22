@@ -36,10 +36,10 @@ export function buildPairIndex(matches,{league='',patch='',beforeDay=null,exclud
  }
  return {sample,first,last,league,patch,beforeDay,ally,enemy};
 }
-export function analyzeDraftEvidence({actions=[],history=[],format='normal',index,atlas=null,version=null,catalog=[]}){
+export function analyzeDraftEvidence({actions=[],history=[],format='normal',firstSide='B',index,atlas=null,version=null,catalog=[]}){
  if(!index||!(index.ally instanceof Map)||!(index.enemy instanceof Map))throw Error('관측 색인 필요');
  if(!Array.isArray(catalog)||new Set(catalog).size!==catalog.length)throw Error('후보 목록 오류');
- const state=draftState({actions,history,format});
+ const state=draftState({actions,history,format,firstSide});
  const validAtlas=atlas!==null&&version!==null&&atlas.version===version;
  const lookup=new Map(validAtlas?atlas.rows.map(r=>[r.name,r]):[]);
  const links=validAtlas?(atlas.links??[]):[];
