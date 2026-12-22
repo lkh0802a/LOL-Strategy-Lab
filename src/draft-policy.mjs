@@ -59,6 +59,14 @@ export function buildStrategicTiers(result,policy={}){
   if(!groups.length)add('resource:'+metric+':missing','resource_unavailable',{metric});
   else for(const g of groups)add('resource:'+metric+':'+responseKey(g),'matched_resource',{metric,response:responseKey(g),opponent:g.opponent,opponentReadiness:g.opponentReadiness});
  }
+ // Explicitly requested opponent assignments with no confirmed own sample
+ // must not vanish from the resource coverage denominator.
+ if(result.scenarioGeneration?.status==='matched_opponent_sample'){
+  for(const [i,g] of result.scenarioGeneration.coverage.entries()){
+   if(!groups.some(x=>['top','jng','mid','bot','sup'].every(r=>x.opponent?.[r]===g.opponent?.[r])))
+    for(const metric of p.resourceMetrics)add('resource:'+metric+':unsampled:'+i,'resource_unavailable',{metric,opponent:g.opponent});
+  }
+ }
  const rows=result.rows.map(r=>{
   const o=opp.get(r.id),gate=classify(r,o),evidence={};
   for(const a of axes){
