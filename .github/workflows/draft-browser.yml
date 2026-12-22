@@ -1,0 +1,25 @@
+name: Draft Lab browser smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'public/draft*'
+      - 'public/swap-view.mjs'
+      - 'src/draft.mjs'
+      - 'src/swap-options.mjs'
+      - 'server.mjs'
+      - 'scripts/draft-browser-smoke.mjs'
+      - '.github/workflows/draft-browser.yml'
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/draft-browser-smoke.mjs
