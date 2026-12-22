@@ -6,6 +6,7 @@ on:
     paths:
       - pipeline/draft_choice_meta.py
       - pipeline/draft_choice_backtest.py
+      - src/choice-evidence.mjs
       - .github/workflows/draft-choice-meta.yml
 jobs:
   evaluate:
@@ -21,8 +22,14 @@ jobs:
           python-version: '3.12'
       - run: pip install numpy pyarrow
       - run: python pipeline/draft_choice_meta.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --input-type=module -e "import {readFileSync} from 'node:fs'; import {loadChoiceBundle} from './src/choice-evidence.mjs'; const b=loadChoiceBundle(JSON.parse(readFileSync('runtime/draft-choice-meta/choice-bundle.json','utf8'))); console.log('CHOICE_JS_PARITY passed',b.sourceThrough);"
       - uses: actions/upload-artifact@v4
         with:
           name: draft-choice-meta
-          path: runtime/draft-choice-meta/report.json
+          path: |
+            runtime/draft-choice-meta/report.json
+            runtime/draft-choice-meta/choice-bundle.json
           if-no-files-found: error
