@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {swapOptions} from '../src/swap-options.mjs';
+import {swapOptions,candidateReadiness} from '../src/swap-options.mjs';
 const picks=['A','B'],roster={top:'t',mid:'m'},allowed={A:['top','mid'],B:['top','mid']},current={top:'A',mid:'B'};
 const e=(player,role,champion,status='ready')=>({player,role,champion,status});
 const baseline=[e('t','top','A'),e('m','mid','B'),e('m','mid','A')];
@@ -30,4 +30,11 @@ test('explicit role constraints and duplicate player validation',()=>{
  assert.equal(swapOptions({picks:['A'],allowed:{A:[]}}).conditional.length,0);
  assert.throws(()=>swapOptions({picks,roster:{top:'t',mid:'t'}}));
  assert.throws(()=>swapOptions({picks,readiness:[...baseline,baseline[0]]}));
+});
+
+test('pre-pick candidate readiness preserves unknown and unavailable separately',()=>{
+ const q=candidateReadiness({picks:['A'],roster,readiness:[e('t','top','A'),e('m','mid','B'),e('m','mid','C','unavailable')],
+  allowed:{A:['top'],B:['mid'],C:['mid'],D:['mid']},current:{top:'A'},candidates:['B','C','D']});
+ assert.deepEqual(q.map(x=>x.status),['ready','blocked','conditional']);
+ assert.equal(q[0].remainingSlots,3);
 });
