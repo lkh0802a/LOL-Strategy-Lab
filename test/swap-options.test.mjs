@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {swapOptions,candidateReadiness} from '../src/swap-options.mjs';
+import {swapOptions,candidateReadiness,swapScenarioGrid} from '../src/swap-options.mjs';
 const picks=['A','B'],roster={top:'t',mid:'m'},allowed={A:['top','mid'],B:['top','mid']},current={top:'A',mid:'B'};
 const e=(player,role,champion,status='ready')=>({player,role,champion,status});
 const baseline=[e('t','top','A'),e('m','mid','B'),e('m','mid','A')];
@@ -47,4 +47,18 @@ test('flexibility counts only distinct roles in executable joint assignments',()
  const ready=swapOptions({picks,roster,allowed,current,readiness:[...baseline,e('t','top','B')]});
  assert.equal(ready.flexibility.A.confirmedFlex,true);
  assert.equal(ready.flexibility.A.conditionalFlex,false);
+});
+
+test('scenario grid separates confirmed and conditional opponent responses',()=>{
+ const own={picks,roster,allowed,current,readiness:baseline};
+ const opponent={picks:['C','D'],roster,allowed:{C:['top','mid'],D:['top','mid']},readiness:[e('t','top','C'),e('m','mid','D'),e('t','top','D','unavailable')]};
+ const q=swapScenarioGrid({own,opponent});
+ assert.equal(q.currentStatus,'ready');
+ assert.equal(q.ready.length,1);
+ assert.equal(q.conditional.length,1);
+ assert.equal(q.opponentGroups.length,1);
+ assert.equal(q.opponentGroups[0].ready.length,1);
+ assert.equal(q.opponentGroups[0].conditional.length,0);
+ assert.equal(q.excludedOpponent,1);
+ assert.throws(()=>swapScenarioGrid({own,opponent:own}));
 });
