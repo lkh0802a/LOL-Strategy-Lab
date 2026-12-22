@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {assessIngameState} from '../src/ingame-state.mjs';
+import {reviewIngameActions} from '../src/ingame-actions.mjs';
+test('gold does not determine power; local action survives overall disadvantage',()=>{
+ const roles=['top','jng','mid','bot','sup'];
+ const team=(offset,totalGold)=>({totalGold,players:roles.map((role,i)=>({role,champion:String(offset+i)}))});
+ const growth={current:{version:'16.4.1',at:600,teams:{B:team(1,10000),R:team(6,12000)}}};
+ const input={growth,side:'B',asOf:600,power:[{dimension:'overall',direction:'behind',context:'map',source:'review',knownAt:600},{dimension:'local',direction:'ahead',context:'top',source:'review',knownAt:600}],facts:[{id:'access',value:true,source:'visible',knownAt:600},{id:'enemy_arrives',value:false,source:'visible',knownAt:600}]};
+ const state=assessIngameState(input);
+ assert.equal(state.resources.teamGold,-2000);
+ assert.equal(state.assessments.effective.direction,'unknown');
+ assert.equal(state.regime,'uncertain');
+ const action={id:'top',kind:'gank',purposes:['create'],theories:['allocation'],actors:['1','2'],requires:['access'],stopIf:['enemy_arrives'],paths:[]};
+ assert.equal(reviewIngameActions({state,actions:[action]}).rows[0].status,'reviewable');
+ assert.equal(reviewIngameActions({state,actions:[action]}).rows[1].kind,'wait');
+ assert.equal(reviewIngameActions({state:{...state,facts:{access:true,enemy_arrives:true}},actions:[action]}).rows[0].status,'stop');
+ assert.equal(reviewIngameActions({state:{...state,facts:{access:true}},actions:[action]}).rows[0].status,'unresolved');
+ assert.throws(()=>assessIngameState({...input,facts:[{id:'future',value:true,source:'replay',knownAt:601}]}));
+});
