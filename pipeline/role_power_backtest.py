@@ -52,9 +52,10 @@ def run():
             names=vec.get_feature_names_out()
             proficiency=np.asarray([k.startswith("playerRoleChamp:") for k in names])
             shared_proficiency=np.asarray([k.startswith("playerChamp:") for k in names])
-            profiles=((1.,1.),(4.,1.),(16.,1.),(4.,4.),(16.,4.)) if mode=="hierarchical" else tuple((v,1.) for v in ((1.,4.,16.) if proficiency.any() else (1.,)))
+            profiles=((1.,1.),(4.,1.),(16.,1.),(4.,4.),(16.,4.)) if mode in ("hierarchical","interaction") else tuple((v,1.) for v in ((1.,4.,16.) if proficiency.any() else (1.,)))
+            pairs=np.asarray([k.startswith("rolePair:") for k in names])
             for multiplier,shared_multiplier in profiles:
-                weights=np.where(proficiency,1./np.sqrt(multiplier),np.where(shared_proficiency,1./np.sqrt(shared_multiplier),1.))
+                weights=np.where(proficiency,1./np.sqrt(multiplier),np.where(shared_proficiency,1./np.sqrt(shared_multiplier),np.where(pairs,0.5,1.)))
                 train=xx[0].multiply(weights).tocsr()
                 val=xx[1].multiply(weights).tocsr()
                 for alpha in (3.,30.,300.):
@@ -88,6 +89,8 @@ def run():
         exported[metric]={**packs[chosen],"support":support(samples[0])}
         baseline=min(("context","shared","role","patch","matchup"),key=lambda m:result[m]["validationNormalizedMAE"])
         challenger=min(("proficiency","proficiency_matchup"),key=lambda m:result[m]["validationNormalizedMAE"])
+        interaction_delta=test_errors["interaction"]-test_errors["hierarchical"]
+        interaction_report={"baseline":"hierarchical","validationDelta":result["interaction"]["validationNormalizedMAE"]-result["hierarchical"]["validationNormalizedMAE"],"testDelta":float(interaction_delta.mean()),"byRole":{role:float(interaction_delta[np.asarray([p==role for _,_,p,_ in samples[2]])].mean()) for role in ROLES},"pairPenaltyMultiplier":4.0}
         hierarchy_delta=test_errors["hierarchical"]-test_errors[challenger]
         report_hierarchy={"baseline":challenger,"validationDelta":result["hierarchical"]["validationNormalizedMAE"]-result[challenger]["validationNormalizedMAE"],"testDelta":float(hierarchy_delta.mean()),"supportStrata":{name:{"n":int(keep.sum()),"delta":float(hierarchy_delta[keep].mean()) if keep.any() else None} for name,keep in (("zero",test_support==0),("oneToFour",(test_support>=1)&(test_support<5)),("fivePlus",test_support>=5))}}
         delta=test_errors[challenger]-test_errors[baseline]
@@ -100,7 +103,7 @@ def run():
         for _ in range(1000):
             ix=rng.integers(0,len(unique_days),len(unique_days))
             boot.append(float(sums[ix].sum()/ns[ix].sum()))
-        report["metrics"][metric]={"scale":scale,"models":result,"selectedByValidation":chosen,"hierarchyComparison":report_hierarchy,
+        report["metrics"][metric]={"scale":scale,"models":result,"selectedByValidation":chosen,"hierarchyComparison":report_hierarchy,"interactionComparison":interaction_report,
             "proficiencyComparison":{"baseline":baseline,"challenger":challenger,
                 "validationDelta":result[challenger]["validationNormalizedMAE"]-result[baseline]["validationNormalizedMAE"],
                 "testDelta":float(delta.mean()),"dateClusterBootstrap95":np.quantile(boot,[.025,.975]).tolist(),
@@ -114,6 +117,7 @@ def run():
     test=scorer.estimate(example,dict(zip(ROLES,example["B"])),dict(zip(ROLES,example["R"])))
     if any(v["status"]!="estimated" for v in test["roles"].values()):raise ValueError("Incomplete bundle estimate")
     report["bundle"]={"portableParity":"passed","selected":{k:v["mode"] for k,v in exported.items()},"sourceThrough":bundle["sourceThrough"]}
+    print("INTERACTION_COMPARISON "+json.dumps({k:v["interactionComparison"] for k,v in report["metrics"].items()}))
     print("HIERARCHY_COMPARISON "+json.dumps({k:v["hierarchyComparison"] for k,v in report["metrics"].items()}))
     print("PROFICIENCY_COMPARISON "+json.dumps({k:v["proficiencyComparison"] for k,v in report["metrics"].items()}))
     print("ROLE_POWER_BUNDLE_REPORT "+json.dumps(report["bundle"]))
