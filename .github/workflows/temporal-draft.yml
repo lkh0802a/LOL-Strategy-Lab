@@ -1,0 +1,29 @@
+name: Temporal draft research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - pipeline/temporal_draft.py
+      - pipeline/temporal_draft_backtest.py
+      - .github/workflows/temporal-draft.yml
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy scikit-learn
+      - run: python pipeline/temporal_draft.py
+      - run: python pipeline/temporal_draft_backtest.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: temporal-draft-report
+          path: runtime/temporal-draft/report.json
+          if-no-files-found: error
