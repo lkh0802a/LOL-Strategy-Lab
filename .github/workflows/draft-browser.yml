@@ -6,6 +6,8 @@ on:
     paths:
       - 'public/draft*'
       - 'public/swap-view.mjs'
+      - 'public/process-view.mjs'
+      - 'src/process-evidence.mjs'
       - 'src/draft.mjs'
       - 'src/swap-options.mjs'
       - 'server.mjs'
