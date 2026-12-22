@@ -1,0 +1,27 @@
+name: Turret plating regime research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - pipeline/plate_regime_backtest.py
+      - .github/workflows/plate-regime.yml
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy scikit-learn
+      - run: python pipeline/plate_regime_backtest.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plate-regime
+          path: runtime/plate-regime/report.json
+          if-no-files-found: error
