@@ -11,6 +11,7 @@ on:
       - 'src/draft.mjs'
       - 'src/swap-options.mjs'
       - 'src/roster-completion.mjs'
+      - 'src/roster-draft-guard.mjs'
       - 'src/series-readiness.mjs'
       - 'src/series.mjs'
       - 'server.mjs'
