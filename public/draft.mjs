@@ -10,7 +10,7 @@ import {compareDecisionContext} from '../src/decision-context.mjs';
 import {renderDecision} from './decision-view.mjs';
 import {compareMeta} from '../src/meta-evolution.mjs';
 import {renderMeta} from './meta-view.mjs';
-import {renderSwapPanel,refreshSwapPanel,clearSwapRoster} from './swap-view.mjs';
+import {renderSwapPanel,refreshSwapPanel,clearSwapRoster,initSwapProcess} from './swap-view.mjs';
 let obsReport=null,officialCatalog=null,atlas=null,pairMatches=null,pairIndex=null,pairRequest=0;
 let actions=[],history=[],format='normal',firstSide='B',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[],appliedSeries=null;
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
@@ -31,6 +31,7 @@ function renderTiers(){
 }
 function renderSwaps(){renderSwapPanel({state:draftState({format,history,firstSide,actions}),version:catalogVersion,tierData,obsReport,officialCatalog,catalog});}
 $('swapSide').onchange=refreshSwapPanel;
+initSwapProcess();
 $('swapClear').onclick=handle(()=>{if(confirm('현재 팀의 선수 및 숙련도 입력을 초기화할까요?'))clearSwapRoster();},'swapStatus');
 function clearRecommendation(){ $('recommendSummary').replaceChildren();$('recommendOutput').textContent='';$('recommendStatus').textContent=''; }
 function clearSeries(){ $('seriesSummary').replaceChildren();$('seriesOutput').textContent='';$('seriesStatus').textContent=''; }
