@@ -1,10 +1,10 @@
 import {draftState} from './draft.mjs';
-export function observedCandidates({report,catalog,league,patch,role=null,format='normal',history=[],actions=[]}){
+export function observedCandidates({report,catalog,league,patch,role=null,format='normal',history=[],actions=[],firstSide='B'}){
  if(!Array.isArray(report?.observations)||!Array.isArray(catalog?.champions)||catalog.patch!==report.catalogVersion)throw Error('자료 버전 불일치');
  if(!['top','jng','mid','bot','sup',null].includes(role))throw Error('포지션 오류');
  const sample=report.leaguePatchCounts.find(x=>x.league===league&&x.patch===patch);
  if(!sample)throw Error('선택 리그·패치의 관측 자료 없음');
- const state=draftState({format,history,actions});
+ const state=draftState({format,history,actions,firstSide});
  const eligible=catalog.champions.filter(c=>state.allowed(c.name));
  const rows=eligible.map(c=>{
   const obs=report.observations.filter(x=>x.champion===c.key&&x.league===league&&x.patch===patch&&(role===null||role===x.role));
