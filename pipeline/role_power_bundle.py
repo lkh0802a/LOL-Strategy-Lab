@@ -5,7 +5,7 @@ from competitive_backtest import ROLES
 from process_backtest import features
 
 METRICS=("gold","xp","cs")
-MODES=("context","shared","role","patch","matchup","proficiency","proficiency_matchup","hierarchical")
+MODES=("context","shared","role","patch","matchup","proficiency","proficiency_matchup","hierarchical","interaction")
 
 def row_features(r,role,mode):
     if role not in ROLES or mode not in MODES:raise ValueError("Invalid role or mode")
@@ -18,15 +18,24 @@ def row_features(r,role,mode):
         pid=r["players"].get((side,role))
         if pid:f["focalPlayer:"+role+":"+pid]=sign
         if mode!="context":f["champ:"+c]=sign
-        if mode in ("role","patch","matchup","proficiency","proficiency_matchup","hierarchical"):f["roleChamp:"+role+":"+c]=sign
-        if mode in ("patch","matchup","proficiency","proficiency_matchup","hierarchical"):f["patchRoleChamp:"+r["day"][:4]+":"+r["patch"]+":"+role+":"+c]=sign
-        if pid and mode in ("proficiency","proficiency_matchup","hierarchical"):f["playerRoleChamp:"+pid+":"+role+":"+c]=sign
-        if pid and mode=="hierarchical":
+        if mode in ("role","patch","matchup","proficiency","proficiency_matchup","hierarchical","interaction"):f["roleChamp:"+role+":"+c]=sign
+        if mode in ("patch","matchup","proficiency","proficiency_matchup","hierarchical","interaction"):f["patchRoleChamp:"+r["day"][:4]+":"+r["patch"]+":"+role+":"+c]=sign
+        if pid and mode in ("proficiency","proficiency_matchup","hierarchical","interaction"):f["playerRoleChamp:"+pid+":"+role+":"+c]=sign
+        if pid and mode in ("hierarchical","interaction"):
             f["playerChamp:"+pid+":"+c]=sign
             f["playerGlobal:"+pid]=sign
-    if mode in ("matchup","proficiency_matchup","hierarchical"):
+    if mode in ("matchup","proficiency_matchup","hierarchical","interaction"):
         b,a=r["B"][i],r["R"][i];lo,hi=sorted((b,a))
         f["matchup:"+role+":"+lo+":"+hi]=1. if b==lo else -1.
+    if mode=="interaction":
+        partners={"top":("jng",),"jng":("top","mid","sup"),"mid":("jng","sup"),"bot":("sup","jng"),"sup":("bot","jng","mid")}
+        for side,sign in (("B",1),("R",-1)):
+            focal=r[side][i]
+            for partner in partners[role]:
+                other=r[side][ROLES.index(partner)]
+                if other:
+                    key="rolePair:"+role+":"+focal+":"+partner+":"+other
+                    f[key]=f.get(key,0.)+sign
     return f
 
 def portable(vec,model):
