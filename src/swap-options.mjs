@@ -36,3 +36,13 @@ export function swapOptions({picks,roster={},readiness=[],allowed={},current={}}
  visit(0,{},[]);
  return out;
 }
+
+export function candidateReadiness({picks,roster,readiness,allowed,current,candidates}){
+ if(!Array.isArray(candidates)||candidates.length>20||new Set(candidates).size!==candidates.length||candidates.some(c=>!validText(c)||picks.includes(c))||picks.length>=5)throw Error('미선택 후보 오류');
+ return candidates.map(champion=>{
+  const q=swapOptions({picks:[...picks,champion],roster,readiness,allowed,current});
+  return {champion,ready:q.ready.length,conditional:q.conditional.length,excluded:q.excluded.length,
+   status:q.ready.length?'ready':q.conditional.length?'conditional':'blocked',
+   remainingSlots:q.remainingSlots};
+ });
+}
