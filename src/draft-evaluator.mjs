@@ -56,6 +56,14 @@ export function evaluateDraft({draft,teams={},candidates=null,atlas=null,goals=[
  const tactical=goals.map(g=>({id:g.id,required:g.required===true,result:recommendDraft({draft,goal:g,candidates:selected,maxDepth:goalDepth,nodeLimit:goalBudget})}));
  const joint=goals.length?searchGoalPortfolio({draft,goals,candidates:selected,maxDepth:goalDepth,nodeLimit:goalBudget}):null;
  const jointMap=new Map((joint?.rows??[]).map(r=>[r.id,r]));
+ const executable=goals.some(g=>g.required===true)?Object.fromEntries(['confirmed','possible'].map(mode=>[mode,searchGoalPortfolio({draft,goals,candidates:selected,maxDepth:goalDepth,nodeLimit:goalBudget,rosterConstraint:{...team[actor],mode}})])):null;
+ const executableMaps=Object.fromEntries(['confirmed','possible'].map(mode=>[mode,new Map((executable?.[mode].rows??[]).map(r=>[r.id,r]))]));
+ function execution(id){
+  if(!executable)return null;
+  const confirmed=executableMaps.confirmed.get(id),possible=executableMaps.possible.get(id);
+  if(confirmed.status==='success'&&possible.status==='failure')throw Error('Readiness monotonicity violation');
+  return {confirmed,possible,status:confirmed.status==='success'?'confirmed':possible.status==='failure'?'deniable_even_optimistic':confirmed.status==='failure'&&possible.status==='success'?'conditional':'unknown'};
+ }
  const rows=selected.map(id=>{
   const t=tierMap.get(id);
   const after=draftState({format,history,actions:[...actions,id],firstSide});
@@ -76,11 +84,11 @@ export function evaluateDraft({draft,teams={},candidates=null,atlas=null,goals=[
    defense[actor].confirmed==='deniable'?'completion_vulnerable':
    defense[actor].confirmed!=='guaranteed'?'response_unresolved':'constraint_reviewable';
   return {id,status,constraints:{group:t.group,reasons:t.reasons,declaredLayer:t.declaredLayer},
-   completion,defense,mechanics:contextMap.get(id),objectives,jointObjectives:jointMap.get(id)??null,
+   completion,defense,mechanics:contextMap.get(id),objectives,jointObjectives:jointMap.get(id)??null,executableObjectives:execution(id),
    power:null,strategicTier:null,winProbability:null};
  });
  return {status:'integrated_constraint_review',actor,enemy,kind:state.next.kind,phase:tiers.phase,version,baseline,
   coverage:{legal:legal.length,compared:rows.length,catalogComplete,explicit:candidates!==null},
   guardCoverage:Object.fromEntries(sides.map(s=>[s,{confirmed:{nodes:guards[s].confirmed.nodes,limited:guards[s].confirmed.limited??false},possible:{nodes:guards[s].possible.nodes,limited:guards[s].possible.limited??false}}])),
-  rows,winProbability:null,notes:['Static completion is independent for each side; no joint lineup guarantee.','Defense is adversarial completion only, not expected response or tactical superiority.','Individual goal searches are independent; jointObjectives separately tests all required goals together. Neither proves a shared executable roster continuation.','No model power, automatic strategic rank or winner estimate is attached.']};
+  rows,winProbability:null,notes:['Static completion is independent for each side; no joint lineup guarantee.','Defense is adversarial completion only, not expected response or tactical superiority.','Individual goal searches are independent; jointObjectives separately tests all required goals together. executableObjectives tests required goals and own roster completion in the same adversarial continuation; optimistic readiness is not verified competence.','No model power, automatic strategic rank or winner estimate is attached.']};
 }
