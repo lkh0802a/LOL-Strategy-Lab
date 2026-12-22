@@ -65,7 +65,7 @@ def assess(picks,allowed,roster,readiness,evaluate,current=None,evidence=None):
     out["requiresPlayerConfirmation"]=bool(out["conditional"])
     return out
 
-def evaluate_with_scorer(scorer,r,side,picks,allowed,readiness,opponent_lineup,current=None):
+def evaluate_with_scorer(scorer,r,side,picks,allowed,readiness,opponent_lineup,current=None,role_power=None):
     """Own-side role reassessment against an explicitly supplied opponent allocation.
     No assumption that opponent will actually use this allocation."""
     if side not in ("B","R"):raise ValueError("Invalid side")
@@ -85,6 +85,15 @@ def evaluate_with_scorer(scorer,r,side,picks,allowed,readiness,opponent_lineup,c
     roster={role:r["players"].get((side,role)) for role in ROLES}
     result=assess(picks[side],allowed,roster,readiness,evaluate,current,
                   lambda role,c:role_evidence(scorer,r,side,role,c,opponent_lineup.get(role)))
+    if role_power is not None:
+        for category in ("ready","conditional"):
+            for row in result[category]:
+                lineup=row["lineup"]
+                if current is not None and sorted(current.values())==sorted(lineup.values()):
+                    row["resourceTradeoffs"]=role_power.compare(r,side,current,lineup,opponent_lineup)
+                else:
+                    row["resourceTradeoffs"]={"status":"no_comparable_current_assignment"}
+        result["resourceEvidenceUsedForRanking"]=False
     result["opponentScenario"]=opponent_lineup
     result["estimateType"]="exploratory fixed-allocation score; not a validated causal gain"
     return result
@@ -117,5 +126,13 @@ def self_test():
     out=evaluate_with_scorer(scorer,r,"B",{"B":["A"],"R":["C"]},{"A":{"top","mid"}},{("t","top","A"):{"status":"ready"}},{"mid":"C"})
     assert len(out["ready"])==1 and len(out["conditional"])==1
     assert out["ready"][0]["checks"][0]["roleEvidence"]["role"]=="top"
+    class ResourceStub:
+        def compare(self,r,side,current,proposed,opponent):
+            return {"status":"research_only","current":current,"proposed":proposed}
+    ready={("t","top","A"):{"status":"ready"}}
+    q=evaluate_with_scorer(scorer,r,"B",{"B":["A"],"R":["C"]},{"A":{"top","mid"}},ready,{"mid":"C"},current={"top":"A"},role_power=ResourceStub())
+    assert q["ready"][0]["resourceTradeoffs"]["status"]=="research_only"
+    assert q["conditional"][0]["resourceTradeoffs"]["proposed"]=={"mid":"A"}
+    assert q["resourceEvidenceUsedForRanking"] is False
     print("SWAP_SUPPORT_TEST passed")
 if __name__=="__main__":self_test()
