@@ -35,8 +35,8 @@ function extendable(locked,groups,counts,own){
  return states.has(ALL);
 }
 
-export function guardDraft({catalog,catalogComplete=false,format='normal',history=[],actions=[],firstSide='B',own='B',roster={},readiness=[],allowed={},nodeBudget=25000,compare=false}){
- if(!['B','R'].includes(own)||!Array.isArray(catalog)||catalog.length>250||new Set(catalog).size!==catalog.length||catalog.some(c=>typeof c!=='string'||!c.trim())||!Number.isSafeInteger(nodeBudget)||nodeBudget<1||nodeBudget>200000)throw Error('탐색 입력 오류');
+export function guardDraft({catalog,catalogComplete=false,format='normal',history=[],actions=[],firstSide='B',own='B',roster={},readiness=[],allowed={},nodeBudget=25000,compare=false,readinessMode='confirmed'}){
+ if(!['confirmed','possible'].includes(readinessMode)||!['B','R'].includes(own)||!Array.isArray(catalog)||catalog.length>250||new Set(catalog).size!==catalog.length||catalog.some(c=>typeof c!=='string'||!c.trim())||!Number.isSafeInteger(nodeBudget)||nodeBudget<1||nodeBudget>200000)throw Error('탐색 입력 오류');
  if(!catalogComplete)return {status:'unknown',reason:'전체 합법 챔피언 목록 필요',nodes:0,candidates:[]};
  const state=draftState({format,history,actions,firstSide});
  if([...state.used,...state.excluded.B,...state.excluded.R].some(c=>!catalog.includes(c)))throw Error('목록에서 누락된 사용 챔피언');
@@ -46,7 +46,9 @@ export function guardDraft({catalog,catalogComplete=false,format='normal',histor
   if(allowed[c]!=null&&(!Array.isArray(allowed[c])||allowed[c].some(r=>!ROLES.includes(r))))throw Error('역할 제약 오류');
   return ROLES.reduce((m,r)=>{
    const p=roster[r];
-   return typeof p==='string'&&p.trim()&&(allowed[c]==null||allowed[c].includes(r))&&evidence.get(JSON.stringify([p.trim(),r,c]))==='ready'?m|bit(r):m;
+   if(allowed[c]!=null&&!allowed[c].includes(r))return m;
+   const q=typeof p==='string'&&p.trim()?evidence.get(JSON.stringify([p.trim(),r,c]))??'unknown':'unknown';
+   return (readinessMode==='confirmed'?q==='ready':q!=='unavailable')?m|bit(r):m;
   },0);
  }
  const index=new Map();
@@ -102,6 +104,22 @@ export function guardDraft({catalog,catalogComplete=false,format='normal',histor
  }
  candidates.sort((a,b)=>a.champion.localeCompare(b.champion));
  const status=value===1?'guaranteed':value===-1?'deniable':'unknown';
- return {status,nodes,limited,groups:groups.length,candidates,actor:state.next?.side??null,kind:state.next?.kind??null,comparisonComplete:compare&&candidates.every(c=>c.status!=='unknown'),reason:status==='deniable'?'확인된 숙련도만으로는 상대의 모든 합법 대응에 대해 완성을 보장할 수 없음':status==='guaranteed'?'모든 합법 상대 대응에 확인된 구성으로 대응 가능':'탐색 미확정',
-  assumptions:'Opponent may choose any legal card even if bad for their own composition. Only confirmed own readiness counts. Own role reassignment may occur at any later pick. Exact grouped search within node budget; not strategic superiority or predicted opponent action.'};
+ return {status,nodes,limited,readinessMode,groups:groups.length,candidates,actor:state.next?.side??null,kind:state.next?.kind??null,comparisonComplete:compare&&candidates.every(c=>c.status!=='unknown'),reason:status==='deniable'?'확인된 숙련도만으로는 상대의 모든 합법 대응에 대해 완성을 보장할 수 없음':status==='guaranteed'?'모든 합법 상대 대응에 확인된 구성으로 대응 가능':'탐색 미확정',
+  assumptions:'Opponent may choose any legal card even if bad for their own composition. '+(readinessMode==='confirmed'?'Only confirmed own readiness counts. ':'Optimistic scenario treats every non-excluded role as executable; not actual readiness. ')+'Own role reassignment may occur at any later pick. Exact grouped search within node budget; not strategic superiority or predicted opponent action.'};
+}
+
+export function readinessGuard(input){
+ const confirmed=guardDraft({...input,readinessMode:'confirmed'});
+ const possible=guardDraft({...input,readinessMode:'possible'});
+ const classify=(a,b)=>{
+  if(a==='guaranteed'&&b==='deniable')throw Error('숙련도 제약 단조성 위반');
+  if(a==='guaranteed')return 'confirmed';
+  if(b==='deniable')return 'blocked_even_optimistic';
+  if(a==='deniable'&&b==='guaranteed')return 'conditional';
+  return 'unknown';
+ };
+ const map=new Map(possible.candidates.map(c=>[c.champion,c]));
+ return {confirmed,possible,status:classify(confirmed.status,possible.status),
+  candidates:confirmed.candidates.map(c=>({champion:c.champion,confirmed:c.status,possible:map.get(c.champion)?.status??'unknown',
+   status:classify(c.status,map.get(c.champion)?.status??'unknown')}))};
 }
