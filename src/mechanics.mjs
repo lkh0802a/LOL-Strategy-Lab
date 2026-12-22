@@ -1,3 +1,4 @@
+import {broadReviewedProfile} from './reviewed-mechanics-broad.mjs';
 import {additionalReviewedProfile} from './reviewed-mechanics.mjs';
 // Literal source evidence, not a validated strategic-function classifier.
 const patterns={
@@ -42,6 +43,6 @@ const reviewed={
  ]
 };
 export function reviewedProfile(record){
- if(record.version!=='16.24.1'||!Object.hasOwn(reviewed,record.champion))return additionalReviewedProfile(record);
+ if(record.version!=='16.24.1'||!Object.hasOwn(reviewed,record.champion))return additionalReviewedProfile(record)??broadReviewedProfile(record);
  return {champion:record.champion,version:record.version,scope:'patch_reviewed',reviewedBy:'official description inspection',reviewedAt:'2026-12-20',capabilities:reviewed[record.champion].map(([fn,slot,explanation,conditions])=>({function:fn,state:'supported',conditions,sources:[record.languages.en_US.source],explanation,slot}))};
 }
