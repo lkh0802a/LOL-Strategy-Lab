@@ -1,5 +1,9 @@
 import {assessComposition} from './assessment.mjs';
 import {generateStrategyCandidates} from './strategy-candidates.mjs';
+import {draftState} from './draft.mjs';
+import {teamInput} from './draft-evaluator.mjs';
+import {ROLES} from './tiers.mjs';
+import {swapOptions} from './swap-options.mjs';
 
 const SIDES=['B','R'];
 const text=x=>typeof x==='string'&&x.trim().length>0;
@@ -88,4 +92,27 @@ export function generateWinPlans({cases,strategies}={}){
  return {status:'conditional_win_plan_options',version:base.B.strategy.version,lineups:Object.fromEntries(SIDES.map(s=>[s,base[s].strategy.lineup])),teams,
   pairedComparisons:reports.map(c=>({id:c.id,summary:c.report.summary})),winProbability:null,
   notes:['Primary candidates are enumerated, not ranked. Objective evidence and each required resource plan must be reviewed separately.','Multiple required resource plans remain unresolved even if individually feasible, until joint funding and scheduling are established.','Fallback coverage means alternative feasibility under a declared blocked condition or single response, before spending or transition costs; it does not establish recovery after failed execution.','Shared dependencies and path overlap are explicit risks. No declared overlap is not verified independence.','Scenario coverage is not a probability; no automatic composition superiority or victory guarantee.']};
+}
+
+// Bind planning to the actual finalized draft. The general review engine uses
+// numeric Riot IDs; the existing coach-facing draft uses Korean display names.
+export function generateDraftWinPlans({draft,officialCatalog,teams={},assignments,cases,strategies}={}){
+ if(!draft?.catalogComplete||!Array.isArray(draft.catalog)||!Array.isArray(draft.actions)||draft.actions.length!==20)throw Error('Completed draft required');
+ if(officialCatalog?.patch!==draft.version||officialCatalog.complete!==true||!Array.isArray(officialCatalog.champions))throw Error('Matching official catalog required');
+ const catalog=new Map(officialCatalog.champions.map(c=>[c.name,c.key]));
+ if(catalog.size!==officialCatalog.champions.length||new Set(catalog.values()).size!==catalog.size||[...catalog.values()].some(k=>typeof k!=='string'||! /^[1-9]\d*$/.test(k))||!same(draft.catalog.map(c=>c.id),[...catalog.keys()])||!unique(draft.catalog.map(c=>c.id)))throw Error('Invalid official champion mapping');
+ const st=draftState(draft);
+ if([...st.used,...st.excluded.B,...st.excluded.R].some(c=>!catalog.has(c)))throw Error('Unknown draft champion');
+ const numeric={},readiness={};
+ for(const side of SIDES){
+  const lineup=assignments?.[side];
+  if(!lineup||Object.keys(lineup).length!==5||!ROLES.every(r=>Object.hasOwn(lineup,r))||!unique(Object.values(lineup))||!same(Object.values(lineup),st.picks[side]))throw Error('Assignment must match finalized picks');
+  const q=swapOptions({...teamInput(draft,teams,side),picks:st.picks[side],current:lineup});
+  readiness[side]=['ready','conditional','excluded'].find(k=>q[k].some(r=>r.isCurrent))??'blocked';
+  numeric[side]=ROLES.map(r=>catalog.get(lineup[r]));
+ }
+ if(SIDES.some(s=>['excluded','blocked'].includes(readiness[s])))return {status:'lineup_blocked',readiness,teams:null,winProbability:null};
+ if(!Array.isArray(cases)||cases.some(c=>!SIDES.every(s=>c?.assessment?.teams?.[s]?.strategy?.version===draft.version&&Array.isArray(c.assessment.teams[s].strategy.lineup)&&same(c.assessment.teams[s].strategy.lineup,numeric[s]))))throw Error('Strategy scenario must match finalized draft and patch');
+ const report=generateWinPlans({cases,strategies});
+ return {...report,assignments,readiness,status:SIDES.every(s=>readiness[s]==='ready')?'confirmed_lineup_plan_review':'conditional_lineup_plan_review',notes:[...report.notes,'Conditional lineup readiness is not confirmed player proficiency. Plan feasibility is conditional on the declared lineup and scenario.']};
 }
