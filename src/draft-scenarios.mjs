@@ -10,7 +10,7 @@ const integer=(v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
 const key=(s,r,c)=>JSON.stringify([s,r,c]);
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 
-export function generateDraftScenarios({draft,teams={},candidates,priorities={},perCandidate=4,nodeBudget=500,branchLimit=12}={}){
+export function generateDraftScenarios({draft,teams={},candidates,priorities={},perCandidate=4,nodeBudget=500,branchLimit=12,opponentLineup=null}={}){
  if(!draft||!Array.isArray(draft.catalog)||!Array.isArray(draft.actions)||draft.catalogComplete!==true)throw Error('Complete draft catalog required');
  if(!integer(perCandidate,1,4)||!integer(nodeBudget,1,2000)||!integer(branchLimit,1,32))throw Error('Invalid scenario budget');
  const ids=draft.catalog.map(c=>c.id);
@@ -40,6 +40,11 @@ export function generateDraftScenarios({draft,teams={},candidates,priorities={},
   }
  }
  const actor=root.next.side,format=draft.format??'normal';
+ const enemy=other(actor);
+ if(opponentLineup!==null&&(!opponentLineup||typeof opponentLineup!=='object'||Object.keys(opponentLineup).length!==5||!ROLES.every(r=>Object.hasOwn(opponentLineup,r)&&ids.includes(opponentLineup[r]))||new Set(Object.values(opponentLineup)).size!==5))throw Error('Invalid fixed opponent lineup');
+ const fixed=opponentLineup===null?null:new Set(Object.values(opponentLineup));
+ const compatible=st=>!fixed||(st.picks[enemy].every(c=>fixed.has(c))&&[...fixed].every(c=>!st.used.includes(c)||st.picks[enemy].includes(c))&&[...fixed].every(c=>format==='normal'||!st.excluded[enemy].includes(c)&&(format!=='hard'||!st.excluded[actor].includes(c))));
+
  const pool=(st,s)=>ids.filter(c=>!st.used.includes(c)&&!(format==='soft'&&st.excluded[s].includes(c))&&!(format==='hard'&&SIDES.some(t=>st.excluded[t].includes(c))));
  const scenarios=[],coverage=[];
  for(const candidate of candidates){
@@ -67,11 +72,12 @@ export function generateDraftScenarios({draft,teams={},candidates,priorities={},
     if(stats.nodes-start>=limit){limited=true;return;}
     stats.nodes++;
     const st=draftState({...draft,actions:seq});
-    if(SIDES.some(s=>!feasible(st,s))){stats.pruned++;return;}
+    if(!compatible(st)||SIDES.some(s=>!feasible(st,s))){stats.pruned++;return;}
     if(!st.next){
      const choices=Object.fromEntries(SIDES.map(s=>{
       const q=swapOptions({...team[s],picks:st.picks[s]});
-      return [s,mode==='confirmed'?q.ready:[...q.ready,...q.conditional]];
+      const assignments=mode==='confirmed'?q.ready:[...q.ready,...q.conditional];
+      return [s,fixed&&s===enemy?assignments.filter(a=>ROLES.every(r=>a.lineup[r]===opponentLineup[r])):assignments];
      }));
      // Interleave assignment pairs rather than exhausting all swaps of one side first.
      for(let sum=0;sum<choices.B.length+choices.R.length-1;sum++){
@@ -91,7 +97,7 @@ export function generateDraftScenarios({draft,teams={},candidates,priorities={},
     const n=c=>ready.get(key(s,'',c)),p=c=>possible.get(key(s,'',c));
     const opp=c=>ready.get(key(op,'',c));
     const priority=c=>{const i=(priorities[s]??[]).indexOf(c);return i<0?251:i;};
-    let legal=ids.filter(c=>st.allowed(c)&&(!isPick||(mode==='confirmed'?n(c)>0:p(c)>0)));
+    let legal=ids.filter(c=>st.allowed(c)&&(!isPick||(mode==='confirmed'?n(c)>0:p(c)>0))&&(!fixed||(isPick&&s===enemy?fixed.has(c):!fixed.has(c))));
     legal.sort((a,b)=>isPick?
      priority(a)-priority(b)||n(b)-n(a)||p(b)-p(a)||hash(candidate+'|'+seq.length+'|'+a)-hash(candidate+'|'+seq.length+'|'+b):
      (opp(b)-n(b))-(opp(a)-n(a))||priority(b)-priority(a)||hash(candidate+'|'+seq.length+'|'+a)-hash(candidate+'|'+seq.length+'|'+b));
@@ -109,6 +115,6 @@ export function generateDraftScenarios({draft,teams={},candidates,priorities={},
   scenarios.push(...rows);
   coverage.push({candidate,scenarios:rows.length,...stats,passes,status:rows.length?'sampled':stats.budgetReached||stats.branchTruncated?'unresolved':'no_sample_found'});
  }
- return {status:'bounded_scenario_sample',actor,scenarios,coverage,limits:{perCandidate,nodeBudget,branchLimit},
+ return {status:'bounded_scenario_sample',actor,scenarios,coverage,limits:{perCandidate,nodeBudget,branchLimit},fixedOpponent:opponentLineup,
   notes:['Both teams must have a complete compatible assignment. Confirmed and possible passes have separate quotas.','Priority and readiness heuristics only order search; sampled paths do not estimate opponent choice probabilities.','No sample is not proof of impossibility. No universal strategic or resource comparison is established.']};
 }
