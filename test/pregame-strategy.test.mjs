@@ -19,3 +19,20 @@ test('portfolio preserves resource evidence and distinguishes shared failure ris
  assert.equal(result.winProbability,null);
  assert.throws(()=>evaluatePregamePortfolio({portfolio:[{...portfolio[0],objectives:['Z']}],swapEvidence}));
 });
+
+test('fallback recovery is evaluated only where primary fails, with unknown kept separate',()=>{
+ const lineup={top:'1'},portfolio=[
+ {id:'main',role:'primary',objectives:['A'],requiredPaths:['fight'],dependencies:['carry']},
+ {id:'side',role:'fallback',objectives:['G'],requiredPaths:['side'],dependencies:['split']}];
+ const swapEvidence={status:'decision_support_only',rows:[{lineup,readiness:'ready',strategy:[{id:'fight',cases:4,after:{blocked:3,possible:1}},{id:'side',cases:4,after:{blocked:1,possible:2}}]}]};
+ const c=(scenario,opponentReadiness,fight,side)=>({scenario,opponent:{top:'2'},opponentReadiness,paths:[{id:'fight',after:fight},{id:'side',after:side}]});
+ const strategyEvidence={status:'declared_scenario_only',rows:[{lineup,readiness:'ready',cases:[c('a','ready','blocked','possible'),c('b','ready','blocked','blocked'),c('c','conditional','blocked','conditional'),c('d','ready','possible','possible')]}]};
+ const r=evaluatePregamePortfolio({portfolio,swapEvidence,strategyEvidence}).rows[0];
+ assert.equal(r.recovery.confirmed.primaryBlocked,2);
+ assert.equal(r.recovery.confirmed.recovered,1);
+ assert.equal(r.recovery.possible.primaryBlocked,3);
+ assert.equal(r.recovery.possible.uncovered,1);
+ assert.equal(r.recovery.possible.unresolvedRecovery,1);
+ assert.equal(r.recovery.possible.byFallback.side,1);
+ assert.throws(()=>evaluatePregamePortfolio({portfolio,swapEvidence,strategyEvidence:{...strategyEvidence,rows:[]}}));
+});
