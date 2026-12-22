@@ -135,6 +135,47 @@ class RolePower:
         return {"responses":rows,"summary":summary,"status":"research_only",
                 "limitations":"Declared responses only; no opponent probabilities, exhaustive coverage guarantee, causal effects or win probability."}
 
+    def evaluate_grid(self,r,side,grid):
+        """Consume swapScenarioGrid output without promoting conditional readiness."""
+        if grid.get("interpretation")!="declared_readiness_scenarios_not_probabilities":
+            raise ValueError("Invalid scenario grid")
+        current=grid["current"]
+        if grid["currentStatus"]!="ready":
+            return {"status":"baseline_not_confirmed","rows":[]}
+        groups=grid["opponentGroups"]
+        ready=[o for g in groups for o in g["ready"]]
+        possible=ready+[o for g in groups for o in g["conditional"]]
+        if not possible:return {"status":"no_opponent_scenarios","rows":[]}
+        rows=[]
+        for category in ("ready","conditional"):
+            for candidate in grid[category]:
+                proposed=candidate["lineup"]
+                scenarios={}
+                for label,opponents in (("confirmed",ready),("possible",possible)):
+                    # Different occupied role sets are evaluated independently.
+                    buckets={}
+                    for o in opponents:buckets.setdefault(tuple(sorted(o)),[]).append(o)
+                    reports=[self.compare_responses(r,side,current,proposed,b) for b in buckets.values()]
+                    metrics={}
+                    for metric in METRICS:
+                        summaries=[x["summary"][metric] for x in reports]
+                        complete=bool(summaries) and all(x["worstCase"] is not None for x in summaries)
+                        metrics[metric]={"worstCase":min(x["worstCase"] for x in summaries) if complete else None,
+                            "bestCase":max(x["bestCase"] for x in summaries) if complete else None,
+                            "supportedResponses":sum(x["supportedResponses"] for x in summaries),
+                            "totalResponses":len(opponents)}
+                    scenarios[label]=metrics
+                rows.append({"lineup":proposed,"readiness":category,"scenarios":scenarios})
+        # Pareto comparison of worst-case resource deltas only, on complete evidence.
+        eligible=[x for x in rows if x["readiness"]=="ready" and all(x["scenarios"]["possible"][m]["worstCase"] is not None for m in METRICS)]
+        def dominates(a,b):
+            x=[a["scenarios"]["possible"][m]["worstCase"] for m in METRICS]
+            y=[b["scenarios"]["possible"][m]["worstCase"] for m in METRICS]
+            return all(i>=j for i,j in zip(x,y)) and any(i>j for i,j in zip(x,y))
+        for row in rows:
+            row["resourceFront"]=None if row not in eligible else not any(dominates(x,row) for x in eligible)
+        return {"status":"research_only","rows":rows,"limitations":"Resource-only Pareto front over declared possible responses; not a strategic recommendation or win probability."}
+
 def self_test():
     r={"day":"2026-03-01","patch":"16.04","region":"L","blue":"b","red":"r","players":{}}
     metric={"mode":"role","model":{"intercept":0.,"coefficients":{"roleChamp:top:A":1.,"roleChamp:mid:A":-1.}},
@@ -168,5 +209,14 @@ def self_test():
     try:p.compare_responses(r,"B",{"top":"A"},{"top":"A"},[{"top":"C"},{"top":"C"}])
     except ValueError:pass
     else:raise AssertionError("Duplicate response accepted")
+    grid={"interpretation":"declared_readiness_scenarios_not_probabilities","current":{"top":"A","mid":"B"},"currentStatus":"ready",
+        "ready":[{"lineup":{"top":"A","mid":"B"}},{"lineup":{"top":"B","mid":"A"}}],"conditional":[],
+        "opponentGroups":[{"ready":[{"top":"C","mid":"D"}],"conditional":[{"top":"D","mid":"C"}]}]}
+    evaluated=p.evaluate_grid(r,"B",grid)
+    assert evaluated["rows"][0]["resourceFront"] is True
+    assert evaluated["rows"][1]["resourceFront"] is False
+    assert evaluated["rows"][1]["scenarios"]["possible"]["gold"]["totalResponses"]==2
+    grid["currentStatus"]="conditional"
+    assert p.evaluate_grid(r,"B",grid)["status"]=="baseline_not_confirmed"
     print("ROLE_POWER_BUNDLE_TEST passed")
 if __name__=="__main__":self_test()
