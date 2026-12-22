@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateWinPlans} from '../src/win-plan.mjs';
+import {generateWinPlans,generateDraftWinPlans} from '../src/win-plan.mjs';
+import {draftState} from '../src/draft.mjs';
 import {exampleScenario} from '../src/scenario-example.mjs';
 
 function input(){
@@ -56,4 +57,31 @@ test('individually possible plans cannot be treated as jointly funded',()=>{
  const q=generateWinPlans(x).teams.B;
  assert.equal(q.scenarioPlans[0].plans[0].status,'unresolved');
  assert.equal(q.portfolios[0].coverage.possible,0);
+});
+
+function draftFixture(){
+ const x=input(),version='1.2.3',ids=Array.from({length:25},(_,i)=>'c'+i);
+ const draft={version,catalogComplete:true,catalog:ids.map(id=>({id})),actions:ids.slice(0,20)};
+ const st=draftState(draft),roles=['top','jng','mid','bot','sup'];
+ const mapping=new Map();
+ const assignments=Object.fromEntries(['B','R'].map(s=>[s,Object.fromEntries(roles.map((r,i)=>{
+  const name=st.picks[s][i];mapping.set(name,x.cases[0].assessment.teams[s].strategy.lineup[i]);return [r,name];
+ }))]));
+ const officialCatalog={patch:version,complete:true,champions:ids.map((name,i)=>({name,key:mapping.get(name)??String(i+1)}))};
+ const teams=Object.fromEntries(['B','R'].map(s=>[s,{version,roster:Object.fromEntries(roles.map(r=>[r,s+r])),readiness:roles.map(r=>({player:s+r,role:r,champion:assignments[s][r],status:'ready'}))}]));
+ return {...x,draft,officialCatalog,assignments,teams};
+}
+test('finalized draft maps to canonical IDs and verifies readiness',()=>{
+ const x=draftFixture();
+ assert.equal(generateDraftWinPlans(x).status,'confirmed_lineup_plan_review');
+ assert.equal(generateDraftWinPlans({...x,teams:{}}).status,'conditional_lineup_plan_review');
+ const y=draftFixture();
+ y.teams.B.readiness[0].status='unavailable';
+ assert.equal(generateDraftWinPlans(y).status,'lineup_blocked');
+ assert.throws(()=>generateDraftWinPlans({...x,draft:{...x.draft,actions:x.draft.actions.slice(0,19)}}),/Completed draft/);
+});
+test('reject mismatched actual lineup and strategy scenario',()=>{
+ const x=draftFixture();
+ x.cases[0].assessment.teams.B.strategy.lineup[0]='999999';
+ assert.throws(()=>generateDraftWinPlans(x),/match finalized/);
 });
