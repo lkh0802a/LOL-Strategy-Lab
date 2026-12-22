@@ -20,3 +20,10 @@ test('a declared role without player readiness does not establish confirmed dept
  const q=seriesReadiness({series,catalog,catalogComplete:true,rosters});
  assert(q.initial.every(x=>x.status==='conditional'));
 });
+
+test('own team depth stays confirmed when opponent readiness is unknown',()=>{
+ const q=seriesReadiness({series,catalog,catalogComplete:true,rosters,readiness:{B:readiness.B}});
+ assert.deepEqual(q.ownInitial.A.map(x=>x.status),['confirmed','confirmed','confirmed']);
+ assert.deepEqual(q.ownInitial.Z.map(x=>x.status),['conditional','conditional','conditional']);
+ assert(q.initial.every(x=>x.status==='conditional'));
+});
