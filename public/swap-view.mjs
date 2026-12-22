@@ -1,6 +1,6 @@
 import {$,el,table} from './ui.mjs';
 import {ROLES} from '../src/tiers.mjs';
-import {guardDraft} from '../src/roster-draft-guard.mjs';
+import {readinessGuard} from '../src/roster-draft-guard.mjs';
 import {rosterCompletion} from '../src/roster-completion.mjs';
 import {swapOptions,candidateReadiness} from '../src/swap-options.mjs';
 import {renderProcessEvidence,initProcessPanel} from './process-view.mjs';
@@ -121,7 +121,8 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
    guardButton.onclick=()=>{
     try{
      guardCandidates.replaceChildren();
-     const g=guardDraft({catalog,catalogComplete,format,history,actions,firstSide,own:side,roster,readiness:entries,allowed,compare:true});
+     const result=readinessGuard({catalog,catalogComplete,format,history,actions,firstSide,own:side,roster,readiness:entries,allowed,compare:true});
+     const g=result.confirmed;
      const names={guaranteed:'확인된 구성 방어 가능',deniable:'확인된 구성 방어 보장 불가',unknown:'미확정'};
      guardResult.textContent=names[g.status]+' · '+g.reason+' · 탐색 '+g.nodes+'개'+(g.limited?' · 탐색 예산 제한':'');
      if(g.candidates.length){
@@ -131,6 +132,13 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
        if(!cards.length)continue;
        guardCandidates.append(el('p',names[status]+' ('+cards.length+')'),el('p',cards.map(c=>c.champion).join(', '),'note'));
       }
+      const readinessLabels={confirmed:'숙련도 확인으로 방어 가능',conditional:'추가 숙련도 확인에 따라 방어 가능성',blocked_even_optimistic:'낙관적 숙련도에서도 방어 보장 불가',unknown:'탐색 미확정'};
+      guardCandidates.append(el('h3','미확인 숙련도에 따른 조건부 방어'),el('p',readinessLabels[result.status]));
+      for(const status of Object.keys(readinessLabels)){
+       const cards=result.candidates.filter(c=>c.status===status);
+       if(cards.length)guardCandidates.append(el('p',readinessLabels[status]+' ('+cards.length+')'),el('p',cards.map(c=>c.champion).join(', '),'note'));
+      }
+      guardCandidates.append(el('p','조건부 검사는 미확인·조건부 숙련도를 모두 수행 가능하다고 가정한 낙관적 상한입니다. 수행 불가와 역할 제약은 유지합니다. 실제 수행 가능 확인으로 바꾸지 않습니다.','note'));
       guardCandidates.append(el('p','동일 분류 내 전략 순위는 평가하지 않습니다. 보장 불가는 실제 실패 예측이 아니며 미확인 숙련도는 반영하지 않습니다.','note'));
      }
     }catch(e){guardResult.textContent=e.message;}
