@@ -62,3 +62,15 @@ test('shared resource plan is reserved once and limit is reported',()=>{
  assert.equal(limited.strategyPortfolios.B.rows.length,1);
  assert(limited.strategyPortfolios.B.coverage.some(c=>c.truncated));
 });
+
+test('growth-derived conditions are preserved in joint commitments',()=>{
+ const x=fixture(),a=x.cases[0].assessment,version=a.teams.B.strategy.version;
+ const roles=['top','jng','mid','bot','sup'];
+ const current={version,at:0,teams:Object.fromEntries(['B','R'].map(s=>[s,{totalGold:10000,players:a.teams[s].strategy.lineup.map((champion,i)=>({role:roles[i],champion,level:s==='B'&&i===2?6:5,earnedGold:2000,experience:1000,unspentGold:100,items:{},skills:{}}))}]))};
+ const champion='900003';
+ delete a.teams.B.strategy.conditions[champion+'.ready'];
+ a.growth={current,rules:[{champion,version,condition:champion+'.ready',scope:'patch_reviewed',reviewedBy:'fixture',reviewedAt:'2026-01-01',sources:['https://example.com/fixture'],explanation:'synthetic level threshold',requires:[{kind:'minimum',field:'level',amount:6}]}]};
+ const q=generateStrategyPortfolios(x);
+ const r=q.strategyPortfolios.B.rows.find(p=>p.primary==='main'&&p.active.length===1);
+ assert.equal(r.status,'declared_commitments_compatible');
+});
