@@ -19,9 +19,11 @@ def tier_for(t,year):
     if p in MIXED:
         if re.search(r"open tournament|open qualifier|오픈 토너먼트",t,re.I):return "amateur","KR"
         return "academy_mixed","KR"
+    if p in {"prime league 2nd division","lfl division 2","nlc 2nd division"}:
+        return "regional_lower",{"prime league 2nd division":"DACH","lfl division 2":"FR","nlc 2nd division":"Nordics"}[p]
     if p=="risen champions league":return "amateur","NA"
     if p in {"upsurge premier league","unified premier league"}:return "amateur_mixed","NA"
-    if p in COLLEGE:return "collegiate","unknown"
+    if p in COLLEGE:return "collegiate","NA" if p in {"clol","college league of legends","collegiate league of legends"} else "unknown"
     if p in AMATEUR:return "amateur","unknown"
     if re.search(r"\b(nacl|north american challengers league)\b",t,re.I) and re.search(r"open qualifier|qualifiers",t,re.I):
         return "open_qualifier","NA"
@@ -50,7 +52,7 @@ def run():
             if year<2020:continue
             tier,_=tier_for(t,year)
             inventory[tier,t.split("/",1)[0]]+=1
-            if tier not in {"amateur","amateur_mixed","collegiate","academy_mixed","open_qualifier"}:continue
+            if tier not in {"amateur","amateur_mixed","collegiate","academy_mixed","open_qualifier","regional_lower"}:continue
             row,reason=normalize(raw,names,cutoff)
             if reason:excluded[reason]+=1;continue
             if row["id"] in ids or (row["riot_id"] and row["riot_id"] in riot):
@@ -72,7 +74,7 @@ def run():
             "existingCohortOverlap":[{"tier":a,"previousTier":b,"games":n} for (a,b),n in sorted(overlap.items())],
             "newlyEligibleByClassification":len(rows)-sum(overlap.values()),
             "latest":max((r["day"] for r in rows),default=None),
-            "classificationEvidence":{"LCK Academy Series":"https://www.leagueoflegends.com/ko-kr/news/esports/lck-academy-series-announcement/","Risen Champions League":"https://lolesports.com/en-US/news/lcs-amateur-schedule-updates","Upsurge and Unified Premier League":"https://uea.gg/news/article/40"},
+            "classificationEvidence":{"Prime League 2nd Division":"https://www.youtube.com/watch?v=haglWbB6uZQ","LFL Division 2":"https://fr.webedia-group.com/news/networks/la-lfl-lance-sa-5eme-saison-des-le-18-janvier-2023","NLC 2nd Division":"https://www.leagueoflegends.com/en-gb/news/esports/nlc-national-league-launch/","LCK Academy Series":"https://www.leagueoflegends.com/ko-kr/news/esports/lck-academy-series-announcement/","Risen Champions League":"https://lolesports.com/en-US/news/lcs-amateur-schedule-updates","Upsurge and Unified Premier League":"https://uea.gg/news/article/40"},
             "limitations":"Separate event cohorts, mixed academy and amateur-mixed not pure amateur. Exact event aliases require source review. Counts not additive to earlier development cohort. No game timeline or true pick order. No new raw external source beyond refreshed Leaguepedia mirror."}
     (root/"report.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
     print("AMATEUR_REPORT "+json.dumps({**result,"candidateFamilies":review[:40]},ensure_ascii=False))
@@ -86,6 +88,8 @@ def self_test():
     assert tier_for("Risen Champions League/2021/Spring",2021)==("amateur","NA")
     assert tier_for("Upsurge Premier League/2020/Summer",2020)==("amateur_mixed","NA")
     assert tier_for("NACL/2025/Open Qualifiers",2025)==("open_qualifier","NA")
+    assert tier_for("Prime League 2nd Division/2024/Summer",2024)==("regional_lower","DACH")
+    assert tier_for("LFL Division 2/2025/Summer",2025)==("regional_lower","FR")
     print("AMATEUR_CLASSIFICATION_TEST passed")
 if __name__=="__main__":self_test();run()
 
