@@ -15,13 +15,14 @@ ALPHA=(5.,20.,80.)
 HALF=180.
 
 class Counts:
-    def __init__(self,n):
-        self.n=n;self.d={}
+    def __init__(self,n,half_life=HALF):
+        if half_life<=0:raise ValueError('Positive half life required')
+        self.n=n;self.d={};self.h=half_life
     def get(self,k,day):
         if k not in self.d:return np.zeros(self.n)
         a,t=self.d[k]
         if day<t:raise ValueError("History read before update")
-        return a*2**(-(day-t)/HALF)
+        return a*2**(-(day-t)/self.h)
     def add(self,k,day,i):
         a=self.get(k,day);a[i]+=1;self.d[k]=(a,day)
 
