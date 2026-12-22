@@ -7,7 +7,7 @@ import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {optimize,viewSession,TYPES} from './src/inhouse.mjs';
-import {evaluateDraftPower} from './src/power-adapter.mjs';
+import {evaluateDraftPower,evaluateGeneratedDraftPower} from './src/power-adapter.mjs';
 const base=new URL('./',import.meta.url);
 const mode=process.argv[2]??'all';
 if(!['all','inhouse','draft','pro'].includes(mode))throw Error('실행 모드 오류');
@@ -39,9 +39,11 @@ const server=http.createServer(async(req,res)=>{
    if(powerBusy)return send(res,429,{error:'전력 분석 실행 중'});
    powerBusy=true;
    try{
-    const {input,context,scenarios}=await body(req);
+    const {input,context,scenarios,generation}=await body(req);
+    if((scenarios===undefined)===(generation===undefined))throw Error('수동 시나리오 또는 자동 생성 설정 중 하나만 입력하세요');
     const officialCatalog=JSON.parse(readFileSync(new URL('./data/champions/catalog.json',base),'utf8'));
-    const result=await evaluateDraftPower({input,context,scenarios,officialCatalog,bundlePath:process.env.ROLE_POWER_BUNDLE});
+    const args={input,context,officialCatalog,bundlePath:process.env.ROLE_POWER_BUNDLE};
+    const result=generation===undefined?await evaluateDraftPower({...args,scenarios}):await evaluateGeneratedDraftPower({...args,generation});
     return send(res,200,result);
    }finally{powerBusy=false;}
   }
