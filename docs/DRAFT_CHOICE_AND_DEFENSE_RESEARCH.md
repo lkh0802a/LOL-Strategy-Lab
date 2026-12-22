@@ -1,0 +1,26 @@
+# Observed choice and candidate defense — 2026-12-22
+
+## Candidate defense
+The existing guard groups champions only by own confirmed role readiness and legal pick eligibility, and follows recorded tournament action order. Compare every currently legal first action with one shared node budget and transposition cache. Results are guarantee/deniable/unknown under the declared adversarial model; not a ranking of equal-status cards, and not a prediction of actual opponent behavior. Budget-limited branches are unknown.
+
+A separate optimistic search treats every non-excluded, unconfirmed role as executable; this is an upper scenario, not verified readiness. Confirmed guarantee stays confirmed; if confirmed is deniable but optimistic is guaranteed, the result is conditional on readiness; if even optimistic is deniable, no robust guarantee under those assumptions. Explicit unavailable and role constraints persist in both. Opponent may make self-damaging legal choices. A guarantee concerns only own confirmed five-role matching, not winning or composition quality. UI separates the two scenarios. Core 120 tests passed https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/50948122392 and browser https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/50948122623 passed. Additional exhaustive comparison across normal/soft/hard and both first-selection sides submitted in https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/50948555852; verify outcome before claiming it.
+
+## Observed action propensity
+Source pinned LoL-Draft and exact role joins, same classified historical cohort. First game only (avoids assumed later-game Fearless rules), 26,466 games: 23,958 historical / 846 validation / 1,662 test. Three calendar day delayed updates. Test actions: 33,208 covered of 33,240 (32 unseen actions excluded, same for every model). Candidate universe prior-observed champions minus current used cards; not verified patch legality. Team identity family-scoped, no player IDs. No outcome information used. Actual choices are not optimal labels.
+
+Run https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/50947897472 succeeded.
+
+| All actions | Test log loss | Top 5 | Top 10 |
+|---|---:|---:|---:|
+| Uniform | 5.091922 | .030750 | .061501 |
+| Slot | 4.057891 | .256083 | .398518 |
+| Tier | 4.078979 | .260600 | .405324 |
+| Team | 4.059984 | .270899 | .416586 |
+| Prefix | 4.014952 | .286557 | .436913 |
+
+For bans, team history validation LL 4.064057 and test 4.007348 were better than prefix 4.096198/4.024834. For picks, prefix validation 3.858080/test 4.010914, top10 .475528. Select by validation, do not combine test-best models after seeing test results. TopK tie-breaking averaged. Scores are multiclass action log loss, not comparable to binary match outcome log loss.
+
+## Meta adaptation research
+Separate experiment compares half-lives 30/90/180 days, pooling draft slot over map side before side adjustment, patch/tier/team conditional counts and probabilistic open-role weighting. Open-role marginalization uses only previously observed final-role records; current true role never input. First-game cohort and test dates reused; not independent future validation. Workflow https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/50948464900 submitted; no claims of improved performance before completion. No deployed preference scorer or integration into adversarial search yet.
+
+The opponent action model and confirmed feasibility guard must remain separate: probabilities may help prioritize scenario review, never convert a missing confirmed route into a guarantee. No assumption opponent will cooperate. Data through August 2026, not current December meta.
