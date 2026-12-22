@@ -86,6 +86,32 @@ def run():
                     result[mode][label]["proficiencySupport"]={}
                     for name,keep in (("zero",test_support==0),("oneToFour",(test_support>=1)&(test_support<5)),("fivePlus",test_support>=5)):
                         result[mode][label]["proficiencySupport"][name]={"n":int(keep.sum()),"normalizedMAE":float(error[keep].mean()) if keep.any() else None}
+        # Recency-weighted challenger: fixed training cutoff, no validation outcomes in fit.
+        mode="interaction"
+        vec=DictVectorizer()
+        xx=[vec.fit_transform([row_features(x[0],x[2],mode) for x in samples[0]])]
+        xx.extend(vec.transform([row_features(x[0],x[2],mode) for x in p]) for p in samples[1:])
+        cutoff=max(dt.date.fromisoformat(x[0]["day"]) for x in samples[0])
+        ages=np.asarray([(cutoff-dt.date.fromisoformat(x[0]["day"])).days for x in samples[0]])
+        names=vec.get_feature_names_out()
+        candidates=[]
+        for half_life in (90.,180.,365.,730.):
+            sw=np.exp2(-ages/half_life)
+            sw=sw/sw.mean()
+            for multiplier in (4.,16.):
+                weights=np.asarray([1./np.sqrt(multiplier) if k.startswith("playerRoleChamp:") else 0.5 if k.startswith("rolePair:") else 1. for k in names])
+                for alpha in (30.,300.):
+                    m=Ridge(alpha=alpha,solver="lsqr").fit(xx[0].multiply(weights).tocsr(),yy[0],sample_weight=sw)
+                    loss=float(np.abs(m.predict(xx[1].multiply(weights).tocsr())-yy[1]).mean())
+                    candidates.append((loss,half_life,multiplier,alpha,m,weights,float(sw.sum()**2/(sw@sw))))
+        loss,half_life,multiplier,alpha,m,weights,ess=min(candidates,key=lambda a:a[0])
+        m.coef_=m.coef_*weights
+        pack=portable(vec,m)
+        check=np.asarray([predict(pack,row_features(x[0],x[2],mode)) for x in samples[2]])
+        if not np.allclose(check,m.predict(xx[2]),atol=1e-9,rtol=1e-9):raise ValueError("Recency portable mismatch")
+        residual=yy[1]-m.predict(xx[1])
+        error=np.abs(check-yy[2])
+        recency={"halfLifeDays":half_life,"alpha":alpha,"proficiencyPenaltyMultiplier":multiplier,"effectiveTrainingObservations":ess,"validationNormalizedMAE":loss,"testNormalizedMAE":float(error.mean()),"validationDelta":loss-result[mode]["validationNormalizedMAE"],"testDelta":float((error-test_errors[mode]).mean())}
         chosen=min(result,key=lambda m:result[m]["validationNormalizedMAE"])
         exported[metric]={**packs[chosen],"support":support(samples[0])}
         baseline=min(("context","shared","role","patch","matchup"),key=lambda m:result[m]["validationNormalizedMAE"])
@@ -107,7 +133,7 @@ def run():
         for _ in range(1000):
             ix=rng.integers(0,len(unique_days),len(unique_days))
             boot.append(float(sums[ix].sum()/ns[ix].sum()))
-        report["metrics"][metric]={"scale":scale,"models":result,"selectedByValidation":chosen,"hierarchyComparison":report_hierarchy,"interactionComparison":interaction_report,"leagueComparison":league_report,
+        report["metrics"][metric]={"scale":scale,"models":result,"selectedByValidation":chosen,"hierarchyComparison":report_hierarchy,"interactionComparison":interaction_report,"leagueComparison":league_report,"recencyComparison":recency,
             "proficiencyComparison":{"baseline":baseline,"challenger":challenger,
                 "validationDelta":result[challenger]["validationNormalizedMAE"]-result[baseline]["validationNormalizedMAE"],
                 "testDelta":float(delta.mean()),"dateClusterBootstrap95":np.quantile(boot,[.025,.975]).tolist(),
@@ -121,6 +147,7 @@ def run():
     test=scorer.estimate(example,dict(zip(ROLES,example["B"])),dict(zip(ROLES,example["R"])))
     if any(v["status"]!="estimated" for v in test["roles"].values()):raise ValueError("Incomplete bundle estimate")
     report["bundle"]={"portableParity":"passed","selected":{k:v["mode"] for k,v in exported.items()},"sourceThrough":bundle["sourceThrough"]}
+    print("RECENCY_COMPARISON "+json.dumps({k:v["recencyComparison"] for k,v in report["metrics"].items()}))
     print("LEAGUE_POOL_COMPARISON "+json.dumps({k:v["leagueComparison"] for k,v in report["metrics"].items()}))
     print("INTERACTION_COMPARISON "+json.dumps({k:v["interactionComparison"] for k,v in report["metrics"].items()}))
     print("HIERARCHY_COMPARISON "+json.dumps({k:v["hierarchyComparison"] for k,v in report["metrics"].items()}))
