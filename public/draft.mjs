@@ -97,7 +97,7 @@ $('seriesApply').onclick=handle(()=>{
  if(v.finished)throw Error('이미 종료된 시리즈입니다');
  draftState({format:v.format,history:v.history,actions,firstSide});
  format=v.format;history=v.history;appliedSeries=JSON.stringify([v.currentSides.B,v.currentSides.R,v.format,v.history,v.score,v.bestOf]);$('format').value=format;$('history').value=JSON.stringify(history,null,2);
- tierData=[];$('tierInput').value='[]';render();
+ tierData=[];$('tierInput').value='[]';$('seriesReadiness').checked=false;render();
  $('seriesStatus').textContent='현재 진영 기준으로 이력 적용 완료 · 팀별 평가 초기화';
 },'seriesStatus');
 $('seriesReadiness').onchange=clearSeries;
@@ -125,7 +125,8 @@ $('seriesRun').onclick=handle(()=>{
   if(result.readiness?.current){
    const rl={confirmed:'숙련도 확인',conditional:'추가 확인 필요',blocked:'현재 제약상 불가'};
    target.append(el('h3','선수 숙련도 기반 후속 세트 구성'),table(['이후 경기 수','공동 완성 가능성'],result.readiness.current.map(x=>[x.games,rl[x.status]])));
-   target.append(table(['후보','후속 세트 숙련도 제약'],result.readiness.candidates.map(c=>[c.id,c.depth.map(x=>x.games+'경기 '+rl[x.status]).join(' / ')])));
+   target.append(table(['팀','후속 세트 단독 구성'],result.state.teams.map(t=>[t,result.readiness.ownCurrent[t].map(x=>x.games+'경기 '+rl[x.status]).join(' / ')])));
+   target.append(table(['후보','후속 세트 공동 제약',...result.state.teams],result.readiness.candidates.map(c=>[c.id,c.depth.map(x=>x.games+'경기 '+rl[x.status]).join(' / '),...result.state.teams.map(t=>c.ownDepth[t].map(x=>x.games+'경기 '+rl[x.status]).join(' / '))])));
    target.append(el('p','현재 진영에 입력한 선수와 숙련도가 팀 ID에 대응하며 이후 세트에도 유지된다는 가정입니다. 미확정 픽·미래 밴은 아직 차감하지 않습니다.','note'));
   }
   const auxiliary=el('details');auxiliary.append(el('summary','보조 포지션 구성 제약'),table(['이후 경기 수','공동 구성 가능성'],result.current.depth.map(x=>[x.games,label[x.status]])));target.append(auxiliary);
