@@ -47,12 +47,22 @@ def run():
             xx=[vec.fit_transform([row_features(x[0],x[2],mode) for x in samples[0]])]
             xx.extend(vec.transform([row_features(x[0],x[2],mode) for x in p]) for p in samples[1:])
             candidates=[]
-            for alpha in (3.,30.,300.):
-                m=Ridge(alpha=alpha,solver="lsqr").fit(xx[0],yy[0])
-                pred=m.predict(xx[1]);loss=float(np.mean(abs(pred-yy[1])))
-                candidates.append((loss,alpha,m))
-            loss,alpha,m=min(candidates,key=lambda a:a[0])
-            result[mode]={"alpha":alpha,"validationNormalizedMAE":loss}
+            # Feature-family shrinkage: rare player/champion effects need not share
+            # the same penalty as stable team or champion effects.
+            names=vec.get_feature_names_out()
+            proficiency=np.asarray([k.startswith("playerRoleChamp:") for k in names])
+            for multiplier in ((1.,4.,16.) if proficiency.any() else (1.,)):
+                weights=np.where(proficiency,1./np.sqrt(multiplier),1.)
+                train=xx[0].multiply(weights).tocsr()
+                val=xx[1].multiply(weights).tocsr()
+                for alpha in (3.,30.,300.):
+                    m=Ridge(alpha=alpha,solver="lsqr").fit(train,yy[0])
+                    pred=m.predict(val);loss=float(np.mean(abs(pred-yy[1])))
+                    candidates.append((loss,alpha,m,multiplier,weights))
+            loss,alpha,m,multiplier,weights=min(candidates,key=lambda a:a[0])
+            # Fold feature scaling into coefficients for unchanged portable inference.
+            m.coef_=m.coef_*weights
+            result[mode]={"alpha":alpha,"proficiencyPenaltyMultiplier":multiplier,"validationNormalizedMAE":loss}
             pack=portable(vec,m)
             check=np.asarray([predict(pack,row_features(x[0],x[2],mode)) for x in samples[2]])
             if not np.allclose(check,m.predict(xx[2]),atol=1e-9,rtol=1e-9):raise ValueError("Portable prediction mismatch")
@@ -99,7 +109,8 @@ def run():
     test=scorer.estimate(example,dict(zip(ROLES,example["B"])),dict(zip(ROLES,example["R"])))
     if any(v["status"]!="estimated" for v in test["roles"].values()):raise ValueError("Incomplete bundle estimate")
     report["bundle"]={"portableParity":"passed","selected":{k:v["mode"] for k,v in exported.items()},"sourceThrough":bundle["sourceThrough"]}
+    print("PROFICIENCY_COMPARISON "+json.dumps({k:v["proficiencyComparison"] for k,v in report["metrics"].items()}))
     print("ROLE_POWER_BUNDLE_REPORT "+json.dumps(report["bundle"]))
     (root/"report.json").write_text(json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2))
-    print("ROLE_POWER_REPORT "+json.dumps({k:{m:{"validation":z["validationNormalizedMAE"],"test":z["test"]} for m,z in v["models"].items()} for k,v in report["metrics"].items()},allow_nan=False))
+    print("ROLE_POWER_REPORT "+json.dumps({k:{m:{"validation":z["validationNormalizedMAE"],"test":z["test"],"alpha":z["alpha"],"proficiencyPenaltyMultiplier":z["proficiencyPenaltyMultiplier"]} for m,z in v["models"].items()} for k,v in report["metrics"].items()},allow_nan=False))
 if __name__=="__main__":run()
