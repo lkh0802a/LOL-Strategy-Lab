@@ -17,7 +17,8 @@ export function runPowerInference({bundlePath,request,python='python3',timeoutMs
   const timer=setTimeout(()=>{child.kill();finish(Error('Power inference timed out'));},timeoutMs);
   function finish(error,value){if(finished)return;finished=true;clearTimeout(timer);error?reject(error):resolve(value);}
   child.on('error',e=>finish(e));
-  child.stdout.on('data',c=>{size+=c.length;if(size>8_000_000){child.kill();finish(Error('Power output limit'));}else output+=c.toString('utf8');});
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data',c=>{size+=Buffer.byteLength(c,'utf8');if(size>8_000_000){child.kill();finish(Error('Power output limit'));}else output+=c;});
   child.stderr.resume();
   child.stdin.on('error',e=>finish(e));
   child.on('close',code=>{if(code!==0)return finish(Error('Local power inference failed'));try{finish(null,JSON.parse(output));}catch(e){finish(e);}});
@@ -77,5 +78,5 @@ export async function evaluateDraftPower({input,officialCatalog,context,scenario
  }
  return {...result,rows:result.rows.map(r=>({...r,power:{status:byCandidate.get(r.id).length?'declared_full_lineup_scenarios':'unassessed',scenarios:byCandidate.get(r.id)}})),
   powerModel:response?{status:'research_only',bundleSha256:response.bundleSha256,sourceAgeDays:response.sourceAgeDays,calibrationAgeDays:response.calibrationAgeDays,context}:null,
-  notes:[...result.notes,'Power scenarios are explicit legal completions, not predicted draft paths. Conditional readiness does not establish proficiency.','No cross-candidate rank: declared scenarios need not have comparable opponent responses or completion coverage. Resource estimates are not total power or win probabilities.']};
+  notes:[...result.notes.filter(n=>!n.startsWith('No model power')),'Power scenarios are explicit legal completions, not predicted draft paths. Conditional readiness does not establish proficiency.','No cross-candidate rank: declared scenarios need not have comparable opponent responses or completion coverage. Resource estimates are not total power or win probabilities.']};
 }
