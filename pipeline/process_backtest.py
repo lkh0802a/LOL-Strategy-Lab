@@ -61,7 +61,7 @@ def allocation_targets(stats):
 
 def make_targets(stats):
     g10,g15,g20=(sum_role_diff(stats,"golddiffat"+str(t)) for t in (10,15,20))
-    return {**allocation_targets(stats), **{f"{role}_{metric}15": paired_diff(stats["B",role],stats["R",role],metric+"diffat15") for role in ROLES for metric in ("gold","xp","cs")}, "gold10":g10,"gold15":g15,
+    return {**allocation_targets(stats), **{f"{role}_{metric}{minute}": paired_diff(stats["B",role],stats["R",role],metric+"diffat"+str(minute)) for role in ROLES for metric in ("gold","xp","cs") for minute in (10,15,20)}, "gold10":g10,"gold15":g15,
         "goldDelta10to15":g15-g10 if g10 is not None and g15 is not None else None,
         "goldDelta15to20":g20-g15 if g15 is not None and g20 is not None else None,
         "xp15":sum_role_diff(stats,"xpdiffat15"),"cs15":sum_role_diff(stats,"csdiffat15"),
