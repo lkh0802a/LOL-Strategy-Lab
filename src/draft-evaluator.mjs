@@ -69,7 +69,8 @@ export function evaluateDraft({draft,teams={},candidates=null,atlas=null,goals=[
    return {id:g.id,required:g.required,status:g.result.initialOutcome?'already_resolved':r?.status??'unknown',coverage:catalogComplete?'full_catalog_bounded_search':'limited_catalog',line:r?.line??[],cutoff:r?.cutoff??false};
   });
   const status=t.group==='own_blocked'||completion[actor].status==='blocked'?'excluded':
-   completion[actor].status!=='confirmed'||t.group==='unknown'?'readiness_unresolved':
+   // Explicit patch-scoped readiness supplies stronger evidence than an unknown generic role label.
+   completion[actor].status!=='confirmed'?'readiness_unresolved':
    defense[actor].confirmed==='deniable'?'completion_vulnerable':
    defense[actor].confirmed!=='guaranteed'?'response_unresolved':'constraint_reviewable';
   return {id,status,constraints:{group:t.group,reasons:t.reasons,declaredLayer:t.declaredLayer},
