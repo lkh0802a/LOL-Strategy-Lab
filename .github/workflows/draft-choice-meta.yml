@@ -1,0 +1,28 @@
+name: Draft choice meta adaptation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - pipeline/draft_choice_meta.py
+      - pipeline/draft_choice_backtest.py
+      - .github/workflows/draft-choice-meta.yml
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy pyarrow
+      - run: python pipeline/draft_choice_meta.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: draft-choice-meta
+          path: runtime/draft-choice-meta/report.json
+          if-no-files-found: error
