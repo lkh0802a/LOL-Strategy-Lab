@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateStrategyPortfolios,reviewJointCommitments} from '../src/win-portfolio.mjs';
+import {generateStrategyPortfolios,reviewJointCommitments,reviewPortfolioRecovery} from '../src/win-portfolio.mjs';
 import {exampleScenario} from '../src/scenario-example.mjs';
 function fixture(){
  const assessment=exampleScenario();
@@ -73,4 +73,56 @@ test('growth-derived conditions are preserved in joint commitments',()=>{
  const q=generateStrategyPortfolios(x);
  const r=q.strategyPortfolios.B.rows.find(p=>p.primary==='main'&&p.active.length===1);
  assert.equal(r.status,'declared_commitments_compatible');
+});
+
+function recoveryFixture(){
+ const strategy=exampleScenario().teams.B.strategy;
+ return {strategy,planIds:['fight'],alternatives:[{id:'main',mode:'retry',intent:'candidate_for_review',planIds:['fight']},{id:'side',mode:'fallback',intent:'candidate_for_review',planIds:['macro']}],
+ failure:{elapsed:10,costCoverage:'complete',releaseAll:true,basis:'synthetic failure',spent:[{planId:'fight',pool:'gold',recipient:'900003',amount:4}],conditions:{'900003.ready':false,'900004.ready':true}}};
+}
+test('failure spending is deducted and retry and fallback use fresh conditions',()=>{
+ const x=recoveryFixture(),q=reviewPortfolioRecovery(x);
+ assert.equal(q.remaining[0].available,6);
+ assert.equal(q.at,10);
+ assert.deepEqual(q.coverage.conditional,['side']);
+ assert.deepEqual(q.coverage.blocked,['main']);
+ assert.equal(q.rows[1].commitments.schedule[0].start,10);
+ x.failure.spent[0].amount=6;
+ assert.equal(reviewPortfolioRecovery(x).rows[1].status,'blocked');
+});
+test('unknown post-failure conditions and partial spending cannot establish recovery',()=>{
+ const x=recoveryFixture();
+ delete x.failure.conditions['900004.ready'];
+ assert.equal(reviewPortfolioRecovery(x).rows[1].status,'unresolved');
+ x.failure.conditions['900004.ready']=true;
+ x.failure.costCoverage='partial';
+ const q=reviewPortfolioRecovery(x);
+ assert.equal(q.remaining[0].available,null);
+ assert.equal(q.rows[1].status,'unresolved');
+});
+test('reject spending above the plan allocation or from uncommitted plans',()=>{
+ const x=recoveryFixture();
+ x.failure.spent[0].amount=8;
+ assert.throws(()=>reviewPortfolioRecovery(x),/exceeds declared plan/);
+ x.failure.spent[0].amount=4;
+ x.failure.spent[0].planId='macro';
+ assert.throws(()=>reviewPortfolioRecovery(x),/Invalid failure spending/);
+});
+test('deadline and blocked initial commitments remain explicit',()=>{
+ const x=recoveryFixture();
+ x.failure.elapsed=61;
+ assert(qAll(reviewPortfolioRecovery(x).rows,'deadline_elapsed'));
+ x.failure.elapsed=10;x.planIds.push('macro');
+ assert(qAll(reviewPortfolioRecovery(x).rows,'initial_commitments_blocked'));
+});
+function qAll(rows,status){return rows.every(r=>r.status===status);}
+test('recovery branches attach only to matching active plan sets',()=>{
+ const x=fixture();
+ x.recoveryCases={B:[{...recoveryFixture().failure,id:'f',caseId:'normal',primary:'main',activePlanIds:['fight']},
+ {...recoveryFixture().failure,id:'unmatched',caseId:'normal',primary:'main',activePlanIds:['fight','growth']}]};
+ const q=generateStrategyPortfolios(x).strategyPortfolios.B;
+ const main=q.rows.filter(p=>p.primary==='main');
+ assert.equal(main.find(p=>p.active.length===1).scenarioReviews[0].recovery[0].rows[1].status,'conditional_recovery');
+ assert(main.filter(p=>p.active.length>1).every(p=>!p.scenarioReviews[0].recovery.length));
+ assert.deepEqual(q.unmatchedRecoveryCases,['unmatched']);
 });
