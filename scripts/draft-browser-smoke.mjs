@@ -37,6 +37,8 @@ try{
  assert.match(await page.locator('#swapResult').textContent(),/남은 팀 구성/);
  await page.getByRole('button',{name:'실제 후속 밴픽 순서로 구성 방어 검사'}).click();
  assert.match(await page.locator('#swapResult').textContent(),/확인된 구성 방어 보장 불가/);
+ assert.match(await page.locator('#swapResult').textContent(),/아군 이번 픽 이후 구성 방어/);
+ assert.match(await page.locator('#swapResult').textContent(),/확인된 구성 방어 보장 불가 \(18\)/);
  await page.locator('#champion').fill('G');await page.locator('#add').click();
  assert.match(await page.locator('#swapStatus').textContent(),/확인 1/);
  await swap.getByLabel('탑 현재 배치',{exact:true}).selectOption('G');
