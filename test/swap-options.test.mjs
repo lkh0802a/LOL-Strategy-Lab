@@ -38,3 +38,13 @@ test('pre-pick candidate readiness preserves unknown and unavailable separately'
  assert.deepEqual(q.map(x=>x.status),['ready','blocked','conditional']);
  assert.equal(q[0].remainingSlots,3);
 });
+
+test('flexibility counts only distinct roles in executable joint assignments',()=>{
+ const q=swapOptions({picks,roster,allowed,current,readiness:baseline});
+ assert.deepEqual(q.flexibility.A,{confirmedRoles:['top'],possibleRoles:['top','mid'],confirmedFlex:false,conditionalFlex:true});
+ const blocked=swapOptions({picks,roster,allowed,current,readiness:[...baseline,e('t','top','B','unavailable')]});
+ assert.deepEqual(blocked.flexibility.A.possibleRoles,['top']);
+ const ready=swapOptions({picks,roster,allowed,current,readiness:[...baseline,e('t','top','B')]});
+ assert.equal(ready.flexibility.A.confirmedFlex,true);
+ assert.equal(ready.flexibility.A.conditionalFlex,false);
+});
