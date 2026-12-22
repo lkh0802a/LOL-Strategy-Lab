@@ -22,10 +22,10 @@ test('fixed opponent scenario search preserves lineup and refuses candidate conf
 function scenario(id,own,enemy,n,readiness='ready',unsupported=false){
  return {id,B:own,R:enemy,readiness:{B:readiness,R:'ready'},roles:Object.fromEntries(roles.map(r=>[r,Object.fromEntries(['gold','xp','cs'].map(m=>[m,{ownMinusEnemy:n,extrapolation:unsupported&&r==='top'}]))]))};
 }
-const A={...B,sup:'c17'},C={...A,sup:'c21'};
+const A=B,C={...A,sup:'c21'};
 const row=(id,...scenarios)=>({id,power:{scenarios}});
 test('matched response compares complete team resource ranges and single-card substitutions',()=>{
- const q=compareMatchedPower({actor:'B',rows:[row('c17',scenario('a',A,R,10)),row('c21',scenario('b',C,R,5))]});
+ const q=compareMatchedPower({actor:'B',rows:[row('c18',scenario('a',A,R,10)),row('c21',scenario('b',C,R,5))]});
  assert.equal(q.coverage.matchedGroups,1);
  const x=q.matched[0].comparisons[0];
  assert.deepEqual(x.teamResourceDeltaRange.gold,[25,25]);
@@ -35,12 +35,12 @@ test('matched response compares complete team resource ranges and single-card su
 });
 test('different opponent assignment or readiness cannot produce matched comparison',()=>{
  const swapped={...R,top:R.jng,jng:R.top};
- const q=compareMatchedPower({actor:'B',rows:[row('c17',scenario('a',A,R,10)),row('c21',scenario('b',C,swapped,5),scenario('c',C,R,5,'conditional'))]});
+ const q=compareMatchedPower({actor:'B',rows:[row('c18',scenario('a',A,R,10)),row('c21',scenario('b',C,swapped,5),scenario('c',C,R,5,'conditional'))]});
  assert.equal(q.matched.length,0);
  assert.equal(q.unmatched.length,3);
 });
 test('unsupported role prevents full resource aggregate',()=>{
- const q=compareMatchedPower({actor:'B',rows:[row('c17',scenario('a',A,R,10,'ready',true)),row('c21',scenario('b',C,R,5))]});
+ const q=compareMatchedPower({actor:'B',rows:[row('c18',scenario('a',A,R,10,'ready',true)),row('c21',scenario('b',C,R,5))]});
  assert.equal(q.matched[0].comparisons[0].teamResourceDeltaRange.gold,null);
  assert.equal(q.matched[0].comparisons[0].substitutions[0].delta.gold,null);
 });
