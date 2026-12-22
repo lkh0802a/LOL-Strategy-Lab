@@ -1,0 +1,29 @@
+name: Temporal robustness
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - pipeline/temporal_draft.py
+      - pipeline/temporal_robustness.py
+      - .github/workflows/temporal-robustness.yml
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy scikit-learn
+      - run: python pipeline/temporal_draft.py
+      - run: python pipeline/temporal_robustness.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: temporal-robustness
+          path: runtime/temporal-robustness/report.json
+          if-no-files-found: error
