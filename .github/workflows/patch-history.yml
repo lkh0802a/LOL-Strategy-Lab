@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - pipeline/patch_catalog_history.py
+      - pipeline/patch_changes.py
       - .github/workflows/patch-history.yml
 jobs:
   collect:
@@ -16,6 +17,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python pipeline/patch_catalog_history.py
+      - run: python pipeline/patch_changes.py
       - uses: actions/upload-artifact@v4
         with:
           name: patch-history
