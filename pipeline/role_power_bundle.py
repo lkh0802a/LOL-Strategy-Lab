@@ -85,6 +85,7 @@ class RolePower:
 
     def compare(self,r,side,current,proposed,opponent):
         if side not in ("B","R"):raise ValueError("Invalid side")
+        if set(current)!=set(proposed):raise ValueError("Comparison must keep occupied roles unchanged")
         if sorted(current.values())!=sorted(proposed.values()):raise ValueError("Comparison must keep own picks unchanged")
         def evaluate(a):return self.estimate(r,a,opponent) if side=="B" else self.estimate(r,opponent,a)
         old,new=evaluate(current),evaluate(proposed)
@@ -96,7 +97,19 @@ class RolePower:
                 changes[role]={"status":"not_comparable"};continue
             changes[role]={"status":"estimated","from":current[role],"to":proposed[role],
                 "ownRelativeResourceDelta":{metric:sign*(y["metrics"][metric]["blueMinusRed"]-x["metrics"][metric]["blueMinusRed"]) for metric in METRICS}}
-        return {"before":old,"after":new,"changes":changes,"status":"research_only","noCausalDelta":True}
+        # Do not aggregate incomplete or extrapolated lane estimates into a team gain.
+        affected=[role for role in ROLES if current.get(role)!=proposed.get(role)]
+        coverage={}
+        for metric in METRICS:
+            supported=[];missing=[];extrapolated=[]
+            for role in affected:
+                x,y=old["roles"][role],new["roles"][role]
+                if x["status"]!="estimated" or y["status"]!="estimated":missing.append(role)
+                elif x["metrics"][metric]["extrapolation"] or y["metrics"][metric]["extrapolation"]:extrapolated.append(role)
+                else:supported.append(role)
+            coverage[metric]={"supportedRoles":supported,"missingRoles":missing,"extrapolatedRoles":extrapolated,
+                "affectedRoleResourceDelta":sum(changes[role]["ownRelativeResourceDelta"][metric] for role in supported) if not missing and not extrapolated else None}
+        return {"before":old,"after":new,"changes":changes,"affectedRoles":affected,"coverage":coverage,"status":"research_only","noCausalDelta":True}
 
 def self_test():
     r={"day":"2026-03-01","patch":"16.04","region":"L","blue":"b","red":"r","players":{}}
@@ -111,5 +124,13 @@ def self_test():
     assert out["changes"]["jng"]["status"]=="not_comparable"
     assert out["before"]["roles"]["top"]["metrics"]["gold"]["evidence"]["B"]["roleGames"]==10
     assert out["after"]["roles"]["mid"]["metrics"]["gold"]["extrapolation"]
+    assert out["affectedRoles"]==["top","mid"]
+    assert out["coverage"]["gold"]["affectedRoleResourceDelta"] is None
+    assert out["coverage"]["gold"]["extrapolatedRoles"]==["top","mid"]
+    same=p.compare(r,"R",{"top":"C"},{"top":"C"},{"top":"A"})
+    assert same["coverage"]["gold"]["affectedRoleResourceDelta"]==0
+    try:p.compare(r,"B",{"top":"A"},{"mid":"A"},{"top":"C"})
+    except ValueError:pass
+    else:raise AssertionError("Changed occupied roles accepted")
     print("ROLE_POWER_BUNDLE_TEST passed")
 if __name__=="__main__":self_test()
