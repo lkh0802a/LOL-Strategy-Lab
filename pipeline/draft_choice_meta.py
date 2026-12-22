@@ -34,7 +34,7 @@ def distribution(h,d,legal,keys,kind,own,roles):
     ownprob=normalize(blend(teamprob,h.get(keys[5],d),20. if kind=="pick" else 80.),legal)
     oppprob=normalize(blend(teamprob,h.get(keys[6],d),20. if kind=="pick" else 80.),legal)
     prefix=(ownprob+oppprob)/2
-    fit=roles@open_roles(own,roles) if kind=="pick" else np.ones(n)
+    fit=roles@open_roles(own,roles) if kind=="pick" else np.ones(len(legal))
     probs=(slot,patch,teamprob,prefix,normalize(prefix*np.sqrt(fit),legal),normalize(prefix*fit,legal))
     return probs
 
@@ -88,7 +88,7 @@ def experiment(rows,ids,half,export=False):
         "tiers":{t:finish(bins["test",k+":"+t,m]) for t in sorted(TIERS)}} for m in MODES} for k in ("ban","pick")}}
     if export:
         # Freeze at last observed date + reporting delay, not current wall clock.
-        snapshot=day_end=date.fromisoformat(rows[-1]["day"]).toordinal()+3
+        snapshot=date.fromisoformat(rows[-1]["day"]).toordinal()+3
         while queue and queue[0][0]+3<=snapshot:
             t,events=queue.popleft()
             for keys,j in events:
@@ -101,7 +101,7 @@ def experiment(rows,ids,half,export=False):
             "entries":[[list(k),[[int(i),float(a[i])] for i in np.flatnonzero(a)]] for k in sorted(h.d,key=str) if (a:=h.get(k,snapshot)).sum()>0],
             "seen":np.flatnonzero(seen).tolist(),"parity":[]}
         for r in rows[-2:]:
-            legal=seen.copy();picks={"B":[],"R":[]};used=[]
+            legal=seen.copy();picks={"B":[],"R":[]}
             for i,(side,kind,c) in enumerate(r["actions"]):
                 j=idx[c];other="R" if side=="B" else "B";team=r["blue" if side=="B" else "red"]
                 own=picks[side];opp=picks[other]
