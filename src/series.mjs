@@ -94,7 +94,7 @@ function feasible({cards,teams,used,format,k,optimistic,complete}){
  }
  return flow===need;
 }
-export function analyzeSeries({series,catalog=[],catalogComplete=false,actions=[],packages=[],candidates=[]}){
+export function analyzeSeries({series,catalog=[],catalogComplete=false,actions=[],packages=[],candidates=[],firstSide='B'}){
  const state=seriesState(series),{teams,format,currentSides}=state;
  if(typeof catalogComplete!=='boolean'||!Array.isArray(actions)||!Array.isArray(candidates)||candidates.length>12||!candidates.every(text)||!unique(candidates))throw Error('시리즈 분석 입력 오류');
  if(state.finished&&actions.length)throw Error('종료된 시리즈에 신규 픽밴 불가');
@@ -118,7 +118,7 @@ export function analyzeSeries({series,catalog=[],catalogComplete=false,actions=[
  }
  const initial=evaluate(base,state.remaining.max);
  if(state.finished)return {state,initial,current:null,candidates:[],seriesWinProbability:null};
- const current=draftState({format,history:state.history,actions});
+ const current=draftState({format,history:state.history,firstSide,actions});
  const maxAfter=Math.max(...state.ifCurrentWinner.map(x=>x.remaining.max));
  function after(d){
   const used=Object.fromEntries(teams.map(t=>[t,new Set(base[t])]));
@@ -128,7 +128,7 @@ export function analyzeSeries({series,catalog=[],catalogComplete=false,actions=[
  const preview=after(current);
  const comparisons=candidates.map(id=>{
   if(!ids.has(id)||!current.allowed(id))throw Error('현재 선택 불가: '+id);
-  const next=after(draftState({format,history:state.history,actions:[...actions,id]}));
+  const next=after(draftState({format,history:state.history,firstSide,actions:[...actions,id]}));
   return {id,kind:current.next.kind,side:current.next.side,
    newlyRemoved:Object.fromEntries(teams.map(t=>[t,next.perTeam[t].removed.filter(c=>!preview.perTeam[t].removed.includes(c))])),
    lostPackages:next.packages.filter(p=>p.unavailable.length&&preview.packages.find(q=>q.id===p.id).unavailable.length===0).map(p=>p.id),
