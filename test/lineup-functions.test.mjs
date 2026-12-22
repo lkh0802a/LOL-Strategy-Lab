@@ -11,7 +11,7 @@ test('reviewed registry matches actual official stored source digests',()=>{
  assert.equal(profiles.length,catalog.count);
  const expected=broadReviewCoverage();
  assert.equal(expected.length,150);
- for(const e of expected){const p=profiles.find(p=>p.champion===e.champion);assert.equal(p?.capabilities.length,e.expected,'source anchor mismatch: '+e.champion);}
+ assert.deepEqual(expected.flatMap(e=>{const actual=profiles.find(p=>p.champion===e.champion)?.capabilities.length??0;return actual===e.expected?[]:[{champion:e.champion,expected:e.expected,actual}];}),[],'source anchor mismatches');
  assert.equal(profiles.reduce((sum,p)=>sum+p.capabilities.length,0),348);
  assert(profiles.every(p=>p.capabilities.every(c=>c.state==='supported'&&c.conditions.length&&c.sources.length)));
  const r=read(catalog.patch,'12');
