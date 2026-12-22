@@ -17,3 +17,23 @@ test('unknown or budget limited is not represented as a guarantee',()=>{
 test('unconfirmed role does not count even with enough cards',()=>{
  assert.equal(guardDraft({...input,readiness:readiness.slice(0,4),actions:catalog.slice(0,17)}).status,'deniable');
 });
+
+test('candidate comparison identifies opposing removal and safe own picks',()=>{
+ const a=guardDraft({...input,actions:catalog.slice(0,16),compare:true});
+ assert.equal(a.actor,'R');assert.equal(a.kind,'pick');
+ assert.equal(a.candidates.find(x=>x.champion==='c17').status,'deniable');
+ assert.equal(a.candidates.find(x=>x.champion==='c16').status,'guaranteed');
+ assert.equal(a.comparisonComplete,true);
+ const b=guardDraft({...input,actions:catalog.slice(0,17),compare:true});
+ assert.equal(b.candidates.find(x=>x.champion==='c17').status,'guaranteed');
+ assert.equal(b.candidates.find(x=>x.champion==='c19').status,'deniable');
+ assert.equal(b.candidates.length,7);
+});
+test('candidate statuses agree with individually advanced states and limited search stays unresolved',()=>{
+ const actions=catalog.slice(0,15);
+ const q=guardDraft({...input,actions,compare:true});
+ for(const c of q.candidates)assert.equal(c.status,guardDraft({...input,actions:[...actions,c.champion]}).status);
+ const b=guardDraft({...input,actions:catalog.slice(0,17),compare:true,nodeBudget:1});
+ assert.equal(b.comparisonComplete,false);
+ assert(b.candidates.some(x=>x.status==='unknown'));
+});
