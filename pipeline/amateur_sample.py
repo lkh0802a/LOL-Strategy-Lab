@@ -10,7 +10,7 @@ from audit_external_sources import hf_audit
 
 # Exact family aliases. Ambiguous leagues and generic cups are review-only.
 COLLEGE={"clol","collegiate league of legends","college league of legends","college championship","university esports","university esports masters","university league of legends","nse","nexus collegiate"}
-AMATEUR={"keg","president's cup","presidential amateur esports tournament","korea esports games","nacl qualifiers","nacl open qualifiers","lck academy series open tournament"}
+AMATEUR={"keg","presidential amateur esports tournament","korea esports games","nacl qualifiers","nacl open qualifiers","lck academy series open tournament"}
 MIXED={"lck academy series","lck as","lck academy series open tournament"}
 
 def tier_for(t,year):
@@ -39,7 +39,7 @@ def run():
     import competitive_sample as cs
     old=cs.classify
     cs.classify=lambda tournament,year: (*tier_for(tournament,year),str(tournament).split("/",1)[0].casefold())
-    rows=[];ids=set();riot=set();excluded=collections.Counter();inventory=collections.Counter();families=collections.Counter();annual=collections.Counter()
+    rows=[];ids=set();riot=set();excluded=collections.Counter();inventory=collections.Counter();families=collections.Counter();annual=collections.Counter();overlap=collections.Counter()
     try:
         for raw in table.to_pylist():
             t=str(raw.get("tournament") or "")
@@ -55,7 +55,10 @@ def run():
                 excluded["duplicate"]+=1;continue
             ids.add(row["id"])
             if row["riot_id"]:riot.add(row["riot_id"])
-            rows.append(row);families[row["tier"],row["family"]]+=1;annual[row["tier"],row["day"][:4]]+=1
+            rows.append(row)
+            prior,_,_=old(t,year)
+            if prior:overlap[row["tier"],prior]+=1
+            families[row["tier"],row["family"]]+=1;annual[row["tier"],row["day"][:4]]+=1
     finally:cs.classify=old
     # Publish only aggregate evidence, no raw source rows.
     review=[{"family":f,"rawRows":n,"classification":t} for (t,f),n in inventory.most_common() if t in {"review","unclassified"}]
@@ -64,9 +67,20 @@ def run():
             "familyCounts":[{"tier":t,"family":f,"games":n} for (t,f),n in families.most_common()],
             "byYear":[{"tier":t,"year":y,"games":n} for (t,y),n in sorted(annual.items())],
             "exclusions":dict(excluded),"candidateFamilies":review,
+            "existingCohortOverlap":[{"tier":a,"previousTier":b,"games":n} for (a,b),n in sorted(overlap.items())],
+            "newlyEligibleByClassification":len(rows)-sum(overlap.values()),
             "latest":max((r["day"] for r in rows),default=None),
             "limitations":"Separate event cohorts, mixed academy not pure amateur. Exact event aliases require source review. Counts not additive to earlier development cohort. No game timeline or true pick order. No new raw external source beyond refreshed Leaguepedia mirror."}
     (root/"report.json").write_text(json.dumps(result,ensure_ascii=False,indent=2))
     print("AMATEUR_REPORT "+json.dumps({**result,"candidateFamilies":review[:40]},ensure_ascii=False))
     if not rows:raise ValueError("No validated amateur candidates")
-if __name__=="__main__":run()
+def self_test():
+    assert tier_for("LCK Academy Series/2025/Open Tournament 1",2025)==("amateur","KR")
+    assert tier_for("LCK Academy Series/2025/Academy League",2025)==("academy_mixed","KR")
+    assert tier_for("LCK/2025/Summer",2025)==("top","KR")
+    assert tier_for("CLOL/2025/Championship",2025)[0]=="collegiate"
+    assert tier_for("Unknown Amateur Cup/2025",2025)[0]=="review"
+    assert tier_for("NACL/2025/Open Qualifiers",2025)==("open_qualifier","NA")
+    print("AMATEUR_CLASSIFICATION_TEST passed")
+if __name__=="__main__":self_test();run()
+
