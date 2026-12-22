@@ -1,4 +1,4 @@
-import {draftState,ORDER} from './draft.mjs';
+import {draftState} from './draft.mjs';
 import {dynamicTiers} from './tiers.mjs';
 // Tactical goal search: not a win-probability minimax.
 const text=x=>typeof x==='string'&&x.trim().length>0;
@@ -13,7 +13,7 @@ function terminal(state,actions,goal,format,history){
  const used=new Set(state.used);
  const excluded= new Set(format==='hard'?[...state.excluded.B,...state.excluded.R]:format==='soft'?state.excluded[goal.target]:[]);
  if(missing.some(c=>used.has(c)||excluded.has(c)))return 'denied';
- const remaining=ORDER.slice(actions.length,goal.deadlineStep).filter(s=>s.kind==='pick'&&s.side===goal.target).length;
+ const remaining=state.order.slice(actions.length,goal.deadlineStep).filter(s=>s.kind==='pick'&&s.side===goal.target).length;
  if(missing.length>remaining)return 'denied';
  if(actions.length>=goal.deadlineStep)return 'denied';
  return null;
@@ -21,10 +21,10 @@ function terminal(state,actions,goal,format,history){
 function resultFor(outcome,goal){
  return (outcome==='secured')===(goal.kind==='secure')?'success':'failure';
 }
-function search({format,history,catalog,actions,goal,actor,maxDepth,nodeLimit,complete}){
+function search({format,history,firstSide,catalog,actions,goal,actor,maxDepth,nodeLimit,complete}){
  const cache=new Map();let nodes=0,cutoff=false;
  function walk(seq,depth){
-  const state=draftState({format,history,actions:seq});
+  const state=draftState({format,history,firstSide,actions:seq});
   const end=terminal(state,seq,goal,format,history);
   if(end)return {status:resultFor(end,goal),line:[]};
   if(depth===0||nodes>=nodeLimit){cutoff=true;return {status:'unknown',line:[]};}
@@ -56,8 +56,8 @@ function search({format,history,catalog,actions,goal,actor,maxDepth,nodeLimit,co
 export function recommendDraft({draft,goal,candidates=[],maxDepth=3,nodeLimit=400,banPriorities=[]}={}){
  if(!draft||!Array.isArray(draft.actions)||!Array.isArray(draft.catalog))throw Error('드래프트 입력 필요');
  if(!Number.isInteger(maxDepth)||maxDepth<0||maxDepth>5||!Number.isInteger(nodeLimit)||nodeLimit<1||nodeLimit>2000)throw Error('탐색 한도 오류');
- const {format='normal',history=[],actions,catalogComplete=false}=draft;
- const state=draftState({format,history,actions}),tier=dynamicTiers(draft);
+ const {format='normal',history=[],firstSide='B',actions,catalogComplete=false}=draft;
+ const state=draftState({format,history,firstSide,actions}),tier=dynamicTiers(draft);
  if(!state.next)return {status:'complete',rows:[],shortlist:[]};
  const actor=state.next.side;
  const ids=draft.catalog.map(c=>c.id);
@@ -75,7 +75,7 @@ export function recommendDraft({draft,goal,candidates=[],maxDepth=3,nodeLimit=40
  const rows=[];
  for(const id of selected){
   const row=tier.rows.find(r=>r.id===id);
-  const result=search({format,history,catalog:ids,actions:[...actions,id],goal,actor,maxDepth,nodeLimit,complete:catalogComplete});
+  const result=search({format,history,firstSide,catalog:ids,actions:[...actions,id],goal,actor,maxDepth,nodeLimit,complete:catalogComplete});
   const interpretation=result.status==='unknown'?'미확인':catalogComplete?(result.status==='success'?'목표 달성 가능(대항 탐색)':'상대가 목표 저지 가능'):(result.status==='success'?'제한 목록 내 목표 경로':'제한 목록 내 저지 경로');
   rows.push({id,group:row.group,declaredLayer:row.declaredLayer,banClass:actions.length<6?prior.get(id)??null:null,
    status:result.status,interpretation,line:result.line,nodes:result.nodes,cutoff:result.cutoff,reasons:row.reasons});
