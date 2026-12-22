@@ -65,7 +65,30 @@ export function rosterCompletion({picks=[],pool=[],roster={},readiness=[],allowe
    if(after.status!=='confirmed')critical.push({champion:x.c,after:after.status});
   }
  }
+ // Hall's theorem: a full matching exists iff each role subset has at
+ // least as many distinct neighboring cards. Locked cards are mandatory;
+ // a matchable locked set extends to a full matching (transversal matroid).
+ // Only future cards may be removed. Exact minimum static deletion witness.
+ function removalBound(fixed=null){
+  if(base.status!=='confirmed')return null;
+  const lockedMasks=picks.map(c=>({c,mask:ROLES.filter(r=>
+    fixed?fixed[r]===c:status(c,r)==='ready').reduce((m,r)=>m|bit(r),0)}));
+  let best=null;
+  for(let mask=1;mask<=ALL;mask++){
+   const roles=ROLES.filter(r=>mask&bit(r));
+   const held=lockedMasks.filter(x=>x.mask&mask).length;
+   if(held>=roles.length)continue;
+   const neighbors=known.filter(x=>x.ready&mask).map(x=>x.c);
+   const need=held+neighbors.length-roles.length+1;
+   if(need<1)return {minimumRemovals:0,roles,witness:[]};
+   if(need<=neighbors.length&&(!best||need<best.minimumRemovals))
+    best={minimumRemovals:need,roles,witness:neighbors.slice(0,need)};
+  }
+  return best??{minimumRemovals:null,roles:[],witness:[]};
+ }
+ const removal=stress?removalBound():null;
+ if(stress)for(const row of base.rows)if(row.status==='confirmed')row.removal=removalBound(row.lineup);
  const rolePool=Object.fromEntries(ROLES.map(r=>[r,{confirmed:known.filter(c=>c.ready&bit(r)).length,possible:known.filter(c=>c.possible&bit(r)).length}]));
- return {...base,critical,rolePool,poolComplete,lockedExcluded:locked.excluded.length,
+ return {...base,critical,removal,rolePool,poolComplete,lockedExcluded:locked.excluded.length,
   assumptions:'Future picks can be selected from the remaining pool; no assumed opponent cooperation beyond availability. Unknown roles and readiness never establish confirmed completion. Partial catalog permits hypothetical unknown future cards.'};
 }
