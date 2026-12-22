@@ -11,7 +11,7 @@ const nonempty=x=>typeof x==='string'&&x.trim().length>0;
 
 // The team contract binds explicitly declared readiness to the current patch.
 // Missing readiness is unknown, not unavailable. Never infer competence from roles.
-function teamInput(draft,teams,side){
+export function teamInput(draft,teams,side){
  const input=teams[side]??{};
  if(input.version!==undefined&&input.version!==draft.version)throw Error('Readiness patch mismatch: '+side);
  if(input.readiness?.length&&(!nonempty(draft.version)||input.version!==draft.version))throw Error('Readiness requires current patch');
