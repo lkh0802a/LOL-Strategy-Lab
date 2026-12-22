@@ -74,7 +74,7 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
   result.replaceChildren();$('swapStatus').textContent='';
   try{
    const entries=[];
-   for(const c of cards)for(const role of ROLES){
+   for(const c of new Set([...catalog,...cards]))for(const role of ROLES){
     const player=roster[role];if(!player)continue;
     const status=readiness.get(key(version,side,player,role,c));if(status)entries.push({player,role,champion:c,status});
    }
@@ -90,13 +90,13 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
     ])));
     if(rows.length>20)result.append(el('p','전체 '+rows.length+'개 중 20개 표시. 전략 순위 아님.','note'));
    }
+   const pool=catalog.filter(c=>!state.used.includes(c)&&!(format==='hard'&&(state.excluded.B.includes(c)||state.excluded.R.includes(c)))&&!(format==='soft'&&state.excluded[side].includes(c)));
    if(state.next?.kind==='pick'&&state.next.side===side&&picks.length<5){
     const legal=watched.filter(c=>state.allowed(c));
     if(legal.length){const candidates=candidateReadiness({picks,roster,allowed,readiness:entries,current:current[side],candidates:legal});
-     result.append(el('h3','이번 픽 후보별 배치 가능성'),table(['챔피언','수행 확인 배치','조건부 배치','수행 불가 배치','미선택 슬롯'],candidates.map(c=>[c.champion,c.ready,c.conditional,c.excluded,c.remainingSlots])));
-     result.append(el('p','현재 픽과의 즉시 배치 가능성만 비교합니다. 배치 수는 전략적 우위 또는 추천 순위가 아닙니다.','note'));}
+     result.append(el('h3','이번 픽 후보별 배치 가능성'),table(['챔피언','수행 확인 배치','조건부 배치','수행 불가 배치','미선택 슬롯','남은 팀 구성'],candidates.map(c=>{const future=rosterCompletion({picks:[...picks,c.champion],pool:pool.filter(x=>x!==c.champion),roster,allowed,readiness:entries,current:current[side],poolComplete:catalogComplete,stress:false});return [c.champion,c.ready,c.conditional,c.excluded,c.remainingSlots,({confirmed:'확인',conditional:'조건부',blocked:'불가'})[future.status]];})));
+     result.append(el('p','즉시 배치와 현재 가용 카드로 남은 팀을 완성할 수 있는지를 비교합니다. 상대의 후속 선택 및 전략적 우위는 별도입니다.','note'));}
    }
-   const pool=catalog.filter(c=>!state.used.includes(c)&&!(format==='hard'&&(state.excluded.B.includes(c)||state.excluded.R.includes(c)))&&!(format==='soft'&&state.excluded[side].includes(c)));
    const completion=rosterCompletion({picks,pool,roster,allowed,readiness:entries,current:current[side],poolComplete:catalogComplete});
    const labelsCompletion={confirmed:'확인된 완성 경로',conditional:'추가 확인 필요',blocked:'현재 제약상 완성 불가'};
    result.append(el('h3','남은 픽의 팀 구성 가능성'),el('p',labelsCompletion[completion.status]+' · 현재 배치별 완성 가능 '+completion.counts.confirmed+' / 조건부 '+completion.counts.conditional+' / 불가 '+completion.counts.blocked));
