@@ -72,7 +72,7 @@ def self_test():
     assert a["c","top"]!=b["c","top"]
     assert a["c","mid"]["role_support"]==0
     _,h=history([r,s,t],"gold15",dict.fromkeys(ROLES,100),snapshot_day="2026-01-04")
-    assert h.read(("role","top","A"),date.fromisoformat("2026-01-04").toordinal())[1]==2
+    assert abs(h.read(("role","top","A"),date.fromisoformat("2026-01-04").toordinal())[1]-2*2**(-3/180))<1e-9
     _,h=history([r,s,t],"gold15",dict.fromkeys(ROLES,100),snapshot_day="2026-01-03")
     assert not h.data
     print("PROCESS_HISTORY_TEST passed")
