@@ -30,7 +30,7 @@ function renderTiers(){
   if(visible.length>60)target.append(el('p','60개 표시 · 챔피언명 검색으로 나머지 후보 확인','muted'));
  }catch(e){$('tierStatus').textContent=e.message;}
 }
-function renderSwaps(){renderSwapPanel({state:draftState({format,history,firstSide,actions}),version:catalogVersion,tierData,obsReport,officialCatalog,catalog,catalogComplete,format,onChange:clearSeries});}
+function renderSwaps(){renderSwapPanel({state:draftState({format,history,firstSide,actions}),version:catalogVersion,tierData,obsReport,officialCatalog,catalog,catalogComplete,format,history,actions,firstSide,onChange:clearSeries});}
 $('swapSide').onchange=refreshSwapPanel;
 initSwapProcess();
 $('swapClear').onclick=handle(()=>{if(confirm('현재 팀의 선수 및 숙련도 입력을 초기화할까요?'))clearSwapRoster();},'swapStatus');
