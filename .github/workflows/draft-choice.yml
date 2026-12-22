@@ -1,0 +1,28 @@
+name: Observed draft choice research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - pipeline/draft_choice_backtest.py
+      - pipeline/ordered_draft_audit.py
+      - .github/workflows/draft-choice.yml
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy pyarrow
+      - run: python pipeline/draft_choice_backtest.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: draft-choice
+          path: runtime/draft-choice/report.json
+          if-no-files-found: error
