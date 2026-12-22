@@ -15,7 +15,7 @@ export function swapOptions({picks,roster={},readiness=[],allowed={},current={}}
   if(evidence.has(key))throw Error('숙련도 입력 중복');
   evidence.set(key,e.status);
  }
- const out={ready:[],conditional:[],excluded:[],mechanicallyBlocked:0,currentComplete:Object.keys(current).length===picks.length,remainingSlots:5-picks.length};
+ const out={ready:[],conditional:[],excluded:[],mechanicallyBlocked:0,currentComplete:Object.keys(current).length===picks.length,remainingSlots:5-picks.length,flexibility:{}};
  if(!picks.length)return out;
  function visit(i,lineup,checks){
   if(i===picks.length){
@@ -34,6 +34,11 @@ export function swapOptions({picks,roster={},readiness=[],allowed={},current={}}
   }
  }
  visit(0,{},[]);
+ for(const champion of picks){
+  const roles=rows=>ROLES.filter(role=>rows.some(row=>row.lineup[role]===champion));
+  const confirmed=roles(out.ready),possible=roles([...out.ready,...out.conditional]);
+  out.flexibility[champion]={confirmedRoles:confirmed,possibleRoles:possible,confirmedFlex:confirmed.length>1,conditionalFlex:possible.length>1&&confirmed.length<2};
+ }
  return out;
 }
 
