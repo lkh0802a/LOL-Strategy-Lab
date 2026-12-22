@@ -4,6 +4,7 @@ import {rosterCompletion} from './roster-completion.mjs';
 import {readinessGuard} from './roster-draft-guard.mjs';
 import {compareDecisionContext} from './decision-context.mjs';
 import {recommendDraft,searchGoalPortfolio} from './recommend.mjs';
+import {assessDraftOpportunity} from './draft-opportunity.mjs';
 
 const sides=['B','R'];
 const other=s=>s==='B'?'R':'B';
@@ -30,7 +31,7 @@ function staticTeam(state,ids,side,format,complete,input){
  const q=rosterCompletion({...input,picks:state.picks[side],pool:poolFor(state,ids,side,format),poolComplete:complete,stress:false});
  return {status:q.status,assignments:q.counts,example:q.examples.confirmed??q.examples.conditional,rolePool:q.rolePool};
 }
-export function evaluateDraft({draft,teams={},candidates=null,atlas=null,goals=[],guardBudget=25000,goalDepth=3,goalBudget=400}={}){
+export function evaluateDraft({draft,teams={},candidates=null,atlas=null,goals=[],watchCards=[],guardBudget=25000,goalDepth=3,goalBudget=400}={}){
  if(!draft||!Array.isArray(draft.catalog)||!Array.isArray(draft.actions))throw Error('Draft required');
  if(!teams||typeof teams!=='object'||Array.isArray(teams)||Object.keys(teams).some(s=>!sides.includes(s)))throw Error('Invalid teams');
  if(!Number.isSafeInteger(guardBudget)||guardBudget<1||guardBudget>200000)throw Error('Invalid guard budget');
@@ -87,7 +88,9 @@ export function evaluateDraft({draft,teams={},candidates=null,atlas=null,goals=[
    completion,defense,mechanics:contextMap.get(id),objectives,jointObjectives:jointMap.get(id)??null,executableObjectives:execution(id),
    power:null,strategicTier:null,winProbability:null};
  });
- return {status:'integrated_constraint_review',actor,enemy,kind:state.next.kind,phase:tiers.phase,version,baseline,
+ const baselineDefense=Object.fromEntries(sides.map(s=>[s,{confirmed:guards[s].confirmed.status,possible:guards[s].possible.status}]));
+ const opportunity=assessDraftOpportunity({draft,rows,baseline,baselineDefense,goals,watchCards});
+ return {status:'integrated_constraint_review',actor,enemy,kind:state.next.kind,phase:tiers.phase,version,baseline,baselineDefense,opportunity,
   coverage:{legal:legal.length,compared:rows.length,catalogComplete,explicit:candidates!==null},
   guardCoverage:Object.fromEntries(sides.map(s=>[s,{confirmed:{nodes:guards[s].confirmed.nodes,limited:guards[s].confirmed.limited??false},possible:{nodes:guards[s].possible.nodes,limited:guards[s].possible.limited??false}}])),
   rows,winProbability:null,notes:['Static completion is independent for each side; no joint lineup guarantee.','Defense is adversarial completion only, not expected response or tactical superiority.','Individual goal searches are independent; jointObjectives separately tests all required goals together. executableObjectives tests required goals and own roster completion in the same adversarial continuation; optimistic readiness is not verified competence.','No model power, automatic strategic rank or winner estimate is attached.']};
