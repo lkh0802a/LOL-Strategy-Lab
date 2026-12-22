@@ -100,6 +100,7 @@ class RolePower:
         # Do not aggregate incomplete or extrapolated lane estimates into a team gain.
         affected=[role for role in ROLES if current.get(role)!=proposed.get(role)]
         coverage={}
+        team_coverage={}
         for metric in METRICS:
             supported=[];missing=[];extrapolated=[]
             for role in affected:
@@ -109,7 +110,14 @@ class RolePower:
                 else:supported.append(role)
             coverage[metric]={"supportedRoles":supported,"missingRoles":missing,"extrapolatedRoles":extrapolated,
                 "affectedRoleResourceDelta":sum(changes[role]["ownRelativeResourceDelta"][metric] for role in supported) if not missing and not extrapolated else None}
-        return {"before":old,"after":new,"changes":changes,"affectedRoles":affected,"coverage":coverage,"status":"research_only","noCausalDelta":True}
+            # Full-team comparison also captures modelled cross-role context changes.
+            paired=[role for role in ROLES if role in current and role in opponent]
+            unsupported=[role for role in paired if old["roles"][role]["metrics"][metric]["extrapolation"] or new["roles"][role]["metrics"][metric]["extrapolation"]]
+            full=len(paired)==len(ROLES) and not unsupported
+            team_coverage[metric]={"pairedRoles":paired,"extrapolatedRoles":unsupported,
+                "teamResourceDelta":sum(changes[role]["ownRelativeResourceDelta"][metric] for role in paired) if full else None,
+                "unchangedRoleDelta":sum(changes[role]["ownRelativeResourceDelta"][metric] for role in paired if role not in affected) if full else None}
+        return {"before":old,"after":new,"changes":changes,"affectedRoles":affected,"coverage":coverage,"teamCoverage":team_coverage,"status":"research_only","noCausalDelta":True}
 
     def compare_responses(self,r,side,current,proposed,opponents):
         """Sensitivity to declared opposing assignments, not predicted opponent behavior."""
@@ -190,6 +198,7 @@ def self_test():
     assert out["before"]["roles"]["top"]["metrics"]["gold"]["evidence"]["B"]["roleGames"]==10
     assert out["after"]["roles"]["mid"]["metrics"]["gold"]["extrapolation"]
     assert out["affectedRoles"]==["top","mid"]
+    assert out["teamCoverage"]["gold"]["teamResourceDelta"] is None
     assert out["coverage"]["gold"]["affectedRoleResourceDelta"] is None
     assert out["coverage"]["gold"]["extrapolatedRoles"]==["top","mid"]
     same=p.compare(r,"R",{"top":"C"},{"top":"C"},{"top":"A"})
@@ -216,6 +225,12 @@ def self_test():
     assert evaluated["rows"][0]["resourceFront"] is True
     assert evaluated["rows"][1]["resourceFront"] is False
     assert evaluated["rows"][1]["scenarios"]["possible"]["gold"]["totalResponses"]==2
+    full_own={"top":"A","mid":"B","jng":"E","bot":"F","sup":"G"}
+    full_opp={"top":"C","mid":"D","jng":"H","bot":"I","sup":"J"}
+    metric["support"].update({"roleChamp:"+role+":"+c:10 for lineup in (full_own,full_opp) for role,c in lineup.items()})
+    full=p.compare(r,"B",full_own,{**full_own,"top":"B","mid":"A"},full_opp)
+    assert full["teamCoverage"]["gold"]["teamResourceDelta"]==-200
+    assert full["teamCoverage"]["gold"]["unchangedRoleDelta"]==0
     grid["currentStatus"]="conditional"
     assert p.evaluate_grid(r,"B",grid)["status"]=="baseline_not_confirmed"
     print("ROLE_POWER_BUNDLE_TEST passed")
