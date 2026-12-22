@@ -1,4 +1,4 @@
-import {draftState,ORDER} from './draft.mjs';
+import {draftState} from './draft.mjs';
 export const ROLES=Object.freeze(['top','jng','mid','bot','sup']);
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -117,10 +117,10 @@ function attachDeclaredFronts(rows,kind){
 function phase(actions){
  return actions<6?'1페이즈 밴':actions<12?'1페이즈 픽':actions<16?'2페이즈 밴':actions<20?'2페이즈 픽':'완료';
 }
-export function dynamicTiers({version=null,catalog=[],catalogComplete=false,format='normal',history=[],actions=[]}={}){
+export function dynamicTiers({version=null,catalog=[],catalogComplete=false,format='normal',history=[],actions=[],firstSide='B'}={}){
  if(typeof catalogComplete!=='boolean'||(version!==null&&!text(version)))throw Error('카탈로그 설정 오류');
  const map=catalogIndex(catalog,version);
- const state=draftState({format,history,actions});
+ const state=draftState({format,history,firstSide,actions});
  if(catalogComplete&&[...state.used,...history.flatMap(h=>[...h.B,...h.R])].some(c=>!map.has(c)))throw Error('완전한 챔피언 목록에 기존 선택이 누락됨');
  const baseline=Object.fromEntries(['B','R'].map(s=>[s,evaluateTeam(state,map,s,format,catalogComplete)]));
  const next=state.next;
@@ -128,7 +128,7 @@ export function dynamicTiers({version=null,catalog=[],catalogComplete=false,form
  const acting=next.side,enemy=other(acting),rows=[];
  for(const c of map.values()){
   if(!state.allowed(c.id))continue;
-  const afterState=draftState({format,history,actions:[...actions,c.id]});
+  const afterState=draftState({format,history,firstSide,actions:[...actions,c.id]});
   const after=Object.fromEntries(['B','R'].map(s=>[s,evaluateTeam(afterState,map,s,format,catalogComplete)]));
   const own=after[acting],opponent=after[enemy];
   const ownLoss=baseline[acting].status==='confirmed'&&own.status==='blocked';
@@ -151,8 +151,8 @@ export function dynamicTiers({version=null,catalog=[],catalogComplete=false,form
    enemyCouldPick:legalInFuture(state,enemy,c.id,format)&&state.picks[enemy].length<5};
   if(next.kind==='ban'&&opportunity.ownCouldPick)reasons.push('밴하면 아군도 이 카드를 사용할 수 없음');
   if(next.kind==='pick'&&opportunity.enemyCouldPick)reasons.push('선택 시 상대의 해당 카드 사용 차단');
-  const nextOpponentPick=ORDER.slice(actions.length+1).findIndex(step=>step.side===enemy&&step.kind==='pick');
-  const nextOwnPick=ORDER.slice(actions.length+1).findIndex(step=>step.side===acting&&step.kind==='pick');
+  const nextOpponentPick=state.order.slice(actions.length+1).findIndex(step=>step.side===enemy&&step.kind==='pick');
+  const nextOwnPick=state.order.slice(actions.length+1).findIndex(step=>step.side===acting&&step.kind==='pick');
   const contested=opportunity.enemyCouldPick&&nextOpponentPick>=0&&(nextOwnPick<0||nextOpponentPick<nextOwnPick);
   rows.push({id:c.id,meta:c.meta,team:c.teams[acting].rating,opponentTeam:c.teams[enemy].rating,
    roles,opponentRoles:enemyRoles,after,group,opportunity,contestedBeforeNextOwnPick:contested,reasons,strategicTier:null});
