@@ -68,6 +68,21 @@ try{
  await page.locator('#processFile').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
  await page.locator('#processPatch').selectOption('2026:16.24');
  assert.match(await page.locator('#processResult').textContent(),/\+100/);
+ // The next turn is BLUE, so select RED as our perspective.
+ const ids=Array.from({length:24},(_,i)=>String(i+1)),uniform=ids.map(()=>1/24);
+ const choiceFixture={schema:1,status:'research_only',sourceThrough:'2026-08-31',champions:ids,patches:['2026:16.14'],teams:[],tiers:['top'],
+  selected:{ban:{halfLife:30,mode:'team'},pick:{halfLife:30,mode:'role_full'}},
+  snapshots:{'30.0':{halfLife:30,asOf:'2026-09-03',seen:ids.map((_,i)=>i),entries:[],
+   parity:[{step:0,side:'B',kind:'ban',year:'2026',patch:'16.14',tier:'top',team:'',own:[],opp:[],legal:ids,expected:{team:uniform,role_full:uniform}}]}}};
+ await page.getByText('상대 밴픽 선택 성향 연구',{exact:true}).click();
+ await page.locator('#choiceFile').setInputFiles({name:'choice-synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(choiceFixture))});
+ await page.locator('#choicePatch').selectOption('2026:16.14');
+ await page.locator('#choiceTier').selectOption('top');
+ await page.locator('#swapSide').selectOption('R');
+ await page.getByRole('button',{name:'상대 후보별 아군 구성 방어 비교'}).click();
+ assert.match(await page.locator('#choiceResult').textContent(),/평가 가능 16개/);
+ assert.match(await page.locator('#choiceResult').textContent(),/아군 구성 방어/);
+ await page.locator('#swapSide').selectOption('B');
  await page.locator('#seriesApply').click();
  await page.locator('#seriesReadiness').check();
  await page.locator('#seriesRun').click();
