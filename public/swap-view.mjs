@@ -1,5 +1,6 @@
 import {$,el,table} from './ui.mjs';
 import {ROLES} from '../src/tiers.mjs';
+import {rosterCompletion} from '../src/roster-completion.mjs';
 import {swapOptions,candidateReadiness} from '../src/swap-options.mjs';
 import {renderProcessEvidence,initProcessPanel} from './process-view.mjs';
 const labels={top:'탑',jng:'정글',mid:'미드',bot:'바텀',sup:'서포터'};
@@ -13,15 +14,15 @@ function select(options,value,label){
  for(const [v,name] of options){const o=el('option',name);o.value=v;s.append(o);}
  s.value=value;return s;
 }
-export function renderSwapPanel({state,version,tierData=[],obsReport=null,officialCatalog=null,catalog=[]}){
- last={state,version,tierData,obsReport,officialCatalog,catalog};
+export function renderSwapPanel({state,version,tierData=[],obsReport=null,officialCatalog=null,catalog=[],catalogComplete=false,format='normal'}){
+ last={state,version,tierData,obsReport,officialCatalog,catalog,catalogComplete,format};
  const side=$('swapSide').value,picks=state.picks[side],roster=rosters[side];
  const target=$('swapInputs');target.replaceChildren();
  const result=$('swapResult');result.replaceChildren();$('processResult').replaceChildren();
  const extra=new Map(tierData.map(x=>[x.id,x]));
  const watched=watchlists[side].filter(c=>catalog.includes(c)&&!picks.includes(c));
  const cards=[...picks,...watched];
- const allowed=Object.fromEntries(cards.map(c=>{
+ const allowed=Object.fromEntries([...new Set([...catalog,...cards])].map(c=>{
   const x=extra.get(c);const lists=[x?.roles,x?.teams?.[side]?.roles].filter(Array.isArray);
   return [c,lists.length?ROLES.filter(r=>lists.every(a=>a.includes(r))):null];
  }));
@@ -95,6 +96,14 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
      result.append(el('h3','이번 픽 후보별 배치 가능성'),table(['챔피언','수행 확인 배치','조건부 배치','수행 불가 배치','미선택 슬롯'],candidates.map(c=>[c.champion,c.ready,c.conditional,c.excluded,c.remainingSlots])));
      result.append(el('p','현재 픽과의 즉시 배치 가능성만 비교합니다. 배치 수는 전략적 우위 또는 추천 순위가 아닙니다.','note'));}
    }
+   const pool=catalog.filter(c=>!state.used.includes(c)&&!(format==='hard'&&(state.excluded.B.includes(c)||state.excluded.R.includes(c)))&&!(format==='soft'&&state.excluded[side].includes(c)));
+   const completion=rosterCompletion({picks,pool,roster,allowed,readiness:entries,current:current[side],poolComplete:catalogComplete});
+   const labelsCompletion={confirmed:'확인된 완성 경로',conditional:'추가 확인 필요',blocked:'현재 제약상 완성 불가'};
+   result.append(el('h3','남은 픽의 팀 구성 가능성'),el('p',labelsCompletion[completion.status]+' · 현재 배치별 완성 가능 '+completion.counts.confirmed+' / 조건부 '+completion.counts.conditional+' / 불가 '+completion.counts.blocked));
+   result.append(table(['라인','남은 수행 확인 카드','남은 가능 카드'],ROLES.map(r=>[labels[r],completion.rolePool[r].confirmed,completion.rolePool[r].possible])));
+   if(completion.critical.length)result.append(el('p','한 장 제거 시 확인된 완성 경로가 사라지는 카드: '+completion.critical.map(x=>x.champion).join(', '),'note'));
+   if(completion.examples.confirmed)result.append(el('p','확인된 완성 예시: '+[...Object.entries(completion.examples.confirmed.lineup).map(([r,c])=>labels[r]+' '+c),...completion.examples.confirmed.completion.map(x=>labels[x.role]+' '+x.champion)].join(' / '),'note'));
+   result.append(el('p','현재 남은 카드에서 선택 가능하다는 가정입니다. 상대의 다음 픽·밴이나 조합 강도까지 보장하지 않습니다.','note'));
    renderProcessEvidence({side,state,current,ready:q.ready});
    result.append(el('p','수행 가능은 입력한 선수·포지션·챔피언에 대한 확인이며 승리 전략의 우위를 뜻하지 않습니다. 미선택 슬롯의 완성 가능성과 상대 대응은 별도입니다.','note'));
   }catch(e){$('swapStatus').textContent=e.message;}
