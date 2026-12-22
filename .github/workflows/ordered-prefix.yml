@@ -1,0 +1,28 @@
+name: Observed draft prefix research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - pipeline/ordered_prefix_backtest.py
+      - pipeline/ordered_draft_audit.py
+      - .github/workflows/ordered-prefix.yml
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow numpy scipy scikit-learn
+      - run: python pipeline/ordered_prefix_backtest.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ordered-prefix
+          path: runtime/ordered-prefix/report.json
+          if-no-files-found: error
