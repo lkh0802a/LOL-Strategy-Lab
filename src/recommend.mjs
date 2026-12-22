@@ -1,5 +1,7 @@
 import {draftState} from './draft.mjs';
 import {dynamicTiers} from './tiers.mjs';
+import {guardDraft} from './roster-draft-guard.mjs';
+import {swapOptions} from './swap-options.mjs';
 // Tactical goal search: not a win-probability minimax.
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const unique=a=>new Set(a).size===a.length;
@@ -93,7 +95,7 @@ export function recommendDraft({draft,goal,candidates=[],maxDepth=3,nodeLimit=40
 // Joint tactical goals: one shared continuation must satisfy every required
 // goal. Optional goals remain independent evidence; never sum guarantees.
 // A deny goal means preventing the complete target bundle, not every member.
-export function searchGoalPortfolio({draft,goals,candidates,maxDepth=3,nodeLimit=400}={}){
+export function searchGoalPortfolio({draft,goals,candidates,maxDepth=3,nodeLimit=400,rosterConstraint=null}={}){
  if(!draft||!Array.isArray(draft.catalog)||!Array.isArray(draft.actions))throw Error('Draft required');
  if(!Number.isInteger(maxDepth)||maxDepth<0||maxDepth>5||!Number.isInteger(nodeLimit)||nodeLimit<1||nodeLimit>2000)throw Error('Search limit');
  const {format='normal',history=[],firstSide='B',actions,catalogComplete=false}=draft;
@@ -107,6 +109,10 @@ export function searchGoalPortfolio({draft,goals,candidates,maxDepth=3,nodeLimit
  if(!Array.isArray(goals)||!goals.length||goals.length>4||!unique(goals.map(g=>g?.id))||goals.some(g=>!g||!text(g.id)||!['secure','deny'].includes(g.kind)||!validList(g.cards,5)||!g.cards.length||g.cards.some(c=>!ids.includes(c))||!Number.isInteger(g.deadlineStep)||g.deadlineStep<=actions.length||g.deadlineStep>20))throw Error('Invalid portfolio goals');
  const required=goals.filter(g=>g.required===true).map(g=>({...g,target:g.kind==='secure'?actor:other(actor)}));
  if(!required.length)return {status:'no_required_goals',actor,rows:candidates.map(id=>({id,status:'not_requested',nodes:0,cutoff:false,line:[]}))};
+ if(rosterConstraint!==null){
+  if(!rosterConstraint||!['confirmed','possible'].includes(rosterConstraint.mode))throw Error('Invalid roster constraint mode');
+  swapOptions({picks:state.picks[actor],roster:rosterConstraint.roster,readiness:rosterConstraint.readiness,allowed:rosterConstraint.allowed});
+ }
  const relevant=new Set(required.flatMap(g=>g.cards));
  // Freeze each outcome at its own deadline. Later picks cannot retroactively
  // rescue a failed secure goal or invalidate a completed deny goal.
@@ -125,7 +131,20 @@ export function searchGoalPortfolio({draft,goals,candidates,maxDepth=3,nodeLimit
    const st=draftState({format,history,firstSide,actions:seq});
    const values=outcomes(seq,st);
    if(values.some(x=>x.status==='failure'))return {status:'failure',line:[],outcomes:values};
-   if(values.every(x=>x.status==='success'))return {status:'success',line:[],outcomes:values};
+   if(rosterConstraint&&st.picks[actor].length===5){
+    const q=swapOptions({picks:st.picks[actor],roster:rosterConstraint.roster,readiness:rosterConstraint.readiness,allowed:rosterConstraint.allowed});
+    if(!q.ready.length&&(rosterConstraint.mode==='confirmed'||!q.conditional.length))return {status:'failure',line:[],outcomes:values,completion:'blocked_in_mode'};
+   }
+   if(values.every(x=>x.status==='success')){
+    if(!rosterConstraint||st.picks[actor].length===5)return {status:'success',line:[],outcomes:values,completion:rosterConstraint?'complete':null};
+    // Goals are irrevocably satisfied; reuse exact grouped readiness search
+    // for the remaining draft with the same per-candidate node budget.
+    if(!catalogComplete||nodes>=nodeLimit){cutoff=true;return {status:'unknown',line:[],outcomes:values,completion:'unknown'};}
+    const g=guardDraft({catalog:ids,catalogComplete,format,history,actions:seq,firstSide,own:actor,roster:rosterConstraint.roster,readiness:rosterConstraint.readiness,allowed:rosterConstraint.allowed,readinessMode:rosterConstraint.mode,nodeBudget:Math.max(1,nodeLimit-nodes)});
+    nodes+=Math.max(1,g.nodes);
+    cutoff ||= !!g.limited;
+    return {status:g.status==='guaranteed'?'success':g.status==='deniable'?'failure':'unknown',line:[],outcomes:values,completion:g.status};
+   }
    if(depth===0||nodes>=nodeLimit||!st.next){cutoff=true;return {status:'unknown',line:[],outcomes:values};}
    const key=JSON.stringify(seq);
    if(cache.has(key))return cache.get(key);
@@ -149,6 +168,6 @@ export function searchGoalPortfolio({draft,goals,candidates,maxDepth=3,nodeLimit
   // opposing branches. Do not label a scoped result a universal guarantee.
   return {id,...result,status:catalogComplete?result.status:'unknown',scopedStatus:result.status,nodes,cutoff};
  });
- return {status:'joint_tactical_goals_only',actor,required:required.map(g=>g.id),catalogComplete,rows,
-  notes:['All required goals share a continuation. Optional goals are not included.','Success means the actor can force all required card goals within the modeled legal space; failure means opposition can prevent at least one.','Example line is a witness, not a complete policy. Roster readiness and strategic superiority are not jointly proven.']};
+ return {status:rosterConstraint?'joint_goals_and_roster':'joint_tactical_goals_only',readinessMode:rosterConstraint?.mode??null,actor,required:required.map(g=>g.id),catalogComplete,rows,
+  notes:['All required goals share a continuation. Optional goals are not included.','Success means the actor can force all required card goals within the modeled legal space; failure means opposition can prevent at least one.','Example line is a witness, not a complete policy. When roster constraint is supplied, completion is tested in the same continuation; grouped search can extend beyond the goal depth after all goals resolve. No strategic superiority is proven.']};
 }
