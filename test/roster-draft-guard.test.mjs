@@ -84,3 +84,16 @@ test('grouped defense equals independent full champion search in normal and Fear
   for(const c of grouped.candidates)assert.equal(c.status,brute([...actions,c.champion]));
  }
 });
+
+test('concrete reply witnesses remain legal and preserve branch classification',()=>{
+ const actions=catalog.slice(0,16);
+ const q=guardDraft({...input,actions,compare:true});
+ const c=q.candidates.find(x=>x.champion==='c16');
+ assert.equal(c.exampleReply.side,'B');
+ assert.equal(c.exampleReply.champion==='c17'||c.exampleReply.champion==='c18',true);
+ for(const row of q.candidates.filter(x=>x.exampleReply)){
+  const a=[...actions,row.champion];
+  assert(draftState({...input,actions:a}).allowed(row.exampleReply.champion));
+  assert.equal(guardDraft({...input,actions:[...a,row.exampleReply.champion]}).status,row.status);
+ }
+});
