@@ -22,7 +22,7 @@ def search(state,evaluate,ban_priority,depth=3,width=5,budget=20000):
     def candidates(s):
         nonlocal pruned
         legal=s.legal()
-        actor,kind=ORDER[len(s.actions)]
+        actor,kind=s.order[len(s.actions)]
         if kind=="ban":
             ordered=list(ban_priority(s,legal))
             if len(set(ordered))!=len(ordered) or not set(ordered)<=set(legal):raise ValueError("Invalid ban ordering")
@@ -33,7 +33,7 @@ def search(state,evaluate,ban_priority,depth=3,width=5,budget=20000):
         return ordered[:width]
     def walk(s,d,need_pick=False):
         if s.complete or not s.legal():return value(s),()
-        actor,kind=ORDER[len(s.actions)]
+        actor,kind=s.order[len(s.actions)]
         if d<=0 and not need_pick:return value(s),()
         best=None
         for c in candidates(s):
@@ -42,7 +42,7 @@ def search(state,evaluate,ban_priority,depth=3,width=5,budget=20000):
                 best=(v,(c,)+path)
         return best
     if state.complete or not state.legal():return {"candidates":[],"evaluations":0,"pruned":0,"budgetExhausted":False,"status":"research_only"}
-    actor,kind=ORDER[len(state.actions)]
+    actor,kind=state.order[len(state.actions)]
     out=[]
     try:
         for c in candidates(state):
