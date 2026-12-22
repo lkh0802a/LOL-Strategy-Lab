@@ -218,7 +218,7 @@ const data = `1|protection|E|or an ally a shield|아군 보호막|E_ready,E_ally
 203|mobility|Q|tumbles and shoots|짧은 이동|Q_ready,Q_route_available
 221|mobility|E|vault and grind over any terrain|지형 통과 이동|E_ready,E_route_available
 221|damage_delivery|R|chains lightning between enemies|과충전 연쇄 공격 피해|R_ready,R_active,attacks_connect
-222|waveclear|Q|Attacks with Fishbones deal area of effect damage|로켓 범위 공격 웨이브 처리|rocket_form,minions_in_area,mana_available,damage_sufficient
+222|waveclear|Q|attacks with Fishbones deal area of effect damage|로켓 범위 공격 웨이브 처리|rocket_form,minions_in_area,mana_available,damage_sufficient
 222|space_control|E|rooting them in place|설치형 속박 구역|E_ready,E_armed,E_covers_relevant_route
 223|airborne|W|knocking up all enemies in an area|지정 범위 에어본|W_ready,W_hits
 223|protection|R|shielding them if they are an ally|아군 삼키기 및 보호막|R_ready,R_ally_in_range
