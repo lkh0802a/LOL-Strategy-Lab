@@ -1,0 +1,29 @@
+name: Historical amateur transfer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - pipeline/amateur_transfer_backtest.py
+      - pipeline/competition_transfer.py
+      - pipeline/amateur_sample.py
+      - .github/workflows/amateur-transfer.yml
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow numpy scipy scikit-learn
+      - run: python pipeline/amateur_transfer_backtest.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amateur-transfer
+          path: runtime/amateur-transfer/report.json
+          if-no-files-found: error
