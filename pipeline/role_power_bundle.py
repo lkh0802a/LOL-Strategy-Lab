@@ -5,7 +5,7 @@ from competitive_backtest import ROLES
 from process_backtest import features
 
 METRICS=("gold","xp","cs")
-MODES=("context","shared","role","patch","matchup","proficiency","proficiency_matchup","hierarchical","interaction")
+MODES=("context","shared","role","patch","matchup","proficiency","proficiency_matchup","hierarchical","interaction","league_pool")
 
 def row_features(r,role,mode):
     if role not in ROLES or mode not in MODES:raise ValueError("Invalid role or mode")
@@ -18,16 +18,16 @@ def row_features(r,role,mode):
         pid=r["players"].get((side,role))
         if pid:f["focalPlayer:"+role+":"+pid]=sign
         if mode!="context":f["champ:"+c]=sign
-        if mode in ("role","patch","matchup","proficiency","proficiency_matchup","hierarchical","interaction"):f["roleChamp:"+role+":"+c]=sign
-        if mode in ("patch","matchup","proficiency","proficiency_matchup","hierarchical","interaction"):f["patchRoleChamp:"+r["day"][:4]+":"+r["patch"]+":"+role+":"+c]=sign
-        if pid and mode in ("proficiency","proficiency_matchup","hierarchical","interaction"):f["playerRoleChamp:"+pid+":"+role+":"+c]=sign
-        if pid and mode in ("hierarchical","interaction"):
+        if mode in ("role","patch","matchup","proficiency","proficiency_matchup","hierarchical","interaction","league_pool"):f["roleChamp:"+role+":"+c]=sign
+        if mode in ("patch","matchup","proficiency","proficiency_matchup","hierarchical","interaction","league_pool"):f["patchRoleChamp:"+r["day"][:4]+":"+r["patch"]+":"+role+":"+c]=sign
+        if pid and mode in ("proficiency","proficiency_matchup","hierarchical","interaction","league_pool"):f["playerRoleChamp:"+pid+":"+role+":"+c]=sign
+        if pid and mode in ("hierarchical","interaction","league_pool"):
             f["playerChamp:"+pid+":"+c]=sign
             f["playerGlobal:"+pid]=sign
-    if mode in ("matchup","proficiency_matchup","hierarchical","interaction"):
+    if mode in ("matchup","proficiency_matchup","hierarchical","interaction","league_pool"):
         b,a=r["B"][i],r["R"][i];lo,hi=sorted((b,a))
         f["matchup:"+role+":"+lo+":"+hi]=1. if b==lo else -1.
-    if mode=="interaction":
+    if mode in ("interaction","league_pool"):
         partners={"top":("jng",),"jng":("top","mid","sup"),"mid":("jng","sup"),"bot":("sup","jng"),"sup":("bot","jng","mid")}
         for side,sign in (("B",1),("R",-1)):
             focal=r[side][i]
@@ -36,6 +36,12 @@ def row_features(r,role,mode):
                 if other:
                     key="rolePair:"+role+":"+focal+":"+partner+":"+other
                     f[key]=f.get(key,0.)+sign
+    if mode=="league_pool":
+        # Oracle league codes are environments, not verified skill tiers.
+        league=r["region"]
+        for key,value in list(f.items()):
+            if key.startswith(("roleChamp:","matchup:","rolePair:")):
+                f["leagueEffect:"+league+":"+key]=value
     return f
 
 def portable(vec,model):
