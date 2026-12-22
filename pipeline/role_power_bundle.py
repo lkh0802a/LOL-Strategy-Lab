@@ -5,7 +5,7 @@ from competitive_backtest import ROLES
 from process_backtest import features
 
 METRICS=("gold","xp","cs")
-MODES=("context","shared","role","patch","matchup")
+MODES=("context","shared","role","patch","matchup","proficiency","proficiency_matchup")
 
 def row_features(r,role,mode):
     if role not in ROLES or mode not in MODES:raise ValueError("Invalid role or mode")
@@ -18,9 +18,10 @@ def row_features(r,role,mode):
         pid=r["players"].get((side,role))
         if pid:f["focalPlayer:"+role+":"+pid]=sign
         if mode!="context":f["champ:"+c]=sign
-        if mode in ("role","patch","matchup"):f["roleChamp:"+role+":"+c]=sign
-        if mode in ("patch","matchup"):f["patchRoleChamp:"+r["day"][:4]+":"+r["patch"]+":"+role+":"+c]=sign
-    if mode=="matchup":
+        if mode in ("role","patch","matchup","proficiency","proficiency_matchup"):f["roleChamp:"+role+":"+c]=sign
+        if mode in ("patch","matchup","proficiency","proficiency_matchup"):f["patchRoleChamp:"+r["day"][:4]+":"+r["patch"]+":"+role+":"+c]=sign
+        if pid and mode in ("proficiency","proficiency_matchup"):f["playerRoleChamp:"+pid+":"+role+":"+c]=sign
+    if mode in ("matchup","proficiency_matchup"):
         b,a=r["B"][i],r["R"][i];lo,hi=sorted((b,a))
         f["matchup:"+role+":"+lo+":"+hi]=1. if b==lo else -1.
     return f
@@ -201,6 +202,9 @@ def self_test():
         "validationResidualQuantiles":{role:[-100.,100.] for role in ROLES}}
     p=RolePower({"schema":1,"status":"research_only","evaluationStart":"2026-02-23","trainedThrough":"2025-08-31",
         "calibratedThrough":"2026-02-22","sourceThrough":"2026-05-22","metrics":dict.fromkeys(METRICS,metric)})
+    q={**r,"B":["A","E","B","F","G"],"R":["C","H","D","I","J"],"players":{("B","top"):"p1"}}
+    assert row_features(q,"top","proficiency")["playerRoleChamp:p1:top:A"]==1
+    assert "playerRoleChamp:p1:top:A" not in row_features(q,"top","patch")
     out=p.compare(r,"B",{"top":"A","mid":"B"},{"top":"B","mid":"A"},{"top":"C","mid":"D"})
     assert out["changes"]["top"]["ownRelativeResourceDelta"]["gold"]==-100
     assert out["changes"]["mid"]["ownRelativeResourceDelta"]["gold"]==-100
