@@ -49,3 +49,11 @@ test('reject mismatched patch or resource binding',()=>{
  const y=input();y.strategies.B={...y.strategies.B,bindings:y.strategies.B.bindings.map(b=>({...b,resourcePlans:['growth']}))};
  assert.throws(()=>generateWinPlans(y),/resource\/path mismatch/);
 });
+
+test('individually possible plans cannot be treated as jointly funded',()=>{
+ const x=input();x.cases=x.cases.slice(0,1);
+ x.strategies.B={...x.strategies.B,bindings:[{...x.strategies.B.bindings[0],requiredPaths:['fight','macro'],resourcePlans:['fight','macro']}]};
+ const q=generateWinPlans(x).teams.B;
+ assert.equal(q.scenarioPlans[0].plans[0].status,'unresolved');
+ assert.equal(q.portfolios[0].coverage.possible,0);
+});
