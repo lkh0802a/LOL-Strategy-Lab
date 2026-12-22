@@ -6,6 +6,7 @@ on:
     paths:
       - pipeline/role_time_backtest.py
       - pipeline/process_backtest.py
+      - pipeline/pro_data.py
       - pipeline/role_power_bundle.py
       - .github/workflows/role-time.yml
 jobs:
