@@ -5,7 +5,7 @@ from competitive_backtest import ROLES
 from process_backtest import features
 
 METRICS=("gold","xp","cs")
-MODES=("context","shared","role","patch","matchup","proficiency","proficiency_matchup")
+MODES=("context","shared","role","patch","matchup","proficiency","proficiency_matchup","hierarchical")
 
 def row_features(r,role,mode):
     if role not in ROLES or mode not in MODES:raise ValueError("Invalid role or mode")
@@ -18,10 +18,13 @@ def row_features(r,role,mode):
         pid=r["players"].get((side,role))
         if pid:f["focalPlayer:"+role+":"+pid]=sign
         if mode!="context":f["champ:"+c]=sign
-        if mode in ("role","patch","matchup","proficiency","proficiency_matchup"):f["roleChamp:"+role+":"+c]=sign
-        if mode in ("patch","matchup","proficiency","proficiency_matchup"):f["patchRoleChamp:"+r["day"][:4]+":"+r["patch"]+":"+role+":"+c]=sign
-        if pid and mode in ("proficiency","proficiency_matchup"):f["playerRoleChamp:"+pid+":"+role+":"+c]=sign
-    if mode in ("matchup","proficiency_matchup"):
+        if mode in ("role","patch","matchup","proficiency","proficiency_matchup","hierarchical"):f["roleChamp:"+role+":"+c]=sign
+        if mode in ("patch","matchup","proficiency","proficiency_matchup","hierarchical"):f["patchRoleChamp:"+r["day"][:4]+":"+r["patch"]+":"+role+":"+c]=sign
+        if pid and mode in ("proficiency","proficiency_matchup","hierarchical"):f["playerRoleChamp:"+pid+":"+role+":"+c]=sign
+        if pid and mode=="hierarchical":
+            f["playerChamp:"+pid+":"+c]=sign
+            f["playerGlobal:"+pid]=sign
+    if mode in ("matchup","proficiency_matchup","hierarchical"):
         b,a=r["B"][i],r["R"][i];lo,hi=sorted((b,a))
         f["matchup:"+role+":"+lo+":"+hi]=1. if b==lo else -1.
     return f
@@ -44,7 +47,11 @@ def support(samples):
             counts["roleChamp:"+role+":"+c]+=1
             counts["patchRoleChamp:"+r["day"][:4]+":"+r["patch"]+":"+role+":"+c]+=1
             pid=r["players"].get((side,role))
-            if pid:counts["playerRoleChamp:"+pid+":"+role+":"+c]+=1
+            if pid:
+                counts["playerRoleChamp:"+pid+":"+role+":"+c]+=1
+                counts["playerChamp:"+pid+":"+c]+=1
+                counts["playerGlobal:"+pid]+=1
+                counts["focalPlayer:"+role+":"+pid]+=1
         lo,hi=sorted((r["B"][i],r["R"][i]))
         counts["matchup:"+role+":"+lo+":"+hi]+=1
     return dict(counts)
