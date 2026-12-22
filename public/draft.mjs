@@ -3,6 +3,7 @@ import {draftState,dimensions,grades} from '../src/draft.mjs';
 import {dynamicTiers} from '../src/tiers.mjs';
 import {recommendDraft} from '../src/recommend.mjs';
 import {seriesState,analyzeSeries} from '../src/series.mjs';
+import {seriesReadiness} from '../src/series-readiness.mjs';
 import {observedCandidates} from '../src/observed-candidates.mjs';
 import {buildPairIndex,analyzeDraftEvidence} from '../src/draft-evidence.mjs';
 import {renderEvidence} from './evidence-view.mjs';
@@ -10,7 +11,7 @@ import {compareDecisionContext} from '../src/decision-context.mjs';
 import {renderDecision} from './decision-view.mjs';
 import {compareMeta} from '../src/meta-evolution.mjs';
 import {renderMeta} from './meta-view.mjs';
-import {renderSwapPanel,refreshSwapPanel,clearSwapRoster,initSwapProcess} from './swap-view.mjs';
+import {renderSwapPanel,refreshSwapPanel,clearSwapRoster,initSwapProcess,readinessSnapshot} from './swap-view.mjs';
 let obsReport=null,officialCatalog=null,atlas=null,pairMatches=null,pairIndex=null,pairRequest=0;
 let actions=[],history=[],format='normal',firstSide='B',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[],appliedSeries=null;
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
@@ -29,7 +30,7 @@ function renderTiers(){
   if(visible.length>60)target.append(el('p','60개 표시 · 챔피언명 검색으로 나머지 후보 확인','muted'));
  }catch(e){$('tierStatus').textContent=e.message;}
 }
-function renderSwaps(){renderSwapPanel({state:draftState({format,history,firstSide,actions}),version:catalogVersion,tierData,obsReport,officialCatalog,catalog,catalogComplete,format});}
+function renderSwaps(){renderSwapPanel({state:draftState({format,history,firstSide,actions}),version:catalogVersion,tierData,obsReport,officialCatalog,catalog,catalogComplete,format,onChange:clearSeries});}
 $('swapSide').onchange=refreshSwapPanel;
 initSwapProcess();
 $('swapClear').onclick=handle(()=>{if(confirm('현재 팀의 선수 및 숙련도 입력을 초기화할까요?'))clearSwapRoster();},'swapStatus');
@@ -99,6 +100,7 @@ $('seriesApply').onclick=handle(()=>{
  tierData=[];$('tierInput').value='[]';render();
  $('seriesStatus').textContent='현재 진영 기준으로 이력 적용 완료 · 팀별 평가 초기화';
 },'seriesStatus');
+$('seriesReadiness').onchange=clearSeries;
 $('seriesRun').onclick=handle(()=>{
  clearSeries();
  const series=JSON.parse($('seriesInput').value);
@@ -106,8 +108,9 @@ $('seriesRun').onclick=handle(()=>{
  if(appliedSeries!==JSON.stringify([state.currentSides.B,state.currentSides.R,state.format,state.history,state.score,state.bestOf])||state.format!==format||JSON.stringify(state.history)!==JSON.stringify(history.map(h=>({B:h.B,R:h.R}))))throw Error('현재 드래프트에 시리즈 이력을 먼저 적용하세요');
  const extra=new Map(tierData.map(r=>[r.id,r]));
  if(extra.size!==tierData.length||tierData.some(r=>!r||!catalog.includes(r.id)))throw Error('평가 자료의 챔피언 목록 불일치');
- const result=analyzeSeries({series,catalogComplete,actions,firstSide,candidates:csvNames('seriesCandidates'),packages:JSON.parse($('seriesPackages').value||'[]'),
-  catalog:catalog.map(id=>({id,mechanisms:atlas?.version===catalogVersion?atlas.rows.find(r=>r.name===id)?.mechanisms??null:null,roles:extra.get(id)?.roles??null,byTeam:Object.fromEntries(['B','R'].map(side=>[series.currentSides[side],extra.get(id)?.teams?.[side]?.roles??null]))}))});
+ const seriesCatalog=catalog.map(id=>({id,mechanisms:atlas?.version===catalogVersion?atlas.rows.find(r=>r.name===id)?.mechanisms??null:null,roles:extra.get(id)?.roles??null,byTeam:Object.fromEntries(['B','R'].map(side=>[series.currentSides[side],extra.get(id)?.teams?.[side]?.roles??null]))}));
+ const result=analyzeSeries({series,catalogComplete,actions,firstSide,candidates:csvNames('seriesCandidates'),packages:JSON.parse($('seriesPackages').value||'[]'),catalog:seriesCatalog});
+ if($('seriesReadiness').checked){if(!catalogVersion)throw Error('숙련도 분석에 패치 버전이 필요합니다');result.readiness=seriesReadiness({series,catalog:seriesCatalog,catalogComplete,actions,firstSide,candidates:csvNames('seriesCandidates'),...readinessSnapshot(catalogVersion,catalog)});}
  const label={confirmed:'구성 가능',unknown:'미확인',blocked:'구성 불가'};
  $('seriesStatus').textContent=result.state.teams.map(t=>t+' '+result.state.score[t]+'승').join(' / ')+' · '+(result.state.finished?'종료':'현재 '+result.state.nextGame+'세트')+' · 시리즈 승률 미평가';
  const target=$('seriesSummary');
@@ -119,6 +122,12 @@ $('seriesRun').onclick=handle(()=>{
    target.append(table(['증거 유형',...result.state.teams],mechanics.map(m=>[m,...result.state.teams.map(t=>String(result.current.perTeam[t].mechanismCandidates[m]?.length??0))])));
    target.append(el('p','스킬 설명에서 검출된 후보의 수입니다. 동등한 기능, 체급, 대체 가치 또는 사용 가능성이 보장되지 않습니다.','note'));
   }else target.append(el('p','챔피언 상세 정보의 전체 증거 검색을 불러오면 메커니즘 후보 소진을 함께 확인할 수 있습니다.','note'));
+  if(result.readiness?.current){
+   const rl={confirmed:'숙련도 확인',conditional:'추가 확인 필요',blocked:'현재 제약상 불가'};
+   target.append(el('h3','선수 숙련도 기반 후속 세트 구성'),table(['이후 경기 수','공동 완성 가능성'],result.readiness.current.map(x=>[x.games,rl[x.status]])));
+   target.append(table(['후보','후속 세트 숙련도 제약'],result.readiness.candidates.map(c=>[c.id,c.depth.map(x=>x.games+'경기 '+rl[x.status]).join(' / ')])));
+   target.append(el('p','현재 진영에 입력한 선수와 숙련도가 팀 ID에 대응하며 이후 세트에도 유지된다는 가정입니다. 미확정 픽·미래 밴은 아직 차감하지 않습니다.','note'));
+  }
   const auxiliary=el('details');auxiliary.append(el('summary','보조 포지션 구성 제약'),table(['이후 경기 수','공동 구성 가능성'],result.current.depth.map(x=>[x.games,label[x.status]])));target.append(auxiliary);
   target.append(table(['비교 후보','추가 소모','저지된 카드 묶음','후속 공동 구성'],result.candidates.map(c=>[c.id,result.state.teams.map(t=>t+': '+(c.newlyRemoved[t].join(', ')||'없음')).join(' / '),c.lostPackages.join(', ')||'없음',c.depth.map(x=>x.games+'경기 '+label[x.status]).join(' / ')])));
  }
