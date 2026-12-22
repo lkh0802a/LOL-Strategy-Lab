@@ -64,6 +64,14 @@ try{
  await page.locator('#processFile').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
  await page.locator('#processPatch').selectOption('2026:16.24');
  assert.match(await page.locator('#processResult').textContent(),/\+100/);
+ await page.locator('#seriesApply').click();
+ await page.locator('#seriesReadiness').check();
+ await page.locator('#seriesRun').click();
+ assert.match(await page.locator('#seriesSummary').textContent(),/선수 숙련도 기반 후속 세트 구성/);
+ assert.match(await page.locator('#seriesSummary').textContent(),/후속 세트 단독 구성/);
+ assert.match(await page.locator('#seriesSummary').textContent(),/추가 확인 필요/);
+ await swap.getByLabel('H 탑 숙련도',{exact:true}).selectOption('ready');
+ assert.equal(await page.locator('#seriesSummary').textContent(),'');
  assert.deepEqual(errors,[]);
  console.log('DRAFT_BROWSER_SMOKE passed');
 }finally{
