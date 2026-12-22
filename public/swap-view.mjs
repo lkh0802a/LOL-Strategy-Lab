@@ -101,6 +101,11 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
    const labelsCompletion={confirmed:'확인된 완성 경로',conditional:'추가 확인 필요',blocked:'현재 제약상 완성 불가'};
    result.append(el('h3','남은 픽의 팀 구성 가능성'),el('p',labelsCompletion[completion.status]+' · 현재 배치별 완성 가능 '+completion.counts.confirmed+' / 조건부 '+completion.counts.conditional+' / 불가 '+completion.counts.blocked));
    result.append(table(['라인','남은 수행 확인 카드','남은 가능 카드'],ROLES.map(r=>[labels[r],completion.rolePool[r].confirmed,completion.rolePool[r].possible])));
+   if(completion.removal?.minimumRemovals!==null&&completion.removal?.minimumRemovals!==undefined){
+    const v=completion.removal;
+    result.append(el('p','확인된 팀 완성을 막는 최소 카드 제거 수: '+v.minimumRemovals+' · 취약 역할 '+v.roles.map(r=>labels[r]).join(', ')+' · 제거 예시 '+v.witness.join(', '),'note'));
+    result.append(el('p','현재 가용 카드의 정적 제거 분석입니다. 실제 상대의 연속 밴 가능성이나 선픽으로 보호할 기회를 반영하지 않습니다.','note'));
+   }
    if(completion.critical.length)result.append(el('p','한 장 제거 시 확인된 완성 경로가 사라지는 카드: '+completion.critical.map(x=>x.champion).join(', '),'note'));
    if(completion.examples.confirmed)result.append(el('p','확인된 완성 예시: '+[...Object.entries(completion.examples.confirmed.lineup).map(([r,c])=>labels[r]+' '+c),...completion.examples.confirmed.completion.map(x=>labels[x.role]+' '+x.champion)].join(' / '),'note'));
    result.append(el('p','현재 남은 카드에서 선택 가능하다는 가정입니다. 상대의 다음 픽·밴이나 조합 강도까지 보장하지 않습니다.','note'));
