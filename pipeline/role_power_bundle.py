@@ -111,6 +111,30 @@ class RolePower:
                 "affectedRoleResourceDelta":sum(changes[role]["ownRelativeResourceDelta"][metric] for role in supported) if not missing and not extrapolated else None}
         return {"before":old,"after":new,"changes":changes,"affectedRoles":affected,"coverage":coverage,"status":"research_only","noCausalDelta":True}
 
+    def compare_responses(self,r,side,current,proposed,opponents):
+        """Sensitivity to declared opposing assignments, not predicted opponent behavior."""
+        if not isinstance(opponents,list) or not 1<=len(opponents)<=120:
+            raise ValueError("Provide 1 to 120 opposing assignments")
+        first=opponents[0]
+        if any(set(o)!=set(first) or sorted(o.values())!=sorted(first.values()) for o in opponents):
+            raise ValueError("Opponent responses must preserve picks and occupied roles")
+        keys=[tuple(sorted(o.items())) for o in opponents]
+        if len(set(keys))!=len(keys):raise ValueError("Duplicate opposing assignment")
+        rows=[{"opponent":o,"comparison":self.compare(r,side,current,proposed,o)} for o in opponents]
+        summary={}
+        for metric in METRICS:
+            values=[row["comparison"]["coverage"][metric]["affectedRoleResourceDelta"] for row in rows]
+            known=[v for v in values if v is not None]
+            complete=len(known)==len(values)
+            lo,hi=(min(known),max(known)) if known else (None,None)
+            status=("incomplete" if not complete else "positive_all" if lo>0 else "negative_all" if hi<0
+                    else "unchanged_all" if lo==hi==0 else "nonnegative_all" if lo>=0
+                    else "nonpositive_all" if hi<=0 else "response_sensitive")
+            summary[metric]={"status":status,"supportedResponses":len(known),"totalResponses":len(values),
+                "supportedRange":[lo,hi],"worstCase":lo if complete else None,"bestCase":hi if complete else None}
+        return {"responses":rows,"summary":summary,"status":"research_only",
+                "limitations":"Declared responses only; no opponent probabilities, exhaustive coverage guarantee, causal effects or win probability."}
+
 def self_test():
     r={"day":"2026-03-01","patch":"16.04","region":"L","blue":"b","red":"r","players":{}}
     metric={"mode":"role","model":{"intercept":0.,"coefficients":{"roleChamp:top:A":1.,"roleChamp:mid:A":-1.}},
@@ -132,5 +156,17 @@ def self_test():
     try:p.compare(r,"B",{"top":"A"},{"mid":"A"},{"top":"C"})
     except ValueError:pass
     else:raise AssertionError("Changed occupied roles accepted")
+    responses=p.compare_responses(r,"B",{"top":"A","mid":"B"},{"top":"B","mid":"A"},
+        [{"top":"C","mid":"D"},{"top":"D","mid":"C"}])
+    assert responses["summary"]["gold"]["status"]=="incomplete"
+    assert responses["summary"]["gold"]["worstCase"] is None
+    metric["support"].update({"roleChamp:"+role+":"+c:10 for role in ("top","mid") for c in ("A","B","C","D")})
+    responses=p.compare_responses(r,"B",{"top":"A","mid":"B"},{"top":"B","mid":"A"},
+        [{"top":"C","mid":"D"},{"top":"D","mid":"C"}])
+    assert responses["summary"]["gold"]["status"]=="negative_all"
+    assert responses["summary"]["gold"]["worstCase"]==-200
+    try:p.compare_responses(r,"B",{"top":"A"},{"top":"A"},[{"top":"C"},{"top":"C"}])
+    except ValueError:pass
+    else:raise AssertionError("Duplicate response accepted")
     print("ROLE_POWER_BUNDLE_TEST passed")
 if __name__=="__main__":self_test()
