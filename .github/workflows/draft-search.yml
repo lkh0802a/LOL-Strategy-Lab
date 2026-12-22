@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - pipeline/draft_search.py
+      - pipeline/draft_policy_search.py
       - pipeline/partial_draft.py
       - pipeline/role_evidence.py
       - .github/workflows/draft-search.yml
@@ -17,5 +18,6 @@ jobs:
         with:
           python-version: '3.12'
       - run: python pipeline/draft_search.py
+      - run: python pipeline/draft_policy_search.py
       - run: python pipeline/partial_draft.py
       - run: python pipeline/role_evidence.py
