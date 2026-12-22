@@ -1,0 +1,38 @@
+import {ROLES} from './tiers.mjs';
+const states=['ready','conditional','unknown','unavailable'];
+const validText=s=>typeof s==='string'&&s.trim().length>0;
+export function swapOptions({picks,roster={},readiness=[],allowed={},current={}}){
+ if(!Array.isArray(picks)||picks.length>5||!picks.every(validText)||new Set(picks).size!==picks.length)throw Error('확정 픽 오류');
+ if(Object.keys(roster).some(r=>!ROLES.includes(r)))throw Error('선수 포지션 오류');
+ const ids=Object.values(roster).filter(validText).map(x=>x.trim());
+ if(new Set(ids).size!==ids.length)throw Error('같은 선수를 여러 포지션에 등록할 수 없습니다');
+ if(Object.keys(current).some(r=>!ROLES.includes(r))||Object.values(current).some(c=>!picks.includes(c))||new Set(Object.values(current)).size!==Object.keys(current).length)throw Error('현재 배치 오류');
+ for(const c of picks)if(allowed[c]!=null&&(!Array.isArray(allowed[c])||allowed[c].some(r=>!ROLES.includes(r))))throw Error('포지션 제약 오류');
+ const evidence=new Map();
+ for(const e of readiness){
+  if(!e||!validText(e.player)||!ROLES.includes(e.role)||!validText(e.champion)||!states.includes(e.status))throw Error('숙련도 입력 오류');
+  const key=JSON.stringify([e.player.trim(),e.role,e.champion]);
+  if(evidence.has(key))throw Error('숙련도 입력 중복');
+  evidence.set(key,e.status);
+ }
+ const out={ready:[],conditional:[],excluded:[],mechanicallyBlocked:0,currentComplete:Object.keys(current).length===picks.length,remainingSlots:5-picks.length};
+ if(!picks.length)return out;
+ function visit(i,lineup,checks){
+  if(i===picks.length){
+   const category=checks.some(x=>x.status==='unavailable')?'excluded':checks.every(x=>x.status==='ready')?'ready':'conditional';
+   const moves=Object.entries(lineup).filter(([role,c])=>current[role]!==c).map(([role,c])=>({champion:c,from:Object.keys(current).find(k=>current[k]===c)??null,to:role}));
+   out[category].push({lineup:{...lineup},checks:[...checks],moves,isCurrent:out.currentComplete&&moves.length===0});
+   return;
+  }
+  const c=picks[i];
+  for(const role of ROLES){
+   if(Object.hasOwn(lineup,role))continue;
+   if(allowed[c]!=null&&!allowed[c].includes(role)){out.mechanicallyBlocked++;continue;}
+   const player=validText(roster[role])?roster[role].trim():null;
+   const status=player?evidence.get(JSON.stringify([player,role,c]))??'unknown':'unknown';
+   visit(i+1,{...lineup,[role]:c},[...checks,{champion:c,role,player,status}]);
+  }
+ }
+ visit(0,{},[]);
+ return out;
+}
