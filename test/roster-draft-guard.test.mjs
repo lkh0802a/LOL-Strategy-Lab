@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {guardDraft} from '../src/roster-draft-guard.mjs';
+import {guardDraft,readinessGuard} from '../src/roster-draft-guard.mjs';
 const catalog=Array.from({length:24},(_,i)=>'c'+i);
 const roles=['top','jng','mid','bot','sup'];
 const roster=Object.fromEntries(roles.map(r=>[r,r]));
@@ -36,4 +36,16 @@ test('candidate statuses agree with individually advanced states and limited sea
  const b=guardDraft({...input,actions:catalog.slice(0,17),compare:true,nodeBudget:1});
  assert.equal(b.comparisonComplete,false);
  assert(b.candidates.some(x=>x.status==='unknown'));
+});
+
+test('optimistic readiness separates missing evidence from a structural block',()=>{
+ const allowed=Object.fromEntries(catalog.map(c=>[c,[]]));
+ for(const e of readiness)allowed[e.champion]=[e.role];
+ const actions=catalog.slice(0,17),partial=readiness.slice(0,4);
+ const q=readinessGuard({...input,actions,allowed,readiness:partial,compare:true});
+ assert.equal(q.status,'conditional');
+ assert.equal(q.candidates.find(x=>x.champion==='c17').status,'conditional');
+ assert.equal(q.candidates.find(x=>x.champion==='c19').status,'blocked_even_optimistic');
+ const blocked=readinessGuard({...input,actions,allowed,readiness:[...partial,{...readiness[4],status:'unavailable'}]});
+ assert.equal(blocked.status,'blocked_even_optimistic');
 });
