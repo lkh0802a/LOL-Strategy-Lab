@@ -1,5 +1,5 @@
 import {$,el,handle,table} from './ui.mjs';
-import {ORDER,draftState,dimensions,grades} from '../src/draft.mjs';
+import {draftState,dimensions,grades} from '../src/draft.mjs';
 import {dynamicTiers} from '../src/tiers.mjs';
 import {recommendDraft} from '../src/recommend.mjs';
 import {seriesState,analyzeSeries} from '../src/series.mjs';
@@ -11,14 +11,14 @@ import {renderDecision} from './decision-view.mjs';
 import {compareMeta} from '../src/meta-evolution.mjs';
 import {renderMeta} from './meta-view.mjs';
 let obsReport=null,officialCatalog=null,atlas=null,pairMatches=null,pairIndex=null,pairRequest=0;
-let actions=[],history=[],format='normal',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[],appliedSeries=null;
+let actions=[],history=[],format='normal',firstSide='B',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[],appliedSeries=null;
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
 function renderTiers(){
  const target=$('tierSummary');target.replaceChildren();
  try{
   const extra=new Map(tierData.map(r=>[r.id,r]));
   if(extra.size!==tierData.length||tierData.some(r=>!r||typeof r.id!=='string'||!catalog.includes(r.id)))throw Error('평가 자료는 현재 챔피언 목록의 이름과 일치해야 합니다');
-  const r=dynamicTiers({version:catalogVersion,catalogComplete,catalog:catalog.map(id=>({...extra.get(id),id})),format,history,actions});
+  const r=dynamicTiers({version:catalogVersion,catalogComplete,catalog:catalog.map(id=>({...extra.get(id),id})),format,history,firstSide,actions});
   const labels={confirmed:'완성 가능',unknown:'미확인',blocked:'완성 불가'};
   const groups={own_blocked:'아군 구성 불가',opponent_restricted:'상대 구성 제한',unknown:'정보 부족',feasible:'구성 가능'};
   $('tierStatus').textContent=r.phase+' · BLUE '+labels[r.baseline.B.status]+' / RED '+labels[r.baseline.R.status]+' · 전략 티어 미평가';
@@ -32,22 +32,22 @@ function clearRecommendation(){ $('recommendSummary').replaceChildren();$('recom
 function clearSeries(){ $('seriesSummary').replaceChildren();$('seriesOutput').textContent='';$('seriesStatus').textContent=''; }
 function render(){
  clearRecommendation();clearSeries();
- const s=draftState({format,history,actions});$('next').textContent=s.next?' '+(actions.length+1)+' / 20 · '+side(s.next.side)+' '+kind(s.next.kind):'밴픽 완료';
- $('steps').replaceChildren(...ORDER.map((a,i)=>el('div',(i+1)+' '+side(a.side)+' '+kind(a.kind)+'\n'+(actions[i]??'—'),'step '+(i===actions.length?'active ': '')+(a.side==='B'?'blue':'red'))));
+ const s=draftState({format,history,firstSide,actions});$('next').textContent=s.next?' '+(actions.length+1)+' / 20 · '+side(s.next.side)+' '+kind(s.next.kind):'밴픽 완료';
+ $('steps').replaceChildren(...s.order.map((a,i)=>el('div',(i+1)+' '+side(a.side)+' '+kind(a.kind)+'\n'+(actions[i]??'—'),'step '+(i===actions.length?'active ': '')+(a.side==='B'?'blue':'red'))));
  for(const t of ['B','R'])for(const [id,arr] of [['pick',s.picks[t]],['ban',s.bans[t]]])$(t+id).replaceChildren(...Array.from({length:5},(_,i)=>el('div',arr[i]??'—','slot')));
  $('add').disabled=!s.next;$('undo').disabled=!actions.length;
  $('choices').replaceChildren(...catalog.filter(c=>s.allowed(c)&&c.toLowerCase().includes($('champion').value.toLowerCase())).slice(0,60).map(c=>{const b=el('button',c,'secondary');b.onclick=handle(()=>{actions.push(c);$('champion').value='';render();});return b;}));
  $('excluded').textContent='이전 세트 BLUE: '+(s.excluded.B.join(', ')||'없음')+' / RED: '+(s.excluded.R.join(', ')||'없음');
  renderTiers();renderObserved();renderAtlas();renderCurrentEvidence();renderDecisionContext();metaFreshness();
 }
-$('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]');draftState({format:f,history:h,actions});format=f;history=h;appliedSeries=null;render();});
+$('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]'),first=$('firstSide').value;if(actions.length&&first!==firstSide)throw Error('선픽 진영을 바꾸려면 현재 밴픽을 초기화하세요');draftState({format:f,history:h,actions,firstSide:first});format=f;history=h;firstSide=first;appliedSeries=null;render();});
 $('catalogApply').onclick=handle(()=>{catalogRequest++;resetProfiles();officialCatalog=null;atlas=null;catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
 $('champion').oninput=render;
-$('add').onclick=handle(()=>{const c=$('champion').value.trim();const s=draftState({format,history,actions});if(!s.allowed(c))throw Error('이 단계에서 선택할 수 없는 챔피언');if(!catalog.includes(c))throw Error('등록된 챔피언 목록에서 선택하세요');actions.push(c);$('champion').value='';render();});
+$('add').onclick=handle(()=>{const c=$('champion').value.trim();const s=draftState({format,history,firstSide,actions});if(!s.allowed(c))throw Error('이 단계에서 선택할 수 없는 챔피언');if(!catalog.includes(c))throw Error('등록된 챔피언 목록에서 선택하세요');actions.push(c);$('champion').value='';render();});
 $('undo').onclick=()=>{actions.pop();render();};
 $('reset').onclick=()=>{if(confirm('현재 픽·밴 기록을 초기화할까요?')){actions=[];render();}};
 for(const d of dimensions){const label=el('label',d);const select=el('select');for(const g of ['미평가',...grades]){const o=el('option',g);select.append(o);}const reason=el('input');reason.placeholder='판단 근거 (직접 기록)';const row=el('div',null,'row');row.append(label,select,reason);$('analysis').append(row);}
-$('export').onclick=()=>{$('output').textContent=JSON.stringify({format,history,actions,analysis:[...$('analysis').children].map(r=>({dimension:r.firstChild.textContent,grade:r.querySelector('select').value,reason:r.querySelector('input').value})),bluePath:$('bluePath').value,redPath:$('redPath').value},null,2);};
+$('export').onclick=()=>{$('output').textContent=JSON.stringify({format,history,firstSide,actions,analysis:[...$('analysis').children].map(r=>({dimension:r.firstChild.textContent,grade:r.querySelector('select').value,reason:r.querySelector('input').value})),bluePath:$('bluePath').value,redPath:$('redPath').value},null,2);};
 $('tierApply').onclick=handle(()=>{const v=JSON.parse($('tierInput').value||'[]');if(!Array.isArray(v))throw Error('평가 JSON 배열 필요');tierData=v;clearRecommendation();clearSeries();renderTiers();},'tierStatus');
 render();
 
@@ -78,7 +78,7 @@ $('recommendRun').onclick=handle(()=>{
  clearRecommendation();
  const extra=new Map(tierData.map(r=>[r.id,r]));
  if(extra.size!==tierData.length||tierData.some(r=>!r||!catalog.includes(r.id)))throw Error('평가 자료의 챔피언 목록 불일치');
- const result=recommendDraft({draft:{version:catalogVersion,catalogComplete,catalog:catalog.map(id=>({...extra.get(id),id})),format,history,actions},
+ const result=recommendDraft({draft:{version:catalogVersion,catalogComplete,catalog:catalog.map(id=>({...extra.get(id),id})),format,history,firstSide,actions},
  goal:{kind:$('goalKind').value,cards:csvNames('goalCards'),deadlineStep:Number($('goalDeadline').value)},candidates:csvNames('recommendCandidates')});
  $('recommendStatus').textContent=result.status==='complete'?'밴픽 완료':((result.initialOutcome?'이미 결정된 목표 · ':'')+'비교 '+result.candidateCoverage.compared+'/'+result.candidateCoverage.legal+'개 · 목표 조건 충족 후보: '+(result.shortlist.join(', ')||'미확인/없음'));
  $('recommendSummary').append(table(['후보','전술 목표','후속 선택 예시','제약'],result.rows.map(r=>[r.id,r.interpretation,r.line.map(s=>s.side+' '+kind(s.kind)+' '+s.champion).join(' → ')||'—',r.reasons.join(' / ')])));
@@ -89,7 +89,7 @@ for(const name of ['seriesInput','seriesCandidates','seriesPackages'])$(name).on
 $('seriesApply').onclick=handle(()=>{
  const v=seriesState(JSON.parse($('seriesInput').value));
  if(v.finished)throw Error('이미 종료된 시리즈입니다');
- draftState({format:v.format,history:v.history,actions});
+ draftState({format:v.format,history:v.history,actions,firstSide});
  format=v.format;history=v.history;appliedSeries=JSON.stringify([v.currentSides.B,v.currentSides.R,v.format,v.history,v.score,v.bestOf]);$('format').value=format;$('history').value=JSON.stringify(history,null,2);
  tierData=[];$('tierInput').value='[]';render();
  $('seriesStatus').textContent='현재 진영 기준으로 이력 적용 완료 · 팀별 평가 초기화';
@@ -101,7 +101,7 @@ $('seriesRun').onclick=handle(()=>{
  if(appliedSeries!==JSON.stringify([state.currentSides.B,state.currentSides.R,state.format,state.history,state.score,state.bestOf])||state.format!==format||JSON.stringify(state.history)!==JSON.stringify(history.map(h=>({B:h.B,R:h.R}))))throw Error('현재 드래프트에 시리즈 이력을 먼저 적용하세요');
  const extra=new Map(tierData.map(r=>[r.id,r]));
  if(extra.size!==tierData.length||tierData.some(r=>!r||!catalog.includes(r.id)))throw Error('평가 자료의 챔피언 목록 불일치');
- const result=analyzeSeries({series,catalogComplete,actions,candidates:csvNames('seriesCandidates'),packages:JSON.parse($('seriesPackages').value||'[]'),
+ const result=analyzeSeries({series,catalogComplete,actions,firstSide,candidates:csvNames('seriesCandidates'),packages:JSON.parse($('seriesPackages').value||'[]'),
   catalog:catalog.map(id=>({id,mechanisms:atlas?.version===catalogVersion?atlas.rows.find(r=>r.name===id)?.mechanisms??null:null,roles:extra.get(id)?.roles??null,byTeam:Object.fromEntries(['B','R'].map(side=>[series.currentSides[side],extra.get(id)?.teams?.[side]?.roles??null]))}))});
  const label={confirmed:'구성 가능',unknown:'미확인',blocked:'구성 불가'};
  $('seriesStatus').textContent=result.state.teams.map(t=>t+' '+result.state.score[t]+'승').join(' / ')+' · '+(result.state.finished?'종료':'현재 '+result.state.nextGame+'세트')+' · 시리즈 승률 미평가';
@@ -160,7 +160,7 @@ function renderObserved(){
  if(!obsReport)return;
  try{
   if(!officialCatalog)throw Error('공식 챔피언 목록을 먼저 불러오세요');
-  const r=observedCandidates({report:obsReport,catalog:officialCatalog,league:$('obsLeague').value,patch:$('obsPatch').value,role:$('obsRole').value||null,format,history,actions});
+  const r=observedCandidates({report:obsReport,catalog:officialCatalog,league:$('obsLeague').value,patch:$('obsPatch').value,role:$('obsRole').value||null,format,history,firstSide,actions});
   $('obsStatus').textContent=r.league+' · 관측 패치 '+r.patch+' · '+r.sample+'경기 · 실제 선택 횟수 (현재 패치 평가 아님)';
   const q=$('champion').value.toLowerCase(),rows=r.rows.filter(x=>x.id.toLowerCase().includes(q));
   target.append(table(['선택 가능 챔피언','픽 횟수','관측 포지션','관측 승리'],rows.slice(0,60).map(x=>[x.id,x.state==='not_observed'?'미관측':x.games,x.roles.map(y=>y.role+': '+y.games).join(', ')||'—',x.state==='not_observed'?'—':x.wins])));
@@ -174,7 +174,7 @@ $('obsLoad').onclick=handle(async()=>{const r=await fetch('/api/pro-observations
 function renderAtlas(){
  const target=$('atlasRows');target.replaceChildren();
  if(!atlas||atlas.version!==catalogVersion)return;
- const m=$('atlasMechanism').value,state=draftState({format,history,actions}),q=$('champion').value.toLowerCase();
+ const m=$('atlasMechanism').value,state=draftState({format,history,firstSide,actions}),q=$('champion').value.toLowerCase();
  const rows=atlas.rows.filter(x=>state.allowed(x.name)&&x.name.toLowerCase().includes(q)&&(!m||x.mechanisms.includes(m)));
  $('atlasStatus').textContent=atlas.version+' · 전체 '+atlas.count+'명 / 현재 조건 '+rows.length+'명';
  target.append(table(['챔피언','증거 후보','스킬'],rows.map(x=>[x.name,x.mechanisms.join(', ')||'미검출',[...new Set(x.evidence.filter(e=>!m||e.mechanism===m).map(e=>e.slot))].join(', ')||'—'])));
@@ -192,7 +192,7 @@ function renderCurrentEvidence(){
  const target=$('pairResult');
  if(!pairIndex){target.replaceChildren();return;}
  try{
-  const r=analyzeDraftEvidence({actions,history,format,index:pairIndex,atlas,version:catalogVersion,catalog});
+  const r=analyzeDraftEvidence({actions,history,format,firstSide,index:pairIndex,atlas,version:catalogVersion,catalog});
   renderEvidence(target,r,{query:$('champion').value,showCandidates:true});
  }catch(e){target.replaceChildren(el('p',e.message,'error'));}
 }
@@ -231,7 +231,7 @@ $('pairReload').onclick=handle(loadCurrentEvidence,'pairStatus');
 function renderDecisionContext(){
  const target=$('decisionResult');
  try{
-  const r=compareDecisionContext({actions,history,format,catalog,atlas,version:catalogVersion});
+  const r=compareDecisionContext({actions,history,format,firstSide,catalog,atlas,version:catalogVersion});
   renderDecision(target,r,{query:$('champion').value,all:$('decisionAll').checked});
  }catch(e){target.replaceChildren(el('p',e.message,'error'));}
 }
