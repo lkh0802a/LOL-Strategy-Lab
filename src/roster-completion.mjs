@@ -21,6 +21,7 @@ export function rosterCompletion({picks=[],pool=[],roster={},readiness=[],allowe
  const known=pool.map(c=>({c,ready:ROLES.filter(r=>status(c,r)==='ready').reduce((m,r)=>m|bit(r),0),possible:ROLES.filter(r=>status(c,r)!=='unavailable').reduce((m,r)=>m|bit(r),0)}));
  const assignments=picks.length?[...locked.ready,...locked.conditional]:[{lineup:{},checks:[],isCurrent:true,moves:[]}];
  function fill(initial,optimistic,removed=null){
+  if(initial===ALL)return [];
   let states=new Map([[initial,[]]]);
   // Each card is processed once; a card cannot fill two slots.
   const candidates=known.filter(x=>x.c!==removed);
