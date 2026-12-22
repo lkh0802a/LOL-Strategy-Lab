@@ -51,3 +51,21 @@ export function candidateReadiness({picks,roster,readiness,allowed,current,candi
    remainingSlots:q.remainingSlots};
  });
 }
+
+ // Build a portable scenario grid for role-power research. No assumed probabilities.
+export function swapScenarioGrid({own,opponent}){
+ const a=swapOptions(own),b=swapOptions(opponent);
+ if(!a.currentComplete||!own.picks.length||!opponent.picks.length||own.picks.some(c=>opponent.picks.includes(c)))throw Error('스왑 비교 기준 오류');
+ const sameRoles=row=>Object.keys(row.lineup).length===Object.keys(own.current).length&&Object.keys(own.current).every(r=>Object.hasOwn(row.lineup,r));
+ const ownRows=category=>a[category].filter(sameRoles).map(row=>({lineup:row.lineup,checks:row.checks,moves:row.moves}));
+ const currentStatus=['ready','conditional','excluded'].find(k=>a[k].some(row=>row.isCurrent))??'blocked';
+ const groups=new Map();
+ for(const category of ['ready','conditional'])for(const row of b[category]){
+  const roles=ROLES.filter(r=>Object.hasOwn(row.lineup,r)),key=roles.join(',');
+  if(!groups.has(key))groups.set(key,{roles,ready:[],conditional:[]});
+  groups.get(key)[category].push(row.lineup);
+ }
+ return {current:own.current,currentStatus,ready:ownRows('ready'),conditional:ownRows('conditional'),
+  opponentGroups:[...groups.values()],excludedOwn:a.excluded.length,excludedOpponent:b.excluded.length,
+  interpretation:'declared_readiness_scenarios_not_probabilities'};
+}
