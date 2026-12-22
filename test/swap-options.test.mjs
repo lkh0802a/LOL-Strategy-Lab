@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {swapOptions} from '../src/swap-options.mjs';
+const picks=['A','B'],roster={top:'t',mid:'m'},allowed={A:['top','mid'],B:['top','mid']},current={top:'A',mid:'B'};
+const e=(player,role,champion,status='ready')=>({player,role,champion,status});
+const baseline=[e('t','top','A'),e('m','mid','B'),e('m','mid','A')];
+test('unknown swap remains conditional even if current lineup is ready',()=>{
+ const r=swapOptions({picks,roster,allowed,current,readiness:baseline});
+ assert.equal(r.ready.length,1);
+ assert.equal(r.ready[0].isCurrent,true);
+ assert.equal(r.conditional.length,1);
+ assert.equal(r.conditional[0].checks.find(x=>x.champion==='B').status,'unknown');
+});
+test('unavailable alternate role cannot be promoted; confirmation enables discovered swap',()=>{
+ const blocked=swapOptions({picks,roster,allowed,current,readiness:[...baseline,e('t','top','B','unavailable')]});
+ assert.equal(blocked.excluded.length,1);
+ assert.equal(blocked.ready.length,1);
+ const ready=swapOptions({picks,roster,allowed,current,readiness:[...baseline,e('t','top','B')]});
+ assert.equal(ready.ready.length,2);
+ assert.equal(ready.ready.find(x=>!x.isCurrent).moves.length,2);
+ assert.equal(ready.remainingSlots,3);
+});
+test('changing player does not transfer old readiness; missing role info is not impossible',()=>{
+ const r=swapOptions({picks:['A'],roster:{top:'other'},readiness:[e('t','top','A')]});
+ assert.equal(r.ready.length,0);
+ assert.equal(r.conditional.length,5);
+ assert.equal(r.currentComplete,false);
+});
+test('explicit role constraints and duplicate player validation',()=>{
+ assert.equal(swapOptions({picks:['A'],allowed:{A:[]}}).conditional.length,0);
+ assert.throws(()=>swapOptions({picks,roster:{top:'t',mid:'t'}}));
+ assert.throws(()=>swapOptions({picks,readiness:[...baseline,baseline[0]]}));
+});
