@@ -35,9 +35,9 @@ function extendable(locked,groups,counts,own){
  return states.has(ALL);
 }
 
-export function guardDraft({catalog,catalogComplete=false,format='normal',history=[],actions=[],firstSide='B',own='B',roster={},readiness=[],allowed={},nodeBudget=25000}){
+export function guardDraft({catalog,catalogComplete=false,format='normal',history=[],actions=[],firstSide='B',own='B',roster={},readiness=[],allowed={},nodeBudget=25000,compare=false}){
  if(!['B','R'].includes(own)||!Array.isArray(catalog)||catalog.length>250||new Set(catalog).size!==catalog.length||catalog.some(c=>typeof c!=='string'||!c.trim())||!Number.isSafeInteger(nodeBudget)||nodeBudget<1||nodeBudget>200000)throw Error('탐색 입력 오류');
- if(!catalogComplete)return {status:'unknown',reason:'전체 합법 챔피언 목록 필요',nodes:0};
+ if(!catalogComplete)return {status:'unknown',reason:'전체 합법 챔피언 목록 필요',nodes:0,candidates:[]};
  const state=draftState({format,history,actions,firstSide});
  if([...state.used,...state.excluded.B,...state.excluded.R].some(c=>!catalog.includes(c)))throw Error('목록에서 누락된 사용 챔피언');
  swapOptions({picks:state.picks[own],roster,readiness,allowed});
@@ -88,7 +88,20 @@ export function guardDraft({catalog,catalogComplete=false,format='normal',histor
   return v;
  }
  const value=solve(actions.length,counts,initial);
+ const candidates=[];
+ if(compare&&state.next){
+  const action=state.next;
+  // Compare all legal first actions, sharing the same transposition cache and budget.
+  for(let i=0;i<groups.length;i++){
+   const g=groups[i];if(!counts[i]||action.kind==='pick'&&!g[action.side])continue;
+   const next=[...counts];next[i]--;
+   const held=action.side===own&&action.kind==='pick'?[...initial,g.mask].sort((a,b)=>a-b):initial;
+   const v=action.side===own&&action.kind==='pick'&&!g.mask?-1:solve(actions.length+1,next,held);
+   for(const champion of g.cards)candidates.push({champion,status:v===1?'guaranteed':v===-1?'deniable':'unknown',confirmedRoles:ROLES.filter(r=>g.mask&bit(r))});
+  }
+ }
+ candidates.sort((a,b)=>a.champion.localeCompare(b.champion));
  const status=value===1?'guaranteed':value===-1?'deniable':'unknown';
- return {status,nodes,limited,groups:groups.length,reason:status==='deniable'?'확인된 숙련도만으로는 상대의 모든 합법 대응에 대해 완성을 보장할 수 없음':status==='guaranteed'?'모든 합법 상대 대응에 확인된 구성으로 대응 가능':'탐색 미확정',
+ return {status,nodes,limited,groups:groups.length,candidates,actor:state.next?.side??null,kind:state.next?.kind??null,comparisonComplete:compare&&candidates.every(c=>c.status!=='unknown'),reason:status==='deniable'?'확인된 숙련도만으로는 상대의 모든 합법 대응에 대해 완성을 보장할 수 없음':status==='guaranteed'?'모든 합법 상대 대응에 확인된 구성으로 대응 가능':'탐색 미확정',
   assumptions:'Opponent may choose any legal card even if bad for their own composition. Only confirmed own readiness counts. Own role reassignment may occur at any later pick. Exact grouped search within node budget; not strategic superiority or predicted opponent action.'};
 }
