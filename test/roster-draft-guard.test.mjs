@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {guardDraft,readinessGuard} from '../src/roster-draft-guard.mjs';
+import {draftState} from '../src/draft.mjs';
+import {swapOptions} from '../src/swap-options.mjs';
 const catalog=Array.from({length:24},(_,i)=>'c'+i);
 const roles=['top','jng','mid','bot','sup'];
 const roster=Object.fromEntries(roles.map(r=>[r,r]));
@@ -48,4 +50,37 @@ test('optimistic readiness separates missing evidence from a structural block',(
  assert.equal(q.candidates.find(x=>x.champion==='c19').status,'blocked_even_optimistic');
  const blocked=readinessGuard({...input,actions,allowed,readiness:[...partial,{...readiness[4],status:'unavailable'}]});
  assert.equal(blocked.status,'blocked_even_optimistic');
+});
+
+test('grouped defense equals independent full champion search in normal and Fearless late drafts',()=>{
+ let seed=703;
+ const rand=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
+ const all=Array.from({length:30},(_,i)=>'v'+i);
+ for(const format of ['normal','soft','hard'])for(const firstSide of ['B','R'])for(const own of ['B','R'])for(let trial=0;trial<2;trial++){
+  const history=format==='normal'?[]:[{B:all.slice(0,5),R:all.slice(5,10)}];
+  const actions=[];
+  for(let i=0;i<17;i++){
+   const d=draftState({format,history,firstSide,actions});
+   const legal=all.filter(c=>d.allowed(c));actions.push(legal[Math.floor(rand()*legal.length)]);
+  }
+  const readiness=all.flatMap(champion=>roles.filter(()=>rand()<.32).map(role=>({player:role,role,champion,status:'ready'})));
+  const args={catalog:all,catalogComplete:true,format,history,firstSide,own,roster,readiness,actions};
+  function brute(a){
+   const d=draftState({...args,actions:a});
+   if(d.picks[own].length===5)return swapOptions({picks:d.picks[own],roster,readiness}).ready.length>0?'guaranteed':'deniable';
+   const legal=all.filter(c=>d.allowed(c));
+   if(!legal.length)return 'unknown';
+   const ownTurn=d.next.side===own;
+   let unresolved=false;
+   for(const c of legal){
+    const v=brute([...a,c]);
+    if(ownTurn&&v==='guaranteed'||!ownTurn&&v==='deniable')return v;
+    if(v==='unknown')unresolved=true;
+   }
+   return unresolved?'unknown':ownTurn?'deniable':'guaranteed';
+  }
+  const grouped=guardDraft({...args,compare:true,nodeBudget:200000});
+  assert.equal(grouped.status,brute(actions),format+' '+firstSide+' '+own);
+  for(const c of grouped.candidates)assert.equal(c.status,brute([...actions,c.champion]));
+ }
 });
