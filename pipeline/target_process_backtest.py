@@ -1,5 +1,6 @@
 """Separate pregame resource predictions and in-game conditional conversion.
 No causal interpretation of scoreboards or observed outcomes."""
+import datetime as dt
 import json
 import pathlib
 import numpy as np
@@ -10,6 +11,7 @@ from competitive_backtest import ROLES
 from temporal_draft import build
 from process_history import history
 from state_backtest import scores
+from process_export import export_metric
 
 METRICS=("gold10","gold15","xp15","cs15","goldDelta")
 FAMILIES={"context":("side","team","player"),
@@ -30,12 +32,15 @@ def run():
     win=build(rows,180,delay_days=3)
     report={"sources":sources,"counts":list(map(len,parts)),"excluded":bad,"targets":{},"conversion":{},
         "limitations":"Fixed historical splits reused; no independent confirmation. Target histories use train-period scale and 3-day delayed results; train-scale is a fixed retrospective preprocessing constant, not a live historical estimate. In-game conditional models use measured 10/15-minute state and are never pregame predictors. Scoreboard differences are not causal mechanics, lane priority, or true conversion opportunities."}
+    exported={}
+    asof=dt.datetime.now(dt.timezone.utc).date().isoformat()
     for metric in METRICS:
         samples=[[(r,role,r["targets"][role+"_"+metric]) for r in part for role in ROLES if r["targets"][role+"_"+metric] is not None] for part in parts]
         scales={role:max(1.,float(np.std([v for r,p,v in samples[0] if p==role]))) for role in ROLES}
         yy=[np.array([v/scales[p] for r,p,v in part]) for part in samples]
         out={"scale":scales,"counts":list(map(len,samples)),"models":{}}
-        hist=history(rows,metric,scales)
+        hist,snapshot=history(rows,metric,scales,snapshot_day=asof)
+        packs={}
         def feat(r,role,mode):
             base={"role:"+role:1.}
             if mode=="win_proxy":
@@ -54,9 +59,13 @@ def run():
                 m=Ridge(alpha=alpha,solver="lsqr").fit(xx[0],yy[0])
                 pv=m.predict(xx[1]);grid.append((float(np.mean(abs(pv-yy[1]))),alpha,m))
             loss,alpha,m=min(grid,key=lambda z:z[0]);pred=m.predict(xx[2]);err=abs(pred-yy[2])
+            if mode!="win_proxy":packs[mode]=(vec,m)
             out["models"][mode]={"alpha":alpha,"validationMAE":loss,"testMAE":float(err.mean()),
                 "byRole":{role:float(err[np.array([p==role for r,p,v in samples[2]])].mean()*scales[role]) for role in ROLES}}
         out["selectedByValidation"]=min(out["models"],key=lambda m:out["models"][m]["validationMAE"])
+        selected=min(packs,key=lambda m:out["models"][m]["validationMAE"])
+        vec,m=packs[selected]
+        exported[metric]=export_metric(snapshot,asof,scales,vec,m,selected,FAMILIES[selected],out["models"][selected]["byRole"],sorted(rows,key=lambda r:r["day"]))
         report["targets"][metric]=out
     # In-game forecast of next observed state and eventual outcome; distinct from draft.
     statekeys=[role+"_"+metric+str(t) for role in ROLES for metric in ("gold","xp","cs") for t in (10,15)]
@@ -94,6 +103,12 @@ def run():
         loss,alpha,m=min(grid,key=lambda z:z[0])
         report["conversion"]["gold10to15"][mode]={"alpha":alpha,"validationMAE":loss,"testMAE":float(abs(m.predict(x[2])-y[2]).mean())}
     report["completeStateCounts"]=list(map(len,complete))
+    bundle={"schema":1,"status":"research_only","scope":"neutral_context","asOf":asof,"sourceThrough":max(r["day"] for r in rows),"delayDays":3,
+        "trainedThrough":max(r["day"] for r in parts[0]),"validatedThrough":max(r["day"] for r in parts[1]),
+        "patches":sorted({r["day"][:4]+":"+r["patch"] for r in rows}),"champions":sorted({c for r in rows for side in ("B","R") for c in r[side]}),
+        "metrics":exported,"sources":sources,"limitations":"Neutral context sets team/player/familiarity to zero; this is not a validated equal-skill causal model. Historical associations, not a recommendation. Test MAE measured with full context; not an uncertainty interval for neutral estimates."}
+    (root/"process-bundle.json").write_text(json.dumps(bundle,ensure_ascii=False,allow_nan=False,separators=(",",":")))
+    print("PROCESS_EXPORT_REPORT "+json.dumps({"asOf":asof,"sourceThrough":bundle["sourceThrough"],"metrics":{k:{"mode":v["mode"],"entries":len(v["entries"])} for k,v in exported.items()}}))
     (root/"report.json").write_text(json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2))
     print("TARGET_PROCESS_REPORT "+json.dumps({"counts":report["counts"],"completeStateCounts":report["completeStateCounts"],"targets":{k:{"selected":v["selectedByValidation"],"models":{m:[z["validationMAE"],z["testMAE"]] for m,z in v["models"].items()}} for k,v in report["targets"].items()},"conversion":report["conversion"]},allow_nan=False))
 if __name__=="__main__":run()
