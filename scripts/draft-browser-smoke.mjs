@@ -33,6 +33,8 @@ try{
   await page.locator('#champion').fill(c);await page.locator('#add').click();
  }
  await page.waitForFunction(()=>document.getElementById('swapResult').textContent.includes('이번 픽 후보별 배치 가능성'));
+ assert.match(await page.locator('#swapResult').textContent(),/남은 픽의 팀 구성 가능성/);
+ assert.match(await page.locator('#swapResult').textContent(),/남은 팀 구성/);
  await page.locator('#champion').fill('G');await page.locator('#add').click();
  assert.match(await page.locator('#swapStatus').textContent(),/확인 1/);
  await swap.getByLabel('탑 현재 배치',{exact:true}).selectOption('G');
