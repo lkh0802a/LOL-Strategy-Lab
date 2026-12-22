@@ -22,5 +22,11 @@
 
 Both portfolio generation functions accept recoveryCases keyed by B/R (up to 16 per side). Each case adds id, caseId, primary and activePlanIds to the failure contract. Only exact case, primary and committed plan-set matches are reviewed. The retry is the primary plan, not a restart of all support/defense commitments. Fallbacks must be explicitly linked. Unmatched branches, including those outside the portfolio search cap, are listed. The existing pre-execution fallback report is kept separate.
 
+## Reviewed champion function inputs
+
+`reviewLineupFunctions({officialCatalog,assignments,readDetail,conditions})` resolves the five assigned Korean names to official numeric Riot keys and loads matching patch detail records. It returns reviewed profiles, function/provider inventory, and one-stage path candidates consumable by assessPaths. The 16.24.1 registry now contains 23 partially reviewed champions (48 positive conditional function entries), including 20 new champions (42 entries) bound to the stored English source digest. These are narrow description-based mechanical reviews, not performance estimates or an exhaustive ability inventory. All other functions remain unknown, not absent. Missing scenario conditions remain conditional. A profile does not certify a champion in any given role.
+
+The generated one-stage paths are inputs for subsequent explicit strategic bindings and resource plans; no automatic full win-plan inference or resource allocation is implied.
+
 ## Next
 Connect the coach UI and verify actual champion profile/strategy coverage. Multi-stage transitions with continuing commitments and the offline sequence engine remain separate; no live in-game assistance.
