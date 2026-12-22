@@ -7,6 +7,8 @@ on:
       - 'public/draft*'
       - 'public/swap-view.mjs'
       - 'public/process-view.mjs'
+      - 'public/choice-view.mjs'
+      - 'src/choice-evidence.mjs'
       - 'src/process-evidence.mjs'
       - 'src/draft.mjs'
       - 'src/swap-options.mjs'
