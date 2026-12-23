@@ -66,12 +66,74 @@ def add(b,start,finish,winner,threshold):
     b["categories"][category]["games"]+=1
     b["categories"][category]["leaderWins"]+=won
 
+# Exploratory, fixed before seeing results. One 15-20 interval per game.
+CONCENTRATION_CUTS=(50,60,70)
+
+def concentration_bucket():
+    return {"games":0,"leaderWins":0,"widened":0,"reversed":0,
+            "mainDeltaSum":0,"otherDeltaSum":0,"otherImproved":0,
+            "mainImprovedOtherDeclined":0,"mainDeclinedOtherImproved":0,
+            "initialLeadSum":0,"positiveGapSum":0,"negativeGapSum":0}
+
+def concentration_add(groups,row,start,finish):
+    if abs(start)<1000:return
+    sign=1 if start>0 else -1
+    first=[sign*int(row["stats"]["B",r]["golddiffat15"]) for r in ROLES]
+    later=[sign*int(row["stats"]["B",r]["golddiffat20"]) for r in ROLES]
+    positive=sum(max(0,v) for v in first)
+    negative=sum(max(0,-v) for v in first)
+    # Ties have no unique strongest role. Report as a separate group,
+    # rather than assign a role arbitrarily.
+    main=max(first);tied=first.count(main)>1
+    band="1000-1999" if abs(start)<2000 else "2000-3999" if abs(start)<4000 else "4000+"
+    for cutoff in CONCENTRATION_CUTS:
+        form="concentrated" if main*100>=positive*cutoff else "distributed"
+        if tied:form="tied_main"
+        for scope in ("all","year:"+row["day"][:4],
+                      "major_allowlist" if row["league"] in LEAGUES else "other_leagues"):
+            k=(scope,band,cutoff,form)
+            b=groups.setdefault(k,concentration_bucket())
+            b["games"]+=1
+            b["leaderWins"]+=int(row["winner"]==("B" if sign==1 else "R"))
+            b["widened"]+=int(sign*finish>abs(start))
+            b["reversed"]+=int(sign*finish<0)
+            b["initialLeadSum"]+=abs(start)
+            b["positiveGapSum"]+=positive
+            b["negativeGapSum"]+=negative
+            if not tied:
+                i=first.index(main)
+                main_delta=later[i]-first[i]
+                other_delta=sum(later)-sum(first)-main_delta
+                b["mainDeltaSum"]+=main_delta
+                b["otherDeltaSum"]+=other_delta
+                b["otherImproved"]+=int(other_delta>0)
+                b["mainImprovedOtherDeclined"]+=int(main_delta>0 and other_delta<0)
+                b["mainDeclinedOtherImproved"]+=int(main_delta<0 and other_delta>0)
+
+def concentration_report(groups,expected):
+    rows=[{"scope":scope,"initialLeadBand":band,"cutoffPercent":cut,"form":form,**b,
+           "roleDeltaAvailable":form!="tied_main"}
+          for (scope,band,cut,form),b in sorted(groups.items())]
+    for cut in CONCENTRATION_CUTS:
+        for scope_set in (["all"],["major_allowlist","other_leagues"]):
+            if sum(r["games"] for r in rows if r["cutoffPercent"]==cut and r["scope"] in scope_set)!=expected:
+                raise ValueError("concentration accounting")
+    return {"status":"exploratory_association_only","window":"15-20","minInitialLead":1000,
+            "cutoffs":list(CONCENTRATION_CUTS),"rows":rows,
+            "definition":"Largest positive signed role gold gap / sum of positive signed role gold gaps at 15. Ties separate.",
+            "limitations":["Not gold allocation, spending, map pressure, actual transfer or causal effect.",
+                "Main role is fixed at 15, not reselected at 20. Role changes are arithmetic decomposition of total gap change.",
+                "Tied main role groups have no role delta measures; zero sums must not be interpreted as observations.",
+                "Initial lead bands, year and league scope are descriptive strata; composition, skill and remaining confounding are uncontrolled.",
+                "Cutoff sensitivity is exploratory, not three independent tests. No strategy rating or recommendation."]}
+
 def summarize(rows,replay_ids=frozenset()):
     # One initial-leading side per game/window, not two pseudo-independent teams.
     seen=set()
     coverage={f"{a}-{b}":collections.Counter() for a,b in WINDOWS}
     cohorts={}
     cases={}
+    concentration={}
     for row in rows:
         gid=row["id"]
         if gid in seen:raise ValueError("duplicate game in analysis input")
@@ -87,6 +149,7 @@ def summarize(rows,replay_ids=frozenset()):
             start,e1=gap(stats,a);finish,e2=gap(stats,b)
             if e1 or e2:c[e1 or e2]+=1;continue
             c["eligibleGames"]+=1
+            if a==15 and b==20:concentration_add(concentration,row,start,finish)
             labels=("all","major_allowlist" if row["league"] in LEAGUES else "other_leagues",
                     "league:"+row["league"],"year:"+row["day"][:4])
             for label in labels:
@@ -108,7 +171,10 @@ def summarize(rows,replay_ids=frozenset()):
     for v in cohorts.values():
         if v["eligibleGames"]!=v["initialLeaders"]+v["noInitialLeadAtThreshold"] or v["initialLeaders"]!=sum(x["games"] for x in v["categories"].values()) or v["leaderWins"]!=sum(x["leaderWins"] for x in v["categories"].values()):
             raise ValueError("cohort accounting")
-    return {"status":"descriptive_resource_trajectory_only","uniqueGames":len(seen),"thresholds":list(THRESHOLDS),
+    expected=cohorts.get(("15-20","all",1000),bucket())["initialLeaders"]
+    concentration_result=concentration_report(concentration,expected)
+    return {"status":"descriptive_resource_trajectory_only","uniqueGames":len(seen),
+            "concentration":concentration_result,"thresholds":list(THRESHOLDS),
             "coverage":{k:dict(v) for k,v in coverage.items()},
             "cohorts":[{"window":w,"scope":s,"threshold":t,**v} for (w,s,t),v in sorted(cohorts.items())],
             "reviewQueue":[cases[k] for k in sorted(cases)],
@@ -151,5 +217,6 @@ def run():
         raise ValueError("empty eligible landmark cohort")
     report.update({"sources":sources,"cutoffExclusive":CUTOFF,"sourceAttribution":"Oracle's Elixir attributed pinned public CSV mirrors","majorLeagueAllowlist":sorted(LEAGUES)})
     (root/"report.json").write_text(json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2)+"\n",encoding="utf8")
+    print(json.dumps({"concentrationPrimary":[r for r in report["concentration"]["rows"] if r["scope"]=="all" and r["cutoffPercent"]==60],"concentrationSensitivity":[r for r in report["concentration"]["rows"] if r["scope"]=="all" and r["cutoffPercent"]!=60]},ensure_ascii=False))
     print(json.dumps({"uniqueGames":report["uniqueGames"],"coverage":report["coverage"],"allLeagueCohorts":[x for x in report["cohorts"] if x["scope"]=="all"],"reviewQueue":report["reviewQueue"]},ensure_ascii=False))
 if __name__=="__main__":run()

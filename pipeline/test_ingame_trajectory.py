@@ -41,6 +41,33 @@ class TrajectoryTest(unittest.TestCase):
         self.assertEqual(out["coverage"]["15-20"]["inconsistent_gold"],1)
         self.assertEqual(out["coverage"]["15-20"]["ended_before_landmark"],1)
         self.assertEqual(gap(bad["stats"],15),(None,"inconsistent_gold"))
+    def test_concentration_denominator_and_fixed_main(self):
+        def custom(gid,first,later,side=1):
+            r=row(gid,winner="B" if side==1 else "R")
+            for minute,values in ((15,first),(20,later)):
+                for role,v in zip(ROLES,values):
+                    d=side*v
+                    for s in ("B","R"):
+                        r["stats"][s,role][f"goldat{minute}"]=5000+(d if s=="B" else 0)
+                        r["stats"][s,role][f"golddiffat{minute}"]=d if s=="B" else -d
+            return r
+        # 1600 / (1600+800) = 2/3, not 1600 / 2000.
+        a=custom("a",[1600,800,-400,0,0],[1900,200,-400,0,0])
+        b=custom("b",[1600,800,-400,0,0],[1200,1800,-400,0,0],-1)
+        c=custom("c",[800,800,400,0,0],[900,900,400,0,0])
+        out=summarize([a,b,c])
+        rows=[r for r in out["concentration"]["rows"] if r["scope"]=="all"]
+        primary=next(r for r in rows if r["cutoffPercent"]==60 and r["form"]=="concentrated")
+        self.assertEqual(primary["games"],2)
+        self.assertEqual(primary["mainDeltaSum"],-100)
+        self.assertEqual(primary["otherDeltaSum"],400)
+        self.assertEqual(primary["mainImprovedOtherDeclined"],1)
+        self.assertEqual(primary["mainDeclinedOtherImproved"],1)
+        self.assertEqual(primary["negativeGapSum"],800)
+        self.assertEqual(primary["leaderWins"],2)
+        self.assertEqual(primary["widened"],1)
+        self.assertEqual(next(r for r in rows if r["cutoffPercent"]==70 and r["form"]=="distributed")["games"],2)
+        self.assertFalse(next(r for r in rows if r["cutoffPercent"]==60 and r["form"]=="tied_main")["roleDeltaAvailable"])
     def test_duplicate_fails(self):
         with self.assertRaises(ValueError):summarize([row("a"),row("a")])
 if __name__=="__main__":unittest.main()
