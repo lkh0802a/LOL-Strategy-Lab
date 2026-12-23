@@ -1,0 +1,8 @@
+# Player execution fit v1.0
+Offline preparation and review only. Distinguish general role strength, champion-role readiness, individual tactical ability and actual group coordination. Do not infer the latter from rank, champion usage or aggregate win rate.
+
+reviewPlayerFit reuses reviewTeamAllocation and swapOptions. The fixed role-to-player roster is mapped to the actual champion-role assignments in the state. Champion readiness must be declared for the exact patch. An unavailable champion-role combination blocks a non-wait task; missing or conditional readiness remains unresolved. Waiting still has its own task demands.
+
+Individual dimensions: mechanics, judgment, macro, coordination, adaptation. Levels low/medium/high are ordinal analyst declarations with a named context, source and knownAt. Ability records match player, role, champion, context and patch. Requirements name the plan/task, context, coverage, individual actor minimums and teamMinimum. Empty declared minimums mean no assessed demand for that actor; absent actor requirements mean unknown. Group coordination evidence matches the exact set of players, context and patch, not an average of individual ability. Multi-actor tasks without group evidence/requirements remain unresolved. See tests for full input examples.
+
+No post-decision evidence; patch mismatches are reported and not used. A declared skill gap is not proof that the play is impossible, and matched requirements are not proof of success. Existing allocation conflicts cannot be overridden by skill. General role ratings from Inhouse Lab are not converted into these dimensions. No automated skill inference, calibration, UI or empirical validation.
