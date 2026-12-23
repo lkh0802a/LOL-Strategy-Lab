@@ -48,7 +48,7 @@ $('proLoad').onclick=handle(async()=>{
  const r=await fetch('/api/pro-observations'),v=await r.json();if(!r.ok)throw Error(v.error);
  const c=await fetch('/api/champions?patch='+encodeURIComponent(v.catalogVersion)),catalog=await c.json();if(!c.ok)throw Error(catalog.error);
  proReport=v;proNames=new Map(catalog.champions.map(x=>[x.key,x.name]));
- $('proStatus').textContent=v.games+'경기 · '+v.first+' ~ '+v.last+' · '+v.source;
+ $('proStatus').textContent=v.games+'경기 · '+v.first+' ~ '+v.last;
  const model=v.evaluation;
  $('proSummary').replaceChildren(el('p','기준 모형: '+(model.status==='research_only'?'훈련 '+model.train+'경기 / 홀드아웃 '+model.test+'경기 · '+model.split:'평가 불가'),'note'));
  if(model.metrics)$('proSummary').append(table(['모형','Log loss','Brier','정확도'],Object.entries(model.metrics).map(([k,m])=>[k,m.test.log_loss.toFixed(4),m.test.brier.toFixed(4),(m.test.accuracy*100).toFixed(1)+'%'])));
@@ -82,20 +82,16 @@ function showPerspectives(){
  if(!perspectives)return;
  const r=selectPerspectives(perspectives,{patch:$('perspectivePatch').value,asOf:$('perspectiveDate').value,language:$('perspectiveLanguage').value});
  const t=$('perspectiveRows');t.replaceChildren();
- if(r.note){const p=el('p'),a=el('a','공식 패치 노트 · '+r.note.publishedDay);a.href=r.note.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);t.append(p);}
  const section=(title,rows)=>{
   t.append(el('h3',title+' ('+rows.length+')'));
   if(!rows.length){t.append(el('p','해당 관점 자료 없음 · 미평가','note'));return;}
   for(const c of rows){
-   const p=el('p'),a=el('a',c.source.author+' · '+c.source.publishedDay+' · '+c.source.language);a.href=c.source.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);
-   t.append(p,el('p',c.patches.join(' / ')+' · '+c.timing+' · '+c.region+' · '+c.condition,'muted'),el('p',c.summary),el('p','검증 과제: '+c.check,'note'));
+   t.append(el('p',c.patches.join(' / ')+' · '+c.timing+' · '+c.region+' · '+c.condition,'muted'),el('p',c.summary),el('p','검증 과제: '+c.check,'note'));
   }
  };
  section('동일 패치 관점 · 미검증 가설',r.current);
  section('과거 자료 기반 해당 패치 전망',r.forecasts);
  section('다른 패치 또는 혼합 자료 · 직접 적용 금지',r.context);
- t.append(el('h3','영상 출처 · 내용 미검토'));
- for(const s of r.unreviewed){const p=el('p'),a=el('a',s.publisher+' · '+s.author+' · '+s.language+' · '+s.publishedDay);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);t.append(p);}
  $('perspectiveStatus').textContent='기준일 이전 발언만 표시 · 같은 패치 '+r.current.length+'개 · 통계적 합의나 평가 점수 없음';
 }
 $('perspectiveLoad').onclick=handle(async()=>{
@@ -189,18 +185,10 @@ function renderCaseEvidence(target,evidence){
  const box=el('details');
  box.append(el('summary','외부 기록 대조 · '+evidence.game+'세트'));
  box.append(el('p','외부 경기 기록 대조 완료 · 직접 영상 관찰 미실시 · 15분 블루 골드 차이 '+(evidence.blueGold15>0?'+':'')+evidence.blueGold15.toLocaleString('ko-KR'),'note'));
- const links=el('p');
- for(const [label,url] of [['경기 상세 기록',evidence.sources.stats],['경기 결과',evidence.sources.match],['이벤트 기록',evidence.sources.timeline],['LCK Global 다시보기',evidence.sources.vod],['네이버 경기별 다시보기 목록',evidence.sources.archive]]){
-  if(!url)continue;
-  const u=new URL(url);
-  if(!['https://gol.gg','https://www.youtube.com','https://game.naver.com'].includes(u.origin))continue;
-  const a=el('a',label);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';links.append(a,document.createTextNode(' · '));
- }
- box.append(links,table(['15분 골드 차이','탑','정글','미드','바텀','서포터'],[['블루−레드',...evidence.blueRoleGold15]]));
+ box.append(table(['15분 골드 차이','탑','정글','미드','바텀','서포터'],[['블루−레드',...evidence.blueRoleGold15]]));
  if(evidence.finalObjectives)box.append(table(['최종 오브젝트','포탑','드래곤','바론'],['B','R'].map(s=>[s==='B'?'BLUE':'RED',...['towers','dragons','barons'].map(k=>evidence.finalObjectives[s][k])])));
  if(evidence.observations.length)box.append(table(['게임 시간','진영','기록된 사건'],evidence.observations.map(e=>[Math.floor(e.at/60)+':'+String(e.at%60).padStart(2,'0'),e.side==='B'?'BLUE':'RED',e.event])));
  else box.append(el('p','시간별 사건 기록 미확인','note'));
- if(!evidence.sources.vod&&!evidence.sources.archive)box.append(el('p','해당 세트 다시보기 미확인','note'));
  box.append(
   el('p','확인 가능한 해석: '+evidence.implication),el('p','복기 질문: '+evidence.reviewQuestion,'note'),
   el('p','게임 시간은 영상 재생 시간이 아닙니다. 사건 기록만으로 선수의 의도·판단의 질·시야·대안의 성공을 확정하지 않습니다.','muted'));
@@ -242,7 +230,6 @@ $('trajectoryLoad').onclick=handle(async()=>{
  const res=await fetch('/api/pro-ingame-trajectory'),v=await res.json();if(!res.ok)throw Error(v.error??'분석 결과 조회 실패');
  if(v.status!=='descriptive_resource_trajectory_only'||!Array.isArray(v.allLeagueCohorts)||!Array.isArray(v.reviewQueue))throw Error('검증 결과 형식 오류');
  trajectory=v;showTrajectory();
- const a=el('a','검증 실행 기록');a.href='https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/'+encodeURIComponent(v.workflowRun);a.target='_blank';a.rel='noopener noreferrer';
- $('trajectoryStatus').replaceChildren(document.createTextNode('중복 제거 '+v.uniqueGames.toLocaleString('ko-KR')+'경기 · '+v.cutoffExclusive+' 이전 · 전체 리그 집계 · '),a);
+ $('trajectoryStatus').replaceChildren(document.createTextNode('중복 제거 '+v.uniqueGames.toLocaleString('ko-KR')+'경기 · '+v.cutoffExclusive+' 이전 · 전체 리그 집계'));
 },'trajectoryStatus');
 for(const id of ['trajectoryWindow','trajectoryThreshold'])$(id).onchange=()=>{try{showTrajectory();}catch(e){$('trajectoryStatus').textContent=e.message;}};
