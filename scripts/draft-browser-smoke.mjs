@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 const port=31785,base='http://127.0.0.1:'+port;
-const server=spawn(process.execPath,['server.mjs','draft'],{env:{...process.env,PORT:String(port)},stdio:'ignore'});
+const server=spawn(process.execPath,['server.mjs','all'],{env:{...process.env,PORT:String(port)},stdio:'ignore'});
 let browser;
 try{
  let online=false;
@@ -126,6 +126,50 @@ try{
  assert.equal(await page.locator('#planBehind').inputValue(),'손실 차단');
  assert.deepEqual(errors,[]);
  console.log('DRAFT_BROWSER_SMOKE passed');
+ // Pro Lab uses the checked-in actual aggregate and existing match index.
+ // The review notes below are synthetic UI fixtures, not observed decisions.
+ const pro=await browser.newPage();
+ const proErrors=[];pro.on('pageerror',e=>proErrors.push(e.message));
+ await pro.goto(base+'/pro');
+ await pro.locator('#trajectoryLoad').click();
+ await pro.waitForFunction(()=>document.getElementById('trajectoryStatus').textContent.includes('15,058'));
+ assert.match(await pro.locator('#trajectoryRows').textContent(),/6040|6,040/);
+ await pro.locator('#trajectoryWindow').selectOption('15-20');
+ await pro.locator('#trajectoryThreshold').selectOption('2000');
+ assert.match(await pro.locator('#trajectoryRows').textContent(),/5845|5,845/);
+ await pro.locator('#trajectoryWindow').selectOption('10-15');
+ const cases=pro.locator('#trajectoryCases');
+ await cases.getByRole('button',{name:'판단 복기',exact:true}).first().click();
+ await pro.locator('#reviewLock').click();
+ assert.match(await pro.locator('#reviewStatus').textContent(),/기록하세요/);
+ await pro.locator('#reviewTime').fill('840');
+ await pro.locator('#reviewSource').fill('synthetic test only');
+ await pro.locator('#reviewKnown').fill('가상 정보 · 시야 미확인');
+ await pro.locator('#reviewChoice').fill('가상 선택 및 비용');
+ await pro.locator('#reviewLock').click();
+ assert.equal(await pro.locator('#reviewTime').isDisabled(),true);
+ await pro.locator('#reviewResult').fill('가상 결과');
+ await pro.locator('#reviewRevision').fill('판단 보류');
+ await pro.locator('#reviewExport').click();
+ let record=JSON.parse(await pro.locator('#reviewOutput').textContent());
+ assert.equal(record.before.gameSecond,840);
+ assert.equal(record.match.window,'10-15');
+ assert.equal(record.outcomeBlind,false);
+ assert.equal(record.status,'manual_review_not_independently_validated');
+ await pro.locator('#reviewRevision').fill('추가 검증 필요');
+ assert.equal(await pro.locator('#reviewOutput').textContent(),'');
+ pro.once('dialog',d=>d.dismiss());
+ await cases.getByRole('button',{name:'판단 복기',exact:true}).nth(1).click();
+ assert.equal(await pro.locator('#reviewKnown').inputValue(),'가상 정보 · 시야 미확인');
+ pro.once('dialog',d=>d.accept());
+ await cases.getByRole('button',{name:'판단 복기',exact:true}).nth(1).click();
+ assert.equal(await pro.locator('#reviewKnown').inputValue(),'');
+ assert.equal(await pro.locator('#reviewExport').isDisabled(),true);
+ await cases.getByRole('button',{name:'밴픽 보기',exact:true}).nth(1).click();
+ await pro.waitForFunction(()=>document.getElementById('trajectoryStatus').textContent.includes('연결:'));
+ assert.match(await pro.locator('#progress').textContent(),/20 \/ 20/);
+ assert.deepEqual(proErrors,[]);
+ console.log('PRO_BROWSER_SMOKE passed');
 }finally{
  await browser?.close();server.kill();
 }

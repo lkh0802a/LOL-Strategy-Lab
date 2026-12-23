@@ -1,10 +1,13 @@
-name: Draft Lab browser smoke
+name: Draft and Pro Lab browser smoke
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'public/draft*'
+      - 'public/pro*'
+      - 'data/pro/ingame-trajectory-summary.json'
+      - 'data/pro/replays.json'
       - 'public/swap-view.mjs'
       - 'public/process-view.mjs'
       - 'public/choice-view.mjs'

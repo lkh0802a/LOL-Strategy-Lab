@@ -137,6 +137,54 @@ let trajectory=null;
 const trajectoryLabels={widened:'격차 확대',narrowed:'격차 축소',reversed:'역전',unchanged:'유지',tied:'동점'};
 const trajectoryPct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
 
+
+let reviewCase=null,reviewBefore=null;
+const reviewInputs=['reviewSide','reviewTime','reviewSource','reviewKnown','reviewChoice','reviewResult','reviewRevision'];
+function resetReviewAfter(){
+ $('reviewResult').value='';$('reviewRevision').value='';$('reviewOutput').textContent='';
+}
+function setReviewLocked(locked){
+ $('reviewBeforeFields').disabled=locked;$('reviewAfterFields').disabled=!locked;
+ $('reviewLock').disabled=locked;$('reviewUnlock').disabled=!locked;$('reviewExport').disabled=!locked;
+}
+function openDecisionReview(c){
+ // One active note. Do not silently attach it to a different match/window.
+ const same=reviewCase?.id===c.id&&reviewCase?.window===c.window;
+ if(!same){
+  if(reviewCase&&reviewInputs.slice(1).some(id=>$(id).value.trim())&&!confirm('현재 복기 메모를 교체할까요? 필요한 경우 먼저 JSON을 보관하세요.'))return;
+  reviewCase=structuredClone(c);reviewBefore=null;
+  for(const id of reviewInputs.slice(1))$(id).value='';
+  $('reviewSide').value=c.initialLeader;
+  setReviewLocked(false);$('reviewOutput').textContent='';$('reviewStatus').textContent='';
+ }
+ $('decisionReview').hidden=false;
+ $('reviewContext').textContent=c.day+' · '+c.league+' · '+c.patch+' · '+c.window+'분 · '+c.id;
+ $('decisionReview').scrollIntoView({block:'start'});
+}
+$('reviewLock').onclick=handle(()=>{
+ if(!reviewCase)throw Error('복기 경기 선택 필요');
+ const raw=$('reviewTime').value,time=Number(raw),side=$('reviewSide').value;
+ const source=$('reviewSource').value.trim(),known=$('reviewKnown').value.trim(),choice=$('reviewChoice').value.trim();
+ if(!raw||!Number.isSafeInteger(time)||time<0||time>7200||!['B','R'].includes(side)||!source||!known||!choice)throw Error('게임 시간, 진영, 관찰 출처, 당시 정보, 선택 근거를 기록하세요.');
+ reviewBefore={side,gameSecond:time,source,knownInformation:known,choiceAndTradeoff:choice};
+ resetReviewAfter();setReviewLocked(true);
+ $('reviewStatus').textContent='당시 판단 메모 확정 · 실제 결과를 별도로 기록하세요.';
+},'reviewStatus');
+$('reviewUnlock').onclick=handle(()=>{
+ if(($('reviewResult').value.trim()||$('reviewRevision').value.trim())&&!confirm('당시 판단을 수정하면 이후 결과 및 수정점 메모가 초기화됩니다. 계속할까요?'))return;
+ reviewBefore=null;resetReviewAfter();setReviewLocked(false);
+ $('reviewStatus').textContent='당시 판단 수정 중 · 다시 확정 필요';
+},'reviewStatus');
+for(const id of ['reviewResult','reviewRevision'])$(id).oninput=()=>{$('reviewOutput').textContent='';};
+$('reviewExport').onclick=handle(()=>{
+ if(!reviewCase||!reviewBefore)throw Error('당시 판단 먼저 확정');
+ const result=$('reviewResult').value.trim(),revision=$('reviewRevision').value.trim();
+ if(!result||!revision)throw Error('실제 결과와 수정점 또는 판단 보류 이유를 기록하세요.');
+ const {id,league,day,patch,window}=reviewCase;
+ $('reviewOutput').textContent=JSON.stringify({status:'manual_review_not_independently_validated',match:{id,league,day,patch,window},before:reviewBefore,after:{result,revision},outcomeBlind:false,winProbability:null},null,2);
+ $('reviewStatus').textContent='복기 JSON 생성 · 검증된 전략 점수 또는 자동 관찰 기록이 아닙니다.';
+},'reviewStatus');
+
 function renderCaseEvidence(target,evidence){
  const box=el('details');
  box.append(el('summary','외부 기록 대조 · '+evidence.game+'세트'));
@@ -183,7 +231,8 @@ function showTrajectory(){
    $('trajectoryStatus').textContent='연결: '+match.blue+' vs '+match.red+' · 실제 인게임 영상은 미확인';
    $('match').scrollIntoView({block:'center'});
   },'trajectoryStatus');
-  p.append(document.createTextNode(c.day+' · '+c.league+' · '+c.patch+' · '+trajectoryLabels[c.category]+' · 최초 선두 '+c.initialLeader+' '),button);cases.append(p);
+  p.append(document.createTextNode(c.day+' · '+c.league+' · '+c.patch+' · '+trajectoryLabels[c.category]+' · 최초 선두 '+c.initialLeader+' '),button);
+  const review=el('button','판단 복기','secondary');review.type='button';review.onclick=()=>openDecisionReview(c);p.append(document.createTextNode(' '),review);cases.append(p);
   const evidence=trajectory.externalCaseEvidence?.cases?.find(x=>x.id===c.id);
   if(evidence)renderCaseEvidence(cases,evidence);
  }
