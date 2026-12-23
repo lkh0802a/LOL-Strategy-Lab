@@ -64,9 +64,13 @@ function render(){
  clearRecommendation();clearSeries();
  const s=draftState({format,history,firstSide,actions});$('next').textContent=s.next?' '+(actions.length+1)+' / 20 · '+side(s.next.side)+' '+kind(s.next.kind):'밴픽 완료';
  $('steps').replaceChildren(...s.order.map((a,i)=>el('div',(i+1)+' '+side(a.side)+' '+kind(a.kind)+'\n'+(actions[i]??'—'),'step '+(i===actions.length?'active ': '')+(a.side==='B'?'blue':'red'))));
- for(const t of ['B','R'])for(const [id,arr] of [['pick',s.picks[t]],['ban',s.bans[t]]])$(t+id).replaceChildren(...Array.from({length:5},(_,i)=>el('div',arr[i]??'—','slot')));
+ const portrait=(name)=>{const c=officialCatalog?.champions.find(x=>x.name===name);if(!c||!catalogVersion)return null;const img=el('img');img.src='https://ddragon.leagueoflegends.com/cdn/'+encodeURIComponent(catalogVersion)+'/img/champion/'+encodeURIComponent(c.id)+'.png';img.alt=name;img.loading='lazy';img.onerror=()=>img.remove();return img;};
+ for(const t of ['B','R']){
+  $(t+'pick').closest('.draft-team').classList.toggle('active-team',s.next?.side===t);
+  for(const [id,arr] of [['pick',s.picks[t]],['ban',s.bans[t]]])$(t+id).replaceChildren(...Array.from({length:5},(_,i)=>{const name=arr[i],slot=el('div',null,'slot'),img=portrait(name);slot.title=name??'빈 슬롯';if(img)slot.append(img);if(id==='pick'||!img)slot.append(el('span',name??'—'));return slot;}));
+ }
  $('add').disabled=!s.next;$('undo').disabled=!actions.length;
- $('choices').replaceChildren(...catalog.filter(c=>s.allowed(c)&&c.toLowerCase().includes($('champion').value.toLowerCase())).slice(0,60).map(c=>{const b=el('button',c,'secondary');b.onclick=handle(()=>{actions.push(c);$('champion').value='';render();});return b;}));
+ $('choices').replaceChildren(...catalog.filter(c=>c.toLowerCase().includes($('champion').value.toLowerCase())).map(c=>{const b=el('button',null,'secondary');const img=portrait(c);if(img)b.append(img);b.append(el('span',c));b.disabled=!s.next||!s.allowed(c);b.onclick=handle(()=>{const current=draftState({format,history,firstSide,actions});if(!current.next||!current.allowed(c))return;actions.push(c);$('champion').value='';render();});return b;}));
  $('excluded').textContent='이전 세트 BLUE: '+(s.excluded.B.join(', ')||'없음')+' / RED: '+(s.excluded.R.join(', ')||'없음');
  renderTiers();renderObserved();renderAtlas();renderCurrentEvidence();renderDecisionContext();metaFreshness();renderSwaps();renderChoicePanel();renderPreparation();
 }
