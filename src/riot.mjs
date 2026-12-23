@@ -43,7 +43,7 @@ export async function playerSummary(riotId,count=20,{key=process.env.RIOT_API_KE
  if(!key)throw Error('서버에 RIOT_API_KEY 설정 필요');
  const parts=String(riotId).trim().split('#');
  if(parts.length!==2||parts.some(s=>!s.trim()||s.length>40))throw Error('Riot ID 형식: 게임명#태그');
- if(!Number.isInteger(count)||count<1||count>30)throw Error('표본 요청 범위: 1~30');
+ if(!Number.isInteger(count)||count<1||count>100)throw Error('표본 요청 범위: 1~100');
  const get=path=>requestJson(REGION+path,{key,fetcher});
  const account=await get('/riot/account/v1/accounts/by-riot-id/'+parts.map(encodeURIComponent).join('/'));
  if(!account.puuid)throw Error('계정 식별자 없음');
