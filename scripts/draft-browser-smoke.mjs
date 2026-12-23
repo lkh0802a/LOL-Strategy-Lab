@@ -91,6 +91,39 @@ try{
  assert.match(await page.locator('#seriesSummary').textContent(),/추가 확인 필요/);
  await swap.getByLabel('H 탑 숙련도',{exact:true}).selectOption('ready');
  assert.equal(await page.locator('#seriesSummary').textContent(),'');
+ // Existing win-path record exports a manual preparation note bound to current lineup.
+ await page.locator('#bluePath').fill('가상 블루 주력');
+ await page.locator('#redPath').fill('가상 레드 주력');
+ await page.locator('#planAhead').fill('우위 전환');
+ await page.locator('#planBehind').fill('손실 차단');
+ await page.locator('#planSwitch').fill('조건 변경 시 재평가');
+ await page.locator('#export').click();
+ let note=JSON.parse(await page.locator('#output').textContent());
+ assert.equal(note.preparation.status,'incomplete_context');
+ assert.equal(note.preparation.context.ownSide,'B');
+ assert.equal(note.preparation.context.teams.B.lineup.top,'H');
+ assert.equal(note.preparation.notes.ahead,'우위 전환');
+ await page.locator('#swapSide').selectOption('R');
+ assert.equal(await page.locator('#output').textContent(),'');
+ assert.equal(await page.locator('#planAhead').inputValue(),'우위 전환');
+ assert.match(await page.locator('#preparationContext').textContent(),/RED 기준/);
+ await page.locator('#swapSide').selectOption('B');
+ // Finish the existing synthetic draft and set the actual five-role assignments.
+ for(const c of 'IJKLMNOPQRST'){
+  await page.locator('#champion').fill(c);await page.locator('#add').click();
+ }
+ const final=await page.locator('#Bpick .slot').allTextContents();
+ for(const [i,r] of ['탑','정글','미드','바텀','서포터'].entries()){
+  await swap.getByLabel(r+' 현재 배치',{exact:true}).selectOption(final[i]);
+ }
+ await page.locator('#export').click();
+ note=JSON.parse(await page.locator('#output').textContent());
+ assert.equal(note.preparation.context.complete,true);
+ assert.equal(note.preparation.status,'conditional_readiness');
+ assert.equal(Object.keys(note.preparation.context.teams.B.lineup).length,5);
+ await page.locator('#undo').click();
+ assert.equal(await page.locator('#output').textContent(),'');
+ assert.equal(await page.locator('#planBehind').inputValue(),'손실 차단');
  assert.deepEqual(errors,[]);
  console.log('DRAFT_BROWSER_SMOKE passed');
 }finally{

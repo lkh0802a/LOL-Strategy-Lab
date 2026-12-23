@@ -12,10 +12,31 @@ import {renderDecision} from './decision-view.mjs';
 import {compareMeta} from '../src/meta-evolution.mjs';
 import {renderMeta} from './meta-view.mjs';
 import {initChoicePanel,renderChoice} from './choice-view.mjs';
-import {renderSwapPanel,refreshSwapPanel,clearSwapRoster,initSwapProcess,readinessSnapshot} from './swap-view.mjs';
+import {renderSwapPanel,refreshSwapPanel,clearSwapRoster,initSwapProcess,readinessSnapshot,preparationSnapshot} from './swap-view.mjs';
 let obsReport=null,officialCatalog=null,atlas=null,pairMatches=null,pairIndex=null,pairRequest=0;
 let actions=[],history=[],format='normal',firstSide='B',catalog=[],catalogVersion=null,catalogComplete=false,tierData=[],appliedSeries=null;
 const side=s=>s==='B'?'BLUE':'RED',kind=k=>k==='ban'?'밴':'픽';
+const preparationFields=['bluePath','redPath','planAhead','planBehind','planSwitch'];
+let lastPreparationContext=null,exportedPreparationContext=null;
+function preparationContext(){
+ const state=draftState({format,history,firstSide,actions});
+ return {version:catalogVersion,format,history,firstSide,actions:[...actions],ownSide:$('swapSide').value,
+  complete:!state.next,teams:preparationSnapshot({state,version:catalogVersion,tierData,catalog})};
+}
+function renderPreparation(){
+ const context=preparationContext(),key=JSON.stringify(context),own=context.teams[context.ownSide];
+ const labels={ready:'숙련도 확인',conditional:'숙련도 일부 미확인',excluded:'수행 불가 입력 포함',blocked:'선언된 역할 제약 위반',invalid:'선수·배치 입력 오류',incomplete:'픽 또는 포지션 배치 미완료'};
+ const changed=lastPreparationContext!==null&&lastPreparationContext!==key;
+ if(changed&&exportedPreparationContext!==null&&exportedPreparationContext!==key){
+  $('output').textContent='';exportedPreparationContext=null;
+ }
+ const notes=preparationFields.some(id=>$(id).value.trim());
+ const pending=notes&&exportedPreparationContext!==key;
+ $('preparationContext').textContent=side(context.ownSide)+' 기준 · '+(context.version??'패치 미확정')+' · '+labels[own.status]+
+  (own.error?' · '+own.error:'')+(pending?' · 메모는 유지됨: 현재 조합·배치를 확인 후 JSON 생성':'');
+ lastPreparationContext=key;
+ return context;
+}
 function renderTiers(){
  const target=$('tierSummary');target.replaceChildren();
  try{
@@ -32,8 +53,8 @@ function renderTiers(){
  }catch(e){$('tierStatus').textContent=e.message;}
 }
 function renderChoicePanel(){renderChoice({state:draftState({format,history,firstSide,actions}),officialCatalog,catalog,history,actions,firstSide,format,catalogComplete,version:catalogVersion,tierData});}
-function renderSwaps(){renderSwapPanel({state:draftState({format,history,firstSide,actions}),version:catalogVersion,tierData,obsReport,officialCatalog,catalog,catalogComplete,format,history,actions,firstSide,onChange:()=>{clearSeries();renderChoicePanel();}});}
-$('swapSide').onchange=()=>{refreshSwapPanel();renderChoicePanel();};
+function renderSwaps(){renderSwapPanel({state:draftState({format,history,firstSide,actions}),version:catalogVersion,tierData,obsReport,officialCatalog,catalog,catalogComplete,format,history,actions,firstSide,onChange:()=>{clearSeries();renderChoicePanel();renderPreparation();}});}
+$('swapSide').onchange=()=>{refreshSwapPanel();renderChoicePanel();renderPreparation();};
 initSwapProcess();
 initChoicePanel();
 $('swapClear').onclick=handle(()=>{if(confirm('현재 팀의 선수 및 숙련도 입력을 초기화할까요?'))clearSwapRoster();},'swapStatus');
@@ -47,7 +68,7 @@ function render(){
  $('add').disabled=!s.next;$('undo').disabled=!actions.length;
  $('choices').replaceChildren(...catalog.filter(c=>s.allowed(c)&&c.toLowerCase().includes($('champion').value.toLowerCase())).slice(0,60).map(c=>{const b=el('button',c,'secondary');b.onclick=handle(()=>{actions.push(c);$('champion').value='';render();});return b;}));
  $('excluded').textContent='이전 세트 BLUE: '+(s.excluded.B.join(', ')||'없음')+' / RED: '+(s.excluded.R.join(', ')||'없음');
- renderTiers();renderObserved();renderAtlas();renderCurrentEvidence();renderDecisionContext();metaFreshness();renderSwaps();renderChoicePanel();
+ renderTiers();renderObserved();renderAtlas();renderCurrentEvidence();renderDecisionContext();metaFreshness();renderSwaps();renderChoicePanel();renderPreparation();
 }
 $('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]'),first=$('firstSide').value;if(actions.length&&first!==firstSide)throw Error('선픽 진영을 바꾸려면 현재 밴픽을 초기화하세요');draftState({format:f,history:h,actions,firstSide:first});format=f;history=h;firstSide=first;appliedSeries=null;render();});
 $('catalogApply').onclick=handle(()=>{catalogRequest++;resetProfiles();officialCatalog=null;atlas=null;catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
@@ -56,8 +77,21 @@ $('add').onclick=handle(()=>{const c=$('champion').value.trim();const s=draftSta
 $('undo').onclick=()=>{actions.pop();render();};
 $('reset').onclick=()=>{if(confirm('현재 픽·밴 기록을 초기화할까요?')){actions=[];render();}};
 for(const d of dimensions){const label=el('label',d);const select=el('select');for(const g of ['미평가',...grades]){const o=el('option',g);select.append(o);}const reason=el('input');reason.placeholder='판단 근거 (직접 기록)';const row=el('div',null,'row');row.append(label,select,reason);$('analysis').append(row);}
-$('export').onclick=()=>{$('output').textContent=JSON.stringify({format,history,firstSide,actions,analysis:[...$('analysis').children].map(r=>({dimension:r.firstChild.textContent,grade:r.querySelector('select').value,reason:r.querySelector('input').value})),bluePath:$('bluePath').value,redPath:$('redPath').value},null,2);};
-$('tierApply').onclick=handle(()=>{const v=JSON.parse($('tierInput').value||'[]');if(!Array.isArray(v))throw Error('평가 JSON 배열 필요');tierData=v;clearRecommendation();clearSeries();renderTiers();renderSwaps();renderChoicePanel();},'tierStatus');
+for(const id of preparationFields)$(id).oninput=()=>{$('output').textContent='';exportedPreparationContext=null;renderPreparation();};
+$('analysis').oninput=()=>{$('output').textContent='';exportedPreparationContext=null;renderPreparation();};
+$('export').onclick=handle(()=>{
+ const context=preparationContext(),own=context.teams[context.ownSide];
+ const notes={ahead:$('planAhead').value.trim(),behind:$('planBehind').value.trim(),switchCondition:$('planSwitch').value.trim()};
+ const bluePath=$('bluePath').value.trim(),redPath=$('redPath').value.trim();
+ const planComplete=Boolean(bluePath&&redPath&&Object.values(notes).every(Boolean));
+ const status=!context.complete||!context.version||own.status==='incomplete'?'incomplete_context':
+  ['excluded','blocked','invalid'].includes(own.status)?'lineup_requires_revision':
+  !planComplete?'incomplete_notes':own.status!=='ready'?'conditional_readiness':'declared_preparation_only';
+ $('output').textContent=JSON.stringify({format,history,firstSide,actions,analysis:[...$('analysis').children].map(r=>({dimension:r.firstChild.textContent,grade:r.querySelector('select').value,reason:r.querySelector('input').value})),bluePath,redPath,
+  preparation:{status,context,notes,provenance:'manual_team_preparation_not_validated_strategy',winProbability:null}},null,2);
+ exportedPreparationContext=JSON.stringify(context);renderPreparation();
+},'preparationContext');
+$('tierApply').onclick=handle(()=>{const v=JSON.parse($('tierInput').value||'[]');if(!Array.isArray(v))throw Error('평가 JSON 배열 필요');tierData=v;clearRecommendation();clearSeries();renderTiers();renderSwaps();renderChoicePanel();renderPreparation();},'tierStatus');
 render();
 
 let catalogRequest=0,profileRequest=0;

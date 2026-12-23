@@ -14,6 +14,26 @@ export function readinessSnapshot(version,catalog){
  for(const side of ['B','R'])for(const role of ROLES){const player=rosters[side][role];if(!player)continue;for(const champion of catalog){const status=readiness.get(key(version,side,player,role,champion));if(status)result.readiness[side].push({player,role,champion,status});}}
  return result;
 }
+export function preparationSnapshot({state,version,tierData=[],catalog=[]}){
+ const evidence=readinessSnapshot(version,catalog);
+ const extra=new Map(tierData.map(x=>[x.id,x]));
+ return Object.fromEntries(['B','R'].map(side=>{
+  const picks=state.picks[side],lineup=Object.fromEntries(ROLES.filter(r=>picks.includes(current[side][r])).map(r=>[r,current[side][r]]));
+  const roster=evidence.rosters[side];
+  if(picks.length!==5||Object.keys(lineup).length!==5)return [side,{status:'incomplete',lineup,roster,checks:[]}];
+  if(!version)return [side,{status:'conditional',lineup,roster,checks:[]}];
+  const allowed=Object.fromEntries(picks.map(c=>{
+   const x=extra.get(c),lists=[x?.roles,x?.teams?.[side]?.roles].filter(Array.isArray);
+   return [c,lists.length?ROLES.filter(r=>lists.every(a=>a.includes(r))):null];
+  }));
+  try{
+   const q=swapOptions({picks,roster,current:lineup,allowed,readiness:evidence.readiness[side]});
+   const category=['ready','conditional','excluded'].find(k=>q[k].some(r=>r.isCurrent));
+   const checks=category?q[category].find(r=>r.isCurrent).checks:[];
+   return [side,{status:category??'blocked',lineup,roster,checks}];
+  }catch(e){return [side,{status:'invalid',lineup,roster,checks:[],error:e.message}];}
+ }));
+}
 export function initSwapProcess(){initProcessPanel(refreshSwapPanel);}
 function select(options,value,label){
  const s=el('select');s.setAttribute('aria-label',label);
@@ -52,7 +72,7 @@ export function renderSwapPanel({state,version,tierData=[],obsReport=null,offici
  for(const role of ROLES){
   const label=el('label',labels[role]+' 현재 배치');
   const s=select([['','미정'],...picks.map(c=>[c,c])],current[side][role]??'',labels[role]+' 현재 배치');
-  s.onchange=()=>{if(s.value){for(const r of ROLES)if(current[side][r]===s.value)delete current[side][r];current[side][role]=s.value;}else delete current[side][role];renderSwapPanel(last);};
+  s.onchange=()=>{if(s.value){for(const r of ROLES)if(current[side][r]===s.value)delete current[side][r];current[side][role]=s.value;}else delete current[side][role];onChange();renderSwapPanel(last);};
   label.append(s);currentRow.append(label);
  }
  target.append(currentRow);
