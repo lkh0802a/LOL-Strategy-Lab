@@ -10,4 +10,4 @@ Function-to-action associations cover 21 existing strategic functions and link s
 describeOperatingRegimes returns all 16 combinations of ahead, behind, balanced and unknown for overall and future power. The guide is qualitative; local advantage remains independent and no action is blocked solely on the overall regime. Primary and fallback paths are reviewed separately, not presumed independent or compared by count.
 
 ## Next
-Connect action links to team search via explicit actor/time/spending assignments, collect genuine coach/decision evidence, test against tournament replays, then expose preparation and review UI. No live assistance, automatic prediction of power spikes or optimal plan, causal claim or empirical validation.
+Collect actual match decision observations and use them to retain, revise or remove function-action associations. Expose only the concise preparation/review workflow once useful; do not restore speculative team search, artificial skill grades or temporal simulation without evidence. No live assistance, causal claim or automatic optimal plan.
