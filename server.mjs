@@ -63,6 +63,10 @@ const server=http.createServer(async(req,res)=>{
   if(path==='/api/competitive-backtest'&&req.method==='GET'&&(mode==='all'||mode==='draft'||mode==='pro')){
    return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/competitive-backtest-report.json',base),'utf8')));
   }
+  if(path==='/api/pro-ingame-trajectory'&&req.method==='GET'&&(mode==='all'||mode==='pro')){
+   try{return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/ingame-trajectory-summary.json',base),'utf8')));}
+   catch(e){if(e.code==='ENOENT')return send(res,404,{error:'검증된 자원 흐름 자료 미등록'});throw e;}
+  }
   if(path==='/api/pro-research-discovery'&&req.method==='GET'&&(mode==='all'||mode==='pro')){
    return send(res,200,JSON.parse(readFileSync(new URL('./data/pro/research-discovery.json',base),'utf8')));
   }

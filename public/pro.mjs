@@ -129,3 +129,46 @@ $('discoveryLoad').onclick=handle(async()=>{
 },'discoveryStatus');
 for(const id of ['discoveryLanguage','discoveryPlatform','discoveryKind','discoveryReview','discoveryPatch'])$(id).onchange=()=>showDiscovery();
 $('discoveryQuery').oninput=showDiscovery;
+
+
+// Only the confirmed workflow log summary is exposed, not a fabricated
+// reconstruction of the full report or any live game data.
+let trajectory=null;
+const trajectoryLabels={widened:'격차 확대',narrowed:'격차 축소',reversed:'역전',unchanged:'유지',tied:'동점'};
+const trajectoryPct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
+function showTrajectory(){
+ if(!trajectory)return;
+ const window=$('trajectoryWindow').value,threshold=Number($('trajectoryThreshold').value);
+ const row=trajectory.allLeagueCohorts.find(r=>r.window===window&&r.threshold===threshold);
+ if(!row)throw Error('해당 분석 결과 없음');
+ const coverage=trajectory.coverage[window],target=$('trajectoryRows');
+ target.replaceChildren(el('p','전체 리그 · 유효 '+coverage.eligibleGames.toLocaleString('ko-KR')+' / '+coverage.inputGames.toLocaleString('ko-KR')+'경기 · 기준 충족 선두 '+row.initialLeaders.toLocaleString('ko-KR')+'경기','note'),
+  el('p','결측 '+(coverage.missing_gold??0)+' · 기준 시각 이전 종료 '+(coverage.ended_before_landmark??0)+' · 기타 제외 '+(coverage.inputGames-coverage.eligibleGames-(coverage.missing_gold??0)-(coverage.ended_before_landmark??0))+' · 유효 경기 중 선두 기준 미충족 '+row.noInitialLeadAtThreshold,'muted'),
+  table(['골드 격차 변화','경기','선두 사례 중 비율','최초 선두 팀 최종 승률'],['widened','narrowed','reversed','unchanged','tied'].map(k=>{const v=row.categories[k];return [trajectoryLabels[k],v.games,trajectoryPct(v.games,row.initialLeaders),trajectoryPct(v.leaderWins,v.games)];})),
+  el('p','최초 선두 팀 최종 승률 '+trajectoryPct(row.leaderWins,row.initialLeaders)+' ('+row.leaderWins+'/'+row.initialLeaders+') · 결과를 조건으로 분류한 기술통계이며 행동 효과가 아님.','note'));
+ const cases=$('trajectoryCases');cases.replaceChildren();
+ for(const c of trajectory.reviewQueue.filter(c=>c.window===window&&['widened','narrowed','reversed'].includes(c.category))){
+  const p=el('p'),button=el('button','밴픽 보기');button.type='button';
+  button.onclick=handle(async()=>{
+   let i=matches.findIndex(m=>m.id===c.id);
+   if(i<0){
+    const response=await fetch('/api/pro-replays'),records=await response.json();if(!response.ok)throw Error(records.error??'경기 자료 조회 실패');
+    i=records.findIndex(m=>m.id===c.id);if(i<0)throw Error('현재 재구성 경기 자료에 해당 ID 없음');
+    load(records);$('importReport').textContent='저장된 '+records.length+'경기 · 일반 토너먼트 순서 재구성';
+   }
+   $('match').value=String(i);match=matches[i];$('step').value=20;replay();
+   $('trajectoryStatus').textContent='연결: '+match.blue+' vs '+match.red+' · 실제 인게임 영상은 미확인';
+   $('match').scrollIntoView({block:'center'});
+  },'trajectoryStatus');
+  p.append(document.createTextNode(c.day+' · '+c.league+' · '+c.patch+' · '+trajectoryLabels[c.category]+' · 최초 선두 '+c.initialLeader+' '),button);cases.append(p);
+ }
+ if(!cases.childElementCount)cases.append(el('p','복기 후보 없음','note'));
+}
+$('trajectoryLoad').onclick=handle(async()=>{
+ const res=await fetch('/api/pro-ingame-trajectory'),v=await res.json();if(!res.ok)throw Error(v.error??'분석 결과 조회 실패');
+ if(v.status!=='descriptive_resource_trajectory_only'||!Array.isArray(v.allLeagueCohorts)||!Array.isArray(v.reviewQueue))throw Error('검증 결과 형식 오류');
+ trajectory=v;showTrajectory();
+ const a=el('a','검증 실행 기록');a.href='https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/'+encodeURIComponent(v.workflowRun);a.target='_blank';a.rel='noopener noreferrer';
+ $('trajectoryStatus').replaceChildren(document.createTextNode('중복 제거 '+v.uniqueGames.toLocaleString('ko-KR')+'경기 · '+v.cutoffExclusive+' 이전 · 전체 리그 집계 · '),a);
+},'trajectoryStatus');
+for(const id of ['trajectoryWindow','trajectoryThreshold'])$(id).onchange=()=>{try{showTrajectory();}catch(e){$('trajectoryStatus').textContent=e.message;}};

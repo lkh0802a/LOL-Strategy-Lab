@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {validateMatch} from '../src/draft.mjs';
+const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
+const summary=read('data/pro/ingame-trajectory-summary.json');
+test('verified trajectory snapshot reconciles every cohort and coverage denominator',()=>{
+ assert.equal(summary.status,'descriptive_resource_trajectory_only');
+ assert.equal(summary.scope,'all_leagues_log_summary');
+ assert.equal(summary.workflowRun,51293620653);
+ assert.equal(summary.allLeagueCohorts.length,6);
+ for(const [window,c] of Object.entries(summary.coverage)){
+  assert.equal(c.inputGames,summary.uniqueGames);
+  assert.equal(Object.entries(c).filter(([k])=>k!=='inputGames').reduce((n,[,v])=>n+v,0),c.inputGames);
+  const rows=summary.allLeagueCohorts.filter(r=>r.window===window);
+  assert.deepEqual(rows.map(r=>r.threshold),[0,1000,2000]);
+  for(const r of rows){
+   assert.equal(r.eligibleGames,c.eligibleGames);
+   assert.equal(r.eligibleGames,r.initialLeaders+r.noInitialLeadAtThreshold);
+   assert.equal(r.initialLeaders,Object.values(r.categories).reduce((n,x)=>n+x.games,0));
+   assert.equal(r.leaderWins,Object.values(r.categories).reduce((n,x)=>n+x.leaderWins,0));
+   assert.ok(Object.values(r.categories).every(x=>Number.isSafeInteger(x.games)&&x.games>=0&&x.leaderWins>=0&&x.leaderWins<=x.games));
+  }
+ }
+});
+test('all review candidates refer to existing validated draft replay records',()=>{
+ const index=new Map(read('data/pro/replays.json').map(r=>[r.id,r]));
+ for(const c of summary.reviewQueue){
+  const m=index.get(c.id);assert.ok(m,c.id);validateMatch(m);
+  assert.equal(m.league,c.league);assert.equal(m.date.slice(0,10),c.day);
+ }
+});
+test('Pro Lab markup includes every trajectory control',()=>{
+ const html=readFileSync(new URL('../public/pro.html',import.meta.url),'utf8');
+ for(const id of ['trajectoryLoad','trajectoryWindow','trajectoryThreshold','trajectoryStatus','trajectoryRows','trajectoryCases'])assert.equal(html.split('id="'+id+'"').length,2);
+});

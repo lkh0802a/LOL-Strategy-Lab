@@ -1,0 +1,276 @@
+{
+  "status": "descriptive_resource_trajectory_only",
+  "sourceAttribution": "Oracle's Elixir attributed pinned public CSV mirrors",
+  "cutoffExclusive": "2026-12-20",
+  "workflowRun": 51293620653,
+  "evaluatedCommit": "bf26b69c162ac625fd4cd464b1710a99bae75fa5",
+  "workflowJob": 158450804478,
+  "scope": "all_leagues_log_summary",
+  "uniqueGames": 15058,
+  "coverage": {
+    "10-15": {
+      "inputGames": 15058,
+      "eligibleGames": 13856,
+      "missing_gold": 1202
+    },
+    "15-20": {
+      "inputGames": 15058,
+      "eligibleGames": 13807,
+      "missing_gold": 1202,
+      "ended_before_landmark": 49
+    }
+  },
+  "allLeagueCohorts": [
+    {
+      "window": "10-15",
+      "scope": "all",
+      "threshold": 0,
+      "eligibleGames": 13856,
+      "noInitialLeadAtThreshold": 3,
+      "initialLeaders": 13853,
+      "leaderWins": 9487,
+      "categories": {
+        "widened": {
+          "games": 8908,
+          "leaderWins": 7132
+        },
+        "unchanged": {
+          "games": 5,
+          "leaderWins": 4
+        },
+        "narrowed": {
+          "games": 2147,
+          "leaderWins": 1304
+        },
+        "tied": {
+          "games": 1,
+          "leaderWins": 1
+        },
+        "reversed": {
+          "games": 2792,
+          "leaderWins": 1046
+        }
+      }
+    },
+    {
+      "window": "10-15",
+      "scope": "all",
+      "threshold": 1000,
+      "eligibleGames": 13856,
+      "noInitialLeadAtThreshold": 7816,
+      "initialLeaders": 6040,
+      "leaderWins": 4879,
+      "categories": {
+        "widened": {
+          "games": 4492,
+          "leaderWins": 3935
+        },
+        "unchanged": {
+          "games": 1,
+          "leaderWins": 1
+        },
+        "narrowed": {
+          "games": 1205,
+          "leaderWins": 790
+        },
+        "tied": {
+          "games": 0,
+          "leaderWins": 0
+        },
+        "reversed": {
+          "games": 342,
+          "leaderWins": 153
+        }
+      }
+    },
+    {
+      "window": "10-15",
+      "scope": "all",
+      "threshold": 2000,
+      "eligibleGames": 13856,
+      "noInitialLeadAtThreshold": 11846,
+      "initialLeaders": 2010,
+      "leaderWins": 1818,
+      "categories": {
+        "widened": {
+          "games": 1675,
+          "leaderWins": 1579
+        },
+        "unchanged": {
+          "games": 0,
+          "leaderWins": 0
+        },
+        "narrowed": {
+          "games": 320,
+          "leaderWins": 232
+        },
+        "tied": {
+          "games": 0,
+          "leaderWins": 0
+        },
+        "reversed": {
+          "games": 15,
+          "leaderWins": 7
+        }
+      }
+    },
+    {
+      "window": "15-20",
+      "scope": "all",
+      "threshold": 0,
+      "eligibleGames": 13807,
+      "noInitialLeadAtThreshold": 1,
+      "initialLeaders": 13806,
+      "leaderWins": 10138,
+      "categories": {
+        "widened": {
+          "games": 9209,
+          "leaderWins": 7905
+        },
+        "unchanged": {
+          "games": 1,
+          "leaderWins": 1
+        },
+        "narrowed": {
+          "games": 2318,
+          "leaderWins": 1490
+        },
+        "tied": {
+          "games": 1,
+          "leaderWins": 0
+        },
+        "reversed": {
+          "games": 2277,
+          "leaderWins": 742
+        }
+      }
+    },
+    {
+      "window": "15-20",
+      "scope": "all",
+      "threshold": 1000,
+      "eligibleGames": 13807,
+      "noInitialLeadAtThreshold": 4370,
+      "initialLeaders": 9437,
+      "leaderWins": 7637,
+      "categories": {
+        "widened": {
+          "games": 6796,
+          "leaderWins": 6102
+        },
+        "unchanged": {
+          "games": 1,
+          "leaderWins": 1
+        },
+        "narrowed": {
+          "games": 1940,
+          "leaderWins": 1282
+        },
+        "tied": {
+          "games": 0,
+          "leaderWins": 0
+        },
+        "reversed": {
+          "games": 700,
+          "leaderWins": 252
+        }
+      }
+    },
+    {
+      "window": "15-20",
+      "scope": "all",
+      "threshold": 2000,
+      "eligibleGames": 13807,
+      "noInitialLeadAtThreshold": 7962,
+      "initialLeaders": 5845,
+      "leaderWins": 5137,
+      "categories": {
+        "widened": {
+          "games": 4489,
+          "leaderWins": 4201
+        },
+        "unchanged": {
+          "games": 1,
+          "leaderWins": 1
+        },
+        "narrowed": {
+          "games": 1214,
+          "leaderWins": 881
+        },
+        "tied": {
+          "games": 0,
+          "leaderWins": 0
+        },
+        "reversed": {
+          "games": 141,
+          "leaderWins": 54
+        }
+      }
+    }
+  ],
+  "reviewQueue": [
+    {
+      "id": "[\"LCP\",\"2026\",\"LOLTMNT02_402712\"]",
+      "league": "LCP",
+      "day": "2026-05-16",
+      "patch": "16.10",
+      "window": "10-15",
+      "category": "narrowed",
+      "initialLeader": "B"
+    },
+    {
+      "id": "[\"LCK\",\"2026\",\"LOLTMNT01_382136\"]",
+      "league": "LCK",
+      "day": "2026-05-10",
+      "patch": "16.09",
+      "window": "10-15",
+      "category": "reversed",
+      "initialLeader": "B"
+    },
+    {
+      "id": "[\"LCK\",\"2026\",\"LOLTMNT02_407744\"]",
+      "league": "LCK",
+      "day": "2026-05-22",
+      "patch": "16.10",
+      "window": "10-15",
+      "category": "widened",
+      "initialLeader": "B"
+    },
+    {
+      "id": "[\"LCP\",\"2026\",\"LOLTMNT02_403072\"]",
+      "league": "LCP",
+      "day": "2026-05-17",
+      "patch": "16.10",
+      "window": "15-20",
+      "category": "narrowed",
+      "initialLeader": "B"
+    },
+    {
+      "id": "[\"LCK\",\"2026\",\"LOLTMNT01_388121\"]",
+      "league": "LCK",
+      "day": "2026-05-14",
+      "patch": "16.09",
+      "window": "15-20",
+      "category": "reversed",
+      "initialLeader": "R"
+    },
+    {
+      "id": "[\"LCK\",\"2025\",\"LOLTMNT03_229822\"]",
+      "league": "LCK",
+      "day": "2025-04-18",
+      "patch": "15.07",
+      "window": "15-20",
+      "category": "unchanged",
+      "initialLeader": "B"
+    },
+    {
+      "id": "[\"LCK\",\"2026\",\"LOLTMNT02_407744\"]",
+      "league": "LCK",
+      "day": "2026-05-22",
+      "patch": "16.10",
+      "window": "15-20",
+      "category": "widened",
+      "initialLeader": "B"
+    }
+  ]
+}
