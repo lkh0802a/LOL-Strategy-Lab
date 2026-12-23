@@ -139,15 +139,21 @@ const trajectoryPct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
 
 function renderCaseEvidence(target,evidence){
  const box=el('details');
- box.append(el('summary','확인된 사건 및 공식 다시보기 · '+evidence.game+'세트'));
+ box.append(el('summary','외부 기록 대조 · '+evidence.game+'세트'));
  box.append(el('p','외부 경기 기록 대조 완료 · 직접 영상 관찰 미실시 · 15분 블루 골드 차이 '+(evidence.blueGold15>0?'+':'')+evidence.blueGold15.toLocaleString('ko-KR'),'note'));
  const links=el('p');
- for(const [label,url] of [['경기 상세 기록',evidence.sources.stats],['이벤트 기록',evidence.sources.timeline],['LCK Global 다시보기',evidence.sources.vod]]){
+ for(const [label,url] of [['경기 상세 기록',evidence.sources.stats],['경기 결과',evidence.sources.match],['이벤트 기록',evidence.sources.timeline],['LCK Global 다시보기',evidence.sources.vod],['네이버 경기별 다시보기 목록',evidence.sources.archive]]){
+  if(!url)continue;
   const u=new URL(url);
-  if(!['https://gol.gg','https://www.youtube.com'].includes(u.origin))continue;
+  if(!['https://gol.gg','https://www.youtube.com','https://game.naver.com'].includes(u.origin))continue;
   const a=el('a',label);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';links.append(a,document.createTextNode(' · '));
  }
- box.append(links,table(['게임 시간','진영','기록된 사건'],evidence.observations.map(e=>[Math.floor(e.at/60)+':'+String(e.at%60).padStart(2,'0'),e.side==='B'?'BLUE':'RED',e.event])),
+ box.append(links,table(['15분 골드 차이','탑','정글','미드','바텀','서포터'],[['블루−레드',...evidence.blueRoleGold15]]));
+ if(evidence.finalObjectives)box.append(table(['최종 오브젝트','포탑','드래곤','바론'],['B','R'].map(s=>[s==='B'?'BLUE':'RED',...['towers','dragons','barons'].map(k=>evidence.finalObjectives[s][k])])));
+ if(evidence.observations.length)box.append(table(['게임 시간','진영','기록된 사건'],evidence.observations.map(e=>[Math.floor(e.at/60)+':'+String(e.at%60).padStart(2,'0'),e.side==='B'?'BLUE':'RED',e.event])));
+ else box.append(el('p','시간별 사건 기록 미확인','note'));
+ if(!evidence.sources.vod&&!evidence.sources.archive)box.append(el('p','해당 세트 다시보기 미확인','note'));
+ box.append(
   el('p','확인 가능한 해석: '+evidence.implication),el('p','복기 질문: '+evidence.reviewQuestion,'note'),
   el('p','게임 시간은 영상 재생 시간이 아닙니다. 사건 기록만으로 선수의 의도·판단의 질·시야·대안의 성공을 확정하지 않습니다.','muted'));
  target.append(box);

@@ -276,7 +276,7 @@
   "externalCaseEvidence": {
     "status": "matched_public_event_records_not_vod_review",
     "reviewedOn": "2026-12-23",
-    "notes": "Separate external research, not part of the original workflow log. Date, teams, winner and all five champion picks per side matched to public fullstats. Official VOD titles matched by teams and game number; footage not viewed. Events are selected public records, not a complete timeline or player-perspective evidence.",
+    "notes": "Separate external research, not part of the original workflow log. Match dates, teams, winners and all five picks per side were matched to public records. Available game timelines and VOD metadata or series archives are linked separately. Missing sources are not assumed verified. Footage was not viewed. Selected public events and final objective totals are not player-perspective evidence.",
     "cases": [
       {
         "id": "[\"LCK\",\"2026\",\"LOLTMNT02_407744\"]",
@@ -422,6 +422,139 @@
         ],
         "implication": "10~15분 골드 역전을 허용한 팀도 최종 승리할 수 있으며, 15분 팀 골드 열세와 포지션별 자원 격차가 공존한다.",
         "reviewQuestion": "탑 손실 이후 다른 지역의 포탑 획득과 후속 드래곤 확보가 의도적 교환·국지 우위 활용인지, 단순한 결과인지 영상에서 구분해야 한다."
+      },
+      {
+        "id": "[\"LCK\",\"2026\",\"LOLTMNT01_388121\"]",
+        "game": 2,
+        "winner": "R",
+        "picks": {
+          "B": [
+            "나르",
+            "녹턴",
+            "애니",
+            "유나라",
+            "룰루"
+          ],
+          "R": [
+            "베인",
+            "오공",
+            "라이즈",
+            "진",
+            "니코"
+          ]
+        },
+        "blueRoleGold15": [
+          -646,
+          -56,
+          -399,
+          -65,
+          -91
+        ],
+        "blueGold15": -1257,
+        "sources": {
+          "stats": "https://gol.gg/game/stats/78049/page-fullstats/",
+          "timeline": "https://gol.gg/game/stats/78049/page-timeline/",
+          "archive": "https://game.naver.com/esports/league_of_legends/videos/league/lck/match/lck_2026/2026051417mrwmylH5489lol"
+        },
+        "observations": [
+          {
+            "at": 1201,
+            "side": "R",
+            "event": "Raptor 처치"
+          },
+          {
+            "at": 1224,
+            "side": "R",
+            "event": "Vicla 처치"
+          },
+          {
+            "at": 1273,
+            "side": "R",
+            "event": "바텀 1차 포탑 파괴"
+          },
+          {
+            "at": 1275,
+            "side": "B",
+            "event": "미드 1차 포탑 파괴"
+          },
+          {
+            "at": 1409,
+            "side": "R",
+            "event": "탑 1차 포탑 파괴"
+          },
+          {
+            "at": 1589,
+            "side": "R",
+            "event": "미드 1차 포탑 파괴"
+          },
+          {
+            "at": 1615,
+            "side": "R",
+            "event": "미드 2차 포탑 파괴"
+          }
+        ],
+        "finalObjectives": {
+          "B": {
+            "towers": 2,
+            "dragons": 0,
+            "barons": 0
+          },
+          "R": {
+            "towers": 9,
+            "dragons": 4,
+            "barons": 1
+          }
+        },
+        "implication": "15~20분 골드 선두가 바뀌었지만 최초 선두 GEN이 최종 승리했다. 일시적 역전과 최종 승리 전환은 별개다.",
+        "reviewQuestion": "20분 전후 교전과 서로 다른 라인 포탑 획득의 전제 조건, GEN의 후속 압박을 복기한다. 이 사건만으로 교환의 의도나 판단의 적절성을 단정하지 않는다."
+      },
+      {
+        "id": "[\"LCP\",\"2026\",\"LOLTMNT02_402712\"]",
+        "game": 2,
+        "winner": "R",
+        "picks": {
+          "B": [
+            "암베사",
+            "리 신",
+            "르블랑",
+            "진",
+            "노틸러스"
+          ],
+          "R": [
+            "제이스",
+            "바이",
+            "아리",
+            "바루스",
+            "렐"
+          ]
+        },
+        "blueRoleGold15": [
+          1526,
+          229,
+          107,
+          205,
+          -32
+        ],
+        "blueGold15": 2035,
+        "sources": {
+          "stats": "https://gol.gg/game/stats/78073/page-fullstats/",
+          "match": "https://gol.gg/game/stats/78073/page-game/"
+        },
+        "observations": [],
+        "finalObjectives": {
+          "B": {
+            "towers": 3,
+            "dragons": 0,
+            "barons": 0
+          },
+          "R": {
+            "towers": 8,
+            "dragons": 4,
+            "barons": 1
+          }
+        },
+        "implication": "15분 블루 골드 우위 2,035 중 탑 차이가 1,526이다. 이 자원 우위는 최종 오브젝트 우위 및 승리로 이어지지 않았다.",
+        "reviewQuestion": "탑에 집중된 골드 우위가 다른 지역의 행동 기회로 전환되었는지 확인할 필요가 있다. 이벤트 기록과 해당 세트 VOD는 아직 확인되지 않았다."
       }
     ]
   }

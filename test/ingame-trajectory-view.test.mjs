@@ -38,7 +38,7 @@ test('Pro Lab markup includes every trajectory control',()=>{
 test('external case links match exact game, all team picks and final result; never mark VOD reviewed',()=>{
  const evidence=summary.externalCaseEvidence;
  assert.equal(evidence.status,'matched_public_event_records_not_vod_review');
- assert.equal(evidence.cases.length,2);
+ assert.equal(evidence.cases.length,4);
  const matches=new Map(read('data/pro/replays.json').map(r=>[r.id,r]));
  for(const c of evidence.cases){
   const m=matches.get(c.id);assert.ok(m);assert.equal(m.winner,c.winner);
@@ -47,6 +47,10 @@ test('external case links match exact game, all team picks and final result; nev
   assert.equal(c.blueRoleGold15.reduce((a,b)=>a+b,0),c.blueGold15);
   assert.ok(summary.reviewQueue.some(q=>q.id===c.id));
   assert.ok(c.observations.every((e,i)=>Number.isSafeInteger(e.at)&&e.at>=0&&['B','R'].includes(e.side)&&(!i||c.observations[i-1].at<=e.at)));
-  for(const [k,host] of [['stats','gol.gg'],['timeline','gol.gg'],['vod','www.youtube.com']])assert.equal(new URL(c.sources[k]).hostname,host);
+  const hosts={stats:'gol.gg',match:'gol.gg',timeline:'gol.gg',vod:'www.youtube.com',archive:'game.naver.com'};
+  assert.equal(new URL(c.sources.stats).hostname,hosts.stats);
+  for(const k of Object.keys(hosts))if(c.sources[k])assert.equal(new URL(c.sources[k]).hostname,hosts[k]);
+  if(c.observations.length)assert.ok(c.sources.timeline);
+  if(c.finalObjectives)for(const s of ['B','R'])for(const k of ['towers','dragons','barons'])assert.ok(Number.isSafeInteger(c.finalObjectives[s][k])&&c.finalObjectives[s][k]>=0);
  }
 });
