@@ -272,5 +272,157 @@
       "category": "widened",
       "initialLeader": "B"
     }
-  ]
+  ],
+  "externalCaseEvidence": {
+    "status": "matched_public_event_records_not_vod_review",
+    "reviewedOn": "2026-12-23",
+    "notes": "Separate external research, not part of the original workflow log. Date, teams, winner and all five champion picks per side matched to public fullstats. Official VOD titles matched by teams and game number; footage not viewed. Events are selected public records, not a complete timeline or player-perspective evidence.",
+    "cases": [
+      {
+        "id": "[\"LCK\",\"2026\",\"LOLTMNT02_407744\"]",
+        "game": 2,
+        "winner": "R",
+        "picks": {
+          "B": [
+            "제이스",
+            "트런들",
+            "카시오페아",
+            "코르키",
+            "노틸러스"
+          ],
+          "R": [
+            "베인",
+            "녹턴",
+            "갈리오",
+            "애쉬",
+            "세라핀"
+          ]
+        },
+        "blueRoleGold15": [
+          1529,
+          1056,
+          1207,
+          710,
+          -674
+        ],
+        "blueGold15": 3828,
+        "sources": {
+          "stats": "https://gol.gg/game/stats/78238/page-fullstats/",
+          "timeline": "https://gol.gg/game/stats/78238/page-timeline/",
+          "vod": "https://www.youtube.com/watch?v=SVSSVoy7zWs",
+          "vodPublisher": "LCK Global",
+          "vodPublished": "2026-05-23"
+        },
+        "observations": [
+          {
+            "at": 1797,
+            "side": "B",
+            "event": "탑 억제기 파괴"
+          },
+          {
+            "at": 1919,
+            "side": "R",
+            "event": "PerfecT 처치"
+          },
+          {
+            "at": 1927,
+            "side": "R",
+            "event": "Effort 처치"
+          },
+          {
+            "at": 1929,
+            "side": "R",
+            "event": "Bdd 처치"
+          },
+          {
+            "at": 1930,
+            "side": "R",
+            "event": "Cuzz 처치"
+          },
+          {
+            "at": 1962,
+            "side": "R",
+            "event": "미드 억제기 파괴"
+          }
+        ],
+        "implication": "초중반 골드 격차 확대와 구조물 획득이 최종 승리를 보장하지 않는 사례.",
+        "reviewQuestion": "탑 억제기 획득 이후 정비·웨이브·상대 진입에 대한 대비가 적절했는가? 31:59 이전 위치·시야·스킬 상태를 확인해야 한다."
+      },
+      {
+        "id": "[\"LCK\",\"2026\",\"LOLTMNT01_382136\"]",
+        "game": 1,
+        "winner": "B",
+        "picks": {
+          "B": [
+            "나르",
+            "자르반 4세",
+            "라이즈",
+            "미스 포츈",
+            "노틸러스"
+          ],
+          "R": [
+            "트리스타나",
+            "신 짜오",
+            "카시오페아",
+            "시비르",
+            "바드"
+          ]
+        },
+        "blueRoleGold15": [
+          -1313,
+          77,
+          14,
+          694,
+          -196
+        ],
+        "blueGold15": -724,
+        "sources": {
+          "stats": "https://gol.gg/game/stats/77679/page-fullstats/",
+          "timeline": "https://gol.gg/game/stats/77679/page-timeline/",
+          "vod": "https://www.youtube.com/watch?v=BYNdtx4xZUw",
+          "vodPublisher": "LCK Global",
+          "vodPublished": "2026-05-11"
+        },
+        "observations": [
+          {
+            "at": 856,
+            "side": "R",
+            "event": "탑 1차 포탑 파괴"
+          },
+          {
+            "at": 912,
+            "side": "B",
+            "event": "바텀 1차 포탑 파괴"
+          },
+          {
+            "at": 930,
+            "side": "B",
+            "event": "미드 1차 포탑 파괴"
+          },
+          {
+            "at": 1101,
+            "side": "B",
+            "event": "Zeka 처치"
+          },
+          {
+            "at": 1104,
+            "side": "B",
+            "event": "Kanavi 처치"
+          },
+          {
+            "at": 1105,
+            "side": "B",
+            "event": "Delight 처치"
+          },
+          {
+            "at": 1117,
+            "side": "B",
+            "event": "드래곤 획득"
+          }
+        ],
+        "implication": "10~15분 골드 역전을 허용한 팀도 최종 승리할 수 있으며, 15분 팀 골드 열세와 포지션별 자원 격차가 공존한다.",
+        "reviewQuestion": "탑 손실 이후 다른 지역의 포탑 획득과 후속 드래곤 확보가 의도적 교환·국지 우위 활용인지, 단순한 결과인지 영상에서 구분해야 한다."
+      }
+    ]
+  }
 }

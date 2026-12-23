@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {validateMatch} from '../src/draft.mjs';
+import {validateMatch,draftState} from '../src/draft.mjs';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const summary=read('data/pro/ingame-trajectory-summary.json');
 test('verified trajectory snapshot reconciles every cohort and coverage denominator',()=>{
@@ -33,4 +33,20 @@ test('all review candidates refer to existing validated draft replay records',()
 test('Pro Lab markup includes every trajectory control',()=>{
  const html=readFileSync(new URL('../public/pro.html',import.meta.url),'utf8');
  for(const id of ['trajectoryLoad','trajectoryWindow','trajectoryThreshold','trajectoryStatus','trajectoryRows','trajectoryCases'])assert.equal(html.split('id="'+id+'"').length,2);
+});
+
+test('external case links match exact game, all team picks and final result; never mark VOD reviewed',()=>{
+ const evidence=summary.externalCaseEvidence;
+ assert.equal(evidence.status,'matched_public_event_records_not_vod_review');
+ assert.equal(evidence.cases.length,2);
+ const matches=new Map(read('data/pro/replays.json').map(r=>[r.id,r]));
+ for(const c of evidence.cases){
+  const m=matches.get(c.id);assert.ok(m);assert.equal(m.winner,c.winner);
+  const picks=draftState(m).picks;
+  for(const s of ['B','R'])assert.deepEqual([...picks[s]].sort(),[...c.picks[s]].sort());
+  assert.equal(c.blueRoleGold15.reduce((a,b)=>a+b,0),c.blueGold15);
+  assert.ok(summary.reviewQueue.some(q=>q.id===c.id));
+  assert.ok(c.observations.every((e,i)=>Number.isSafeInteger(e.at)&&e.at>=0&&['B','R'].includes(e.side)&&(!i||c.observations[i-1].at<=e.at)));
+  for(const [k,host] of [['stats','gol.gg'],['timeline','gol.gg'],['vod','www.youtube.com']])assert.equal(new URL(c.sources[k]).hostname,host);
+ }
 });
