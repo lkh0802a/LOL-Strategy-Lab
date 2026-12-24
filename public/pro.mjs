@@ -12,7 +12,7 @@ function render(){
  $('frequency').replaceChildren(table(['챔피언','픽','밴','합계'],f.rows.map(x=>[x.champion,x.pick,x.ban,x.pick+x.ban])));
 }
 function replay(){if(!match)return;const n=Number($('step').value),s=draftState({...match,actions:match.actions.slice(0,n)});$('progress').textContent=n+' / 20 · '+(match.orderAssumption?'순서 재구성 · ':'')+(s.next?(s.next.side==='B'?'BLUE':'RED')+' '+(s.next.kind==='pick'?'픽':'밴'):'완료');
- $('replay').replaceChildren(table(['팀','픽','밴'],[['BLUE · '+match.blue,s.picks.B.join(', '),s.bans.B.join(', ')],['RED · '+match.red,s.picks.R.join(', '),s.bans.R.join(', ')]]));
+ const board=el('div',null,'replay-teams');for(const side of ['B','R']){const team=el('div',null,'replay-team '+(side==='B'?'blue':'red'));team.append(el('h3',side==='B'?'BLUE · '+match.blue:'RED · '+match.red),el('small','픽'));for(let i=0;i<5;i++)team.append(el('div',s.picks[side][i]??'—','slot'));team.append(el('small','밴'),el('p',s.bans[side].join(' · ')||'—'));board.append(team);}$('replay').replaceChildren(board);$('replayPrev').disabled=n===0;$('replayNext').disabled=n===20;
  $('timeline').replaceChildren(...s.order.map((a,i)=>el('div',(i+1)+' '+a.side+' '+a.kind+' '+(i<n?match.actions[i]:'—'),'step '+(i===n?'active':''))));
  const target=$('replayEvidence');
  try{
@@ -37,13 +37,14 @@ function proOptions(id,values){
 function showProRows(){
  if(!proReport)return;
  const league=$('proLeague').value,patch=$('proPatch').value,q=$('proChampion').value.toLowerCase();
- const rows=proReport.observations.filter(x=>x.league===league&&x.patch===patch&&(proNames.get(x.champion)??x.champion).toLowerCase().includes(q)).sort((a,b)=>b.games-a.games);
+ const rows=proReport.observations.filter(x=>x.league===league&&x.patch===patch&&(!$('proRole').value||x.role===$('proRole').value)&&(proNames.get(x.champion)??x.champion).toLowerCase().includes(q)).sort((a,b)=>b.games-a.games);
  const v=(r,k)=>r.metrics[k]?r.metrics[k].mean.toFixed(1)+' (n='+r.metrics[k].n+')':'—';
- $('proRows').replaceChildren(table(['챔피언','포지션','경기','승리','GD@15','XPD@15','DPM'],rows.slice(0,100).map(r=>[proNames.get(r.champion)??r.champion,r.role,r.games,r.wins,v(r,'golddiffat15'),v(r,'xpdiffat15'),v(r,'dpm')])));
+ const kpis=$('proKpis');kpis.replaceChildren();for(const [label,value] of [['리그',league],['패치',patch],['관측 챔피언',new Set(rows.map(r=>r.champion)).size],['챔피언·포지션 표본',rows.length]]){const card=el('div',null,'pro-kpi');card.append(el('small',label),el('strong',String(value)));kpis.append(card);}
+ $('proRows').replaceChildren(table(['챔피언','포지션','경기','승리','승률','GD@15','XPD@15','DPM'],rows.slice(0,100).map(r=>[proNames.get(r.champion)??r.champion,r.role,r.games,r.wins,r.games?(100*r.wins/r.games).toFixed(1)+'%':'—',v(r,'golddiffat15'),v(r,'xpdiffat15'),v(r,'dpm')])));
  if(rows.length>100)$('proRows').append(el('p','100개 표시 · 챔피언명 검색 가능','muted'));
 }
 function patchOptions(){if(!proReport)return;proOptions('proPatch',[...new Set(proReport.leaguePatchCounts.filter(r=>r.league===$('proLeague').value).map(r=>r.patch))].reverse());showProRows();}
-$('proLeague').onchange=patchOptions;$('proPatch').onchange=showProRows;$('proChampion').oninput=showProRows;
+$('proLeague').onchange=patchOptions;$('proPatch').onchange=showProRows;$('proChampion').oninput=showProRows;$('proRole').onchange=showProRows;
 $('proLoad').onclick=handle(async()=>{
  const r=await fetch('/api/pro-observations'),v=await r.json();if(!r.ok)throw Error(v.error);
  const c=await fetch('/api/champions?patch='+encodeURIComponent(v.catalogVersion)),catalog=await c.json();if(!c.ok)throw Error(catalog.error);
@@ -233,3 +234,7 @@ $('trajectoryLoad').onclick=handle(async()=>{
  $('trajectoryStatus').replaceChildren(document.createTextNode('중복 제거 '+v.uniqueGames.toLocaleString('ko-KR')+'경기 · '+v.cutoffExclusive+' 이전 · 전체 리그 집계'));
 },'trajectoryStatus');
 for(const id of ['trajectoryWindow','trajectoryThreshold'])$(id).onchange=()=>{try{showTrajectory();}catch(e){$('trajectoryStatus').textContent=e.message;}};
+
+$('matchSearch').oninput=()=>{const q=$('matchSearch').value.trim().toLowerCase(),select=$('match');select.replaceChildren(...matches.flatMap((m,i)=>{const label=m.patch+' · '+m.blue+' vs '+m.red+' · '+m.id;if(!label.toLowerCase().includes(q))return [];const o=el('option',label);o.value=i;return [o];}));if(select.options.length){match=matches[Number(select.value)];$('step').value=0;replay();}else{match=null;for(const id of ['replay','timeline','replayEvidence'])$(id).replaceChildren();$('progress').textContent='검색 결과 없음';}};
+for(const [id,delta] of [['replayPrev',-1],['replayNext',1]])$(id).onclick=()=>{if(!match)return;$('step').value=Math.max(0,Math.min(20,Number($('step').value)+delta));replay();};
+$('proLoad').click();
