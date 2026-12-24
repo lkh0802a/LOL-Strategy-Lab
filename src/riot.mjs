@@ -1,9 +1,14 @@
 const DDRAGON='https://ddragon.leagueoflegends.com';
 const REGION='https://asia.api.riotgames.com';
 export async function requestJson(url,{fetcher=fetch,key}={}){
- const r=await fetcher(url,{headers:key?{'X-Riot-Token':key}:{},signal:AbortSignal.timeout(15000)});
- if(!r.ok)throw Error(r.status===429?'API 요청 한도 초과. 나중에 다시 시도하세요.': '외부 API 응답 오류 ('+r.status+')');
- return r.json();
+ for(let attempt=0;attempt<3;attempt++){
+  const r=await fetcher(url,{headers:key?{'X-Riot-Token':key}:{},signal:AbortSignal.timeout(15000)});
+  if(r.ok)return r.json();
+  const retryable=[429,502,503,504].includes(r.status);
+  const raw=r.headers?.get?.('Retry-After');const seconds=raw==null?NaN:Number(raw);const wait=Number.isFinite(seconds)&&seconds>=0?seconds*1000:500*2**attempt;
+  if(!retryable||attempt===2||wait>5000)throw Error(r.status===429?'API 요청 한도 초과. 나중에 다시 시도하세요.':'외부 API 응답 오류 ('+r.status+')');
+  await new Promise(resolve=>setTimeout(resolve,wait));
+ }
 }
 export async function champions(version='',opts={}){
  const versions=await requestJson(DDRAGON+'/api/versions.json',opts);
@@ -17,6 +22,7 @@ export async function champions(version='',opts={}){
  return {patch,versions,champions:rows.sort((a,b)=>a.name.localeCompare(b.name,'ko')),source:'Riot Data Dragon'};
 }
 const roles=['TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY'];
+export function wilsonInterval(wins,n,z=1.959963984540054){if(!Number.isInteger(n)||n<=0||!Number.isInteger(wins)||wins<0||wins>n)return null;const p=wins/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return [Math.max(0,c-h),Math.min(1,c+h)];}
 const mean=(arr,key)=>{const a=arr.map(x=>x[key]).filter(Number.isFinite);return a.length?a.reduce((s,x)=>s+x,0)/a.length:null;};
 export function observations(matches,puuid){
  const seen=new Set(),rows=[],excluded={duplicate:0,invalid:0,nonSolo:0};
@@ -33,7 +39,7 @@ export function observations(matches,puuid){
    rows.push({matchId:id,patch:String(info.gameVersion??'').split('.').slice(0,2).join('.'),date:info.gameCreation,role:p.teamPosition,champion:p.championName,win:p.win?1:0,kills:p.kills,deaths:p.deaths,assists:p.assists,goldMin:rate(p.goldEarned),damageMin:rate(p.totalDamageDealtToChampions),csMin:rate(cs),visionMin:rate(p.visionScore)});
  }
  function summarize(group){
-   return {n:group.length,wins:group.filter(x=>x.win===1).length,winRate:mean(group,'win'),kills:mean(group,'kills'),deaths:mean(group,'deaths'),assists:mean(group,'assists'),goldMin:mean(group,'goldMin'),damageMin:mean(group,'damageMin'),csMin:mean(group,'csMin'),visionMin:mean(group,'visionMin')};
+   return {n:group.length,wins:group.filter(x=>x.win===1).length,winRate:mean(group,'win'),winRateInterval:wilsonInterval(group.filter(x=>x.win===1).length,group.length),kills:mean(group,'kills'),deaths:mean(group,'deaths'),assists:mean(group,'assists'),goldMin:mean(group,'goldMin'),damageMin:mean(group,'damageMin'),csMin:mean(group,'csMin'),visionMin:mean(group,'visionMin')};
  }
  const byRole=roles.map(role=>({role,...summarize(rows.filter(x=>x.role===role))}));
  const byChampion=[...new Set(rows.map(x=>x.champion))].filter(Boolean).map(champion=>({champion,...summarize(rows.filter(x=>x.champion===champion))})).sort((a,b)=>b.n-a.n);
@@ -50,6 +56,6 @@ export async function playerSummary(riotId,count=20,{key=process.env.RIOT_API_KE
  const ids=await get('/lol/match/v5/matches/by-puuid/'+encodeURIComponent(account.puuid)+'/ids?queue=420&start=0&count='+count);
  if(!Array.isArray(ids))throw Error('경기 목록 오류');
  // Sequential requests avoid bursts. No partial sample is presented as complete.
- const matches=[];for(const id of ids){if(typeof id!=='string'||!id.startsWith('KR_'))continue;matches.push(await get('/lol/match/v5/matches/'+encodeURIComponent(id)));}
+ const matches=[];for(const id of new Set(ids)){if(typeof id!=='string'||!id.startsWith('KR_'))continue;matches.push(await get('/lol/match/v5/matches/'+encodeURIComponent(id)));}
  return {riotId:account.gameName+'#'+account.tagLine,requested:count,returnedIds:ids.length,krFetched:matches.length,...observations(matches,account.puuid)};
 }
