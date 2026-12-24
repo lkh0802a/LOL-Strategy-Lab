@@ -20,6 +20,7 @@ try{
  await page.route('**/api/champion-atlas?*',route=>route.fulfill({status:404,json:{error:'fixture: no atlas'}}));
  await page.goto(base+'/draft');
  await page.waitForFunction(()=>document.getElementById('catalogStatus').textContent.includes('browser test fixture'));
+ await page.getByText('선수 숙련도 · 스왑픽 지원',{exact:true}).click();
  const swap=page.locator('#swapInputs');
  await swap.locator('input[placeholder="선수 ID 또는 이름"]').nth(0).fill('top-player');
  await swap.locator('input[placeholder="선수 ID 또는 이름"]').nth(0).press('Tab');
@@ -50,6 +51,7 @@ try{
  // First side may be changed only before any actions; reset current draft.
  page.once('dialog',dialog=>dialog.accept());
  await page.locator('#reset').click();
+ await page.getByText('드래프트 설정 · 피어리스 · 패치',{exact:true}).click();
  await page.locator('#firstSide').selectOption('R');
  await page.locator('#apply').click();
  assert.match(await page.locator('#next').textContent(),/RED 밴/);
@@ -83,6 +85,7 @@ try{
  assert.match(await page.locator('#choiceResult').textContent(),/평가 가능 16개/);
  assert.match(await page.locator('#choiceResult').textContent(),/아군 구성 방어/);
  await page.locator('#swapSide').selectOption('B');
+ await page.locator('#seriesApply').evaluate(e=>{for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});
  await page.locator('#seriesApply').click();
  await page.locator('#seriesReadiness').check();
  await page.locator('#seriesRun').click();
@@ -92,6 +95,7 @@ try{
  await swap.getByLabel('H 탑 숙련도',{exact:true}).selectOption('ready');
  assert.equal(await page.locator('#seriesSummary').textContent(),'');
  // Existing win-path record exports a manual preparation note bound to current lineup.
+ await page.locator('#bluePath').evaluate(e=>{for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});
  await page.locator('#bluePath').fill('가상 블루 주력');
  await page.locator('#redPath').fill('가상 레드 주력');
  await page.locator('#planAhead').fill('우위 전환');
