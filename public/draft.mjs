@@ -64,19 +64,20 @@ function render(){
  clearRecommendation();clearSeries();
  const s=draftState({format,history,firstSide,actions});$('next').textContent=s.next?' '+(actions.length+1)+' / 20 · '+side(s.next.side)+' '+kind(s.next.kind):'밴픽 완료';
  $('steps').replaceChildren(...s.order.map((a,i)=>el('div',(i+1)+' '+side(a.side)+' '+kind(a.kind)+'\n'+(actions[i]??'—'),'step '+(i===actions.length?'active ': '')+(a.side==='B'?'blue':'red'))));
- const portrait=(name)=>{const c=officialCatalog?.champions.find(x=>x.name===name);if(!c||!catalogVersion)return null;const img=el('img');img.src='https://ddragon.leagueoflegends.com/cdn/'+encodeURIComponent(catalogVersion)+'/img/champion/'+encodeURIComponent(c.id)+'.png';img.alt=name;img.loading='lazy';img.onerror=()=>img.remove();return img;};
+ const portrait=(name)=>{const c=officialCatalog?.champions.find(x=>x.name===name);if(!c||!catalogVersion)return null;const img=el('img');img.src='https://ddragon.leagueoflegends.com/cdn/'+encodeURIComponent(catalogVersion)+'/img/champion/'+encodeURIComponent(c.id??c.key)+'.png';img.alt=name;img.loading='lazy';img.onerror=()=>img.remove();return img;};
  for(const t of ['B','R']){
   $(t+'pick').closest('.draft-team').classList.toggle('active-team',s.next?.side===t);
   for(const [id,arr] of [['pick',s.picks[t]],['ban',s.bans[t]]])$(t+id).replaceChildren(...Array.from({length:5},(_,i)=>{const name=arr[i],slot=el('div',null,'slot'),img=portrait(name);slot.title=name??'빈 슬롯';if(img)slot.append(img);if(id==='pick'||!img)slot.append(el('span',name??'—'));return slot;}));
  }
  $('add').disabled=!s.next;$('undo').disabled=!actions.length;
- $('choices').replaceChildren(...catalog.filter(c=>c.toLowerCase().includes($('champion').value.toLowerCase())).map(c=>{const b=el('button',null,'secondary');const img=portrait(c);if(img)b.append(img);b.append(el('span',c));b.disabled=!s.next||!s.allowed(c);b.onclick=handle(()=>{const current=draftState({format,history,firstSide,actions});if(!current.next||!current.allowed(c))return;actions.push(c);$('champion').value='';render();});return b;}));
+ $('choices').replaceChildren(...catalog.filter(c=>c.toLowerCase().includes($('champion').value.toLowerCase())&&(!$('availableOnly').checked||s.allowed(c))).map(c=>{const b=el('button',null,'secondary');const img=portrait(c);if(img)b.append(img);b.append(el('span',c));b.disabled=!s.next||!s.allowed(c);b.onclick=handle(()=>{const current=draftState({format,history,firstSide,actions});if(!current.next||!current.allowed(c))return;actions.push(c);$('champion').value='';render();});return b;}));
+ $('choiceCount').textContent=catalog.filter(c=>s.allowed(c)).length+' / '+catalog.length+' 선택 가능';
  $('excluded').textContent='이전 세트 BLUE: '+(s.excluded.B.join(', ')||'없음')+' / RED: '+(s.excluded.R.join(', ')||'없음');
  renderTiers();renderObserved();renderAtlas();renderCurrentEvidence();renderDecisionContext();metaFreshness();renderSwaps();renderChoicePanel();renderPreparation();
 }
 $('apply').onclick=handle(()=>{const f=$('format').value,h=JSON.parse($('history').value||'[]'),first=$('firstSide').value;if(actions.length&&first!==firstSide)throw Error('선픽 진영을 바꾸려면 현재 밴픽을 초기화하세요');draftState({format:f,history:h,actions,firstSide:first});format=f;history=h;firstSide=first;appliedSeries=null;render();});
 $('catalogApply').onclick=handle(()=>{catalogRequest++;resetProfiles();officialCatalog=null;atlas=null;catalog=[...new Set($('catalog').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))];catalogVersion=$('patchVersion').value.trim()||null;catalogComplete=false;tierData=[];$('tierInput').value='[]';render();});
-$('champion').oninput=render;
+$('champion').oninput=render;$('availableOnly').onchange=render;
 $('add').onclick=handle(()=>{const c=$('champion').value.trim();const s=draftState({format,history,firstSide,actions});if(!s.allowed(c))throw Error('이 단계에서 선택할 수 없는 챔피언');if(!catalog.includes(c))throw Error('등록된 챔피언 목록에서 선택하세요');actions.push(c);$('champion').value='';render();});
 $('undo').onclick=()=>{actions.pop();render();};
 $('reset').onclick=()=>{if(confirm('현재 픽·밴 기록을 초기화할까요?')){actions=[];render();}};
@@ -100,7 +101,7 @@ render();
 
 let catalogRequest=0,profileRequest=0;
 function resetProfiles(rows=[]){profileRequest++;$('profileResult').replaceChildren();$('profileStatus').textContent='';$('profileSelect').replaceChildren(...rows.map(c=>{const o=el('option',c.name);o.value=c.key;return o;}));$('profileLoad').disabled=!rows.length;}
-async function loadChampions(){const request=++catalogRequest;$('catalogStatus').textContent='공식 챔피언 목록 불러오는 중';const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(request!==catalogRequest)return;if(!r.ok)throw Error(v.error);const next=v.champions.map(c=>c.name);if([...actions,...history.flatMap(h=>[...h.B,...h.R])].some(c=>!next.includes(c)))throw Error('기존 픽밴이 새 패치 목록에 없습니다. 초기화 후 변경하세요.');catalog=next;officialCatalog=v;atlas=null;catalogVersion=v.patch;resetProfiles(v.champions);catalogComplete=true;tierData=[];$('tierInput').value='[]';$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();loadCurrentEvidence().catch(e=>{$('pairStatus').textContent=e.message;});}
+async function loadChampions(){const request=++catalogRequest;$('catalogStatus').textContent='공식 챔피언 목록 불러오는 중';const r=await fetch('/api/champions?patch='+encodeURIComponent($('patchVersion').value.trim()));const v=await r.json();if(request!==catalogRequest)return;if(!r.ok)throw Error(v.error);const next=v.champions.map(c=>c.name);if([...actions,...history.flatMap(h=>[...h.B,...h.R])].some(c=>!next.includes(c)))throw Error('기존 픽밴이 새 패치 목록에 없습니다. 초기화 후 변경하세요.');catalog=next;officialCatalog=v;atlas=null;catalogVersion=v.patch;resetProfiles(v.champions);catalogComplete=true;tierData=[];$('tierInput').value='[]';$('catalog').value=catalog.join(', ');$('catalogStatus').textContent=v.source+' · '+v.patch+' · '+catalog.length+'명';render();refreshHistoryEditor();loadCurrentEvidence().catch(e=>{$('pairStatus').textContent=e.message;});}
 $('loadChampions').onclick=handle(loadChampions,'catalogStatus');
 
 import {assessComposition} from '../src/assessment.mjs';
@@ -345,3 +346,14 @@ $('backtestLoad').onclick=handle(async()=>{
  }
  $('backtestStatus').textContent=v.games+'경기 · 연구 검증 전용 · 자동 전략 점수 미적용';
 },'backtestStatus');
+
+function refreshHistoryEditor(){
+ const target=$('historyEditor');let rows;try{rows=JSON.parse($('history').value);if(!Array.isArray(rows))return;}catch{return;}
+ target.replaceChildren();
+ const sync=()=>{$('history').value=JSON.stringify(rows,null,2);};
+ rows.forEach((game,i)=>{const box=el('div',null,'history-game'),remove=el('button','세트 삭제','secondary');remove.onclick=()=>{rows.splice(i,1);sync();refreshHistoryEditor();};box.append(el('h3',(i+1)+'세트'),remove);
+ for(const side of ['B','R']){box.append(el('h3',side==='B'?'BLUE':'RED',side==='B'?'blue':'red'));const group=el('div',null,'history-team');for(let k=0;k<5;k++){const select=el('select'),empty=el('option','챔피언 선택');empty.value='';select.append(empty);const old=game[side]?.[k]??'';for(const name of [...new Set([...catalog,...(old?[old]:[])])]){const o=el('option',name);o.value=name;select.append(o);}select.value=old;select.setAttribute('aria-label',(i+1)+'세트 '+side+' 픽 '+(k+1));select.onchange=()=>{game[side]??=Array(5).fill('');game[side][k]=select.value;sync();};group.append(select);}box.append(group);}target.append(box);});
+}
+$('historyAdd').onclick=()=>{try{const rows=JSON.parse($('history').value);rows.push({B:Array(5).fill(''),R:Array(5).fill('')});$('history').value=JSON.stringify(rows,null,2);refreshHistoryEditor();}catch(e){$('status').textContent=e.message;}};
+$('history').addEventListener('change',refreshHistoryEditor);
+refreshHistoryEditor();
