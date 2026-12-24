@@ -12,6 +12,7 @@ const base=new URL('./',import.meta.url);
 const mode=process.argv[2]??'all';
 if(!['all','inhouse','draft','pro'].includes(mode))throw Error('실행 모드 오류');
 const admin=process.env.ADMIN_TOKEN||randomBytes(24).toString('hex');
+let playerQueryActive=false;
 const token=()=>randomBytes(24).toString('hex');
 const storage=new URL('./runtime/session.json',base);
 let session={type:'일반형',players:[],published:null,candidates:null};
@@ -105,7 +106,7 @@ const server=http.createServer(async(req,res)=>{
       return send(res,200,viewSession(session,who));
    }
    if(who!=='admin')return send(res,403,{error:'주최자 권한 필요'});
-   if(path==='/api/player-summary')return send(res,200,await playerSummary(data.riotId,data.count??20));
+   if(path==='/api/player-summary'){if(playerQueryActive)return send(res,429,{error:'다른 경기 조회가 진행 중입니다. 완료 후 다시 시도하세요.'});playerQueryActive=true;try{return send(res,200,await playerSummary(data.riotId,data.count??20));}finally{playerQueryActive=false;}}
    if(path==='/api/roster'){
       if(!Array.isArray(data.players)||data.players.length!==10)throw Error('10명 필요');
       const players=data.players.map((p,i)=>({
@@ -137,4 +138,4 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(200,{'Content-Type':route[1]+'; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});res.end(payload);
  }catch(e){send(res,400,{error:e.message});}
 });
-server.listen(Number(process.env.PORT??3000),process.env.HOST??'127.0.0.1',()=>{console.log('http://'+(process.env.HOST??'127.0.0.1')+':'+server.address().port);if(mode==='all'||mode==='inhouse')console.log('주최자 토큰 (비공개): '+admin);});
+server.listen(Number(process.env.PORT??3000),process.env.HOST??'127.0.0.1',()=>{console.log('http://'+(process.env.HOST??'127.0.0.1')+':'+server.address().port);if(mode==='all'||mode==='inhouse'){if(process.env.ADMIN_TOKEN)console.log('주최자 인증: 환경 변수 설정됨');else if((process.env.HOST??'127.0.0.1')==='127.0.0.1')console.log('로컬 주최자 토큰 (비공개): '+admin);else console.warn('외부 접속 환경에서는 ADMIN_TOKEN 설정 필요');}});
