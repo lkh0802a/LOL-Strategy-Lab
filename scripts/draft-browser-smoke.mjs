@@ -96,6 +96,10 @@ try{
  assert.equal(await page.locator('#seriesSummary').textContent(),'');
  // Existing win-path record exports a manual preparation note bound to current lineup.
  await page.locator('#bluePath').evaluate(e=>{for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});
+ assert.match(await page.locator('#quickGuide').textContent(),/지금 확인할 것/);
+ await page.locator('#quickSide').selectOption('R');
+ assert.equal(await page.locator('#swapSide').inputValue(),'R');
+ await page.locator('#quickSide').selectOption('B');
  await page.locator('#bluePath').fill('가상 블루 주력');
  await page.locator('#redPath').fill('가상 레드 주력');
  await page.locator('#planAhead').fill('우위 전환');
@@ -107,10 +111,13 @@ try{
  assert.equal(note.preparation.context.ownSide,'B');
  assert.equal(note.preparation.context.teams.B.lineup.top,'H');
  assert.equal(note.preparation.notes.ahead,'우위 전환');
+ assert.equal(await page.locator('#copyPlan').isEnabled(),true);
  await page.locator('#swapSide').selectOption('R');
  assert.equal(await page.locator('#output').textContent(),'');
  assert.equal(await page.locator('#planAhead').inputValue(),'우위 전환');
  assert.match(await page.locator('#preparationContext').textContent(),/RED 기준/);
+ assert.equal(await page.locator('#quickSide').inputValue(),'R');
+ assert.equal(await page.locator('#copyPlan').isDisabled(),true);
  await page.locator('#swapSide').selectOption('B');
  // Finish the existing synthetic draft and set the actual five-role assignments.
  for(const c of 'IJKLMNOPQRST'){
