@@ -127,6 +127,61 @@ def concentration_report(groups,expected):
                 "Initial lead bands, year and league scope are descriptive strata; composition, skill and remaining confounding are uncontrolled.",
                 "Cutoff sensitivity is exploratory, not three independent tests. No strategy rating or recommendation."]}
 
+# Follow-up exploratory comparison on the same cohort. Restrict to common
+# support; the estimand is an overlap-weighted descriptive contrast.
+def overlap_add(groups,row,start,finish):
+    if abs(start)<1000:return
+    sign=1 if start>0 else -1
+    gaps=[sign*int(row["stats"]["B",r]["golddiffat15"]) for r in ROLES]
+    maximum=max(gaps)
+    if gaps.count(maximum)>1:return
+    positive=sum(max(0,v) for v in gaps)
+    negative=sum(max(0,-v) for v in gaps)
+    band="1000-1999" if abs(start)<2000 else "2000-3999" if abs(start)<4000 else "4000+"
+    base=(abs(start)//500,negative//500)
+    extended=base+(row["day"][:4],row["league"] in LEAGUES,ROLES[gaps.index(maximum)])
+    for cut in CONCENTRATION_CUTS:
+        form="concentrated" if maximum*100>=positive*cut else "distributed"
+        for specification,key in (("gold_only",base),("gold_year_scope_role",extended)):
+            k=(cut,band,specification,key,form)
+            b=groups.setdefault(k,[0,0,0])
+            b[0]+=1
+            b[1]+=int(row["winner"]==("B" if sign==1 else "R"))
+            b[2]+=int(sign*finish>abs(start))
+
+def overlap_report(groups,min_per_arm=5):
+    results=[]
+    for cut in CONCENTRATION_CUTS:
+        for band in ("1000-1999","2000-3999","4000+"):
+            for spec in ("gold_only","gold_year_scope_role"):
+                cells={}
+                for (c,b,s,key,form),counts in groups.items():
+                    if (c,b,s)==(cut,band,spec):
+                        cells.setdefault(key,{})[form]=counts
+                total=[0,0]; eligible=[0,0]; weighted=[[0.0,0.0],[0.0,0.0]]
+                weight=0; matched=0
+                for cell in cells.values():
+                    a,b=(cell.get(f,[0,0,0]) for f in ("concentrated","distributed"))
+                    total[0]+=a[0];total[1]+=b[0]
+                    if min(a[0],b[0])<min_per_arm:continue
+                    matched+=1
+                    w=min(a[0],b[0]);weight+=w
+                    for i,arm in enumerate((a,b)):
+                        eligible[i]+=arm[0]
+                        for j in (0,1):weighted[i][j]+=w*arm[j+1]/arm[0]
+                rates=[[x/weight if weight else None for x in arm] for arm in weighted]
+                results.append({"cutoffPercent":cut,"initialLeadBand":band,"specification":spec,
+                    "totalByArm":total,"retainedByArm":eligible,"matchedStrata":matched,"weightSum":weight,
+                    "winRateByArm":[a[0] for a in rates],"widenedRateByArm":[a[1] for a in rates],
+                    "winDifference":rates[0][0]-rates[1][0] if weight else None,
+                    "widenedDifference":rates[0][1]-rates[1][1] if weight else None})
+    return {"status":"exploratory_overlap_association_only","minPerArm":min_per_arm,
+        "armOrder":["concentrated","distributed"],"rows":results,
+        "limitations":["500-gold bins for initial net lead and total negative role gaps; residual differences remain.",
+            "Extended strata add year, major-league scope and strongest role, not exact patch, team skill or composition.",
+            "Only cells with minimum counts in both groups contribute, weighted by smaller arm size; targets differ by specification.",
+            "Ties excluded. Same historical cohort as discovery; not independent validation, causal allocation effect or recommendation."]}
+
 def summarize(rows,replay_ids=frozenset()):
     # One initial-leading side per game/window, not two pseudo-independent teams.
     seen=set()
@@ -134,6 +189,7 @@ def summarize(rows,replay_ids=frozenset()):
     cohorts={}
     cases={}
     concentration={}
+    overlap={}
     for row in rows:
         gid=row["id"]
         if gid in seen:raise ValueError("duplicate game in analysis input")
@@ -149,7 +205,9 @@ def summarize(rows,replay_ids=frozenset()):
             start,e1=gap(stats,a);finish,e2=gap(stats,b)
             if e1 or e2:c[e1 or e2]+=1;continue
             c["eligibleGames"]+=1
-            if a==15 and b==20:concentration_add(concentration,row,start,finish)
+            if a==15 and b==20:
+                concentration_add(concentration,row,start,finish)
+                overlap_add(overlap,row,start,finish)
             labels=("all","major_allowlist" if row["league"] in LEAGUES else "other_leagues",
                     "league:"+row["league"],"year:"+row["day"][:4])
             for label in labels:
@@ -174,7 +232,7 @@ def summarize(rows,replay_ids=frozenset()):
     expected=cohorts.get(("15-20","all",1000),bucket())["initialLeaders"]
     concentration_result=concentration_report(concentration,expected)
     return {"status":"descriptive_resource_trajectory_only","uniqueGames":len(seen),
-            "concentration":concentration_result,"thresholds":list(THRESHOLDS),
+            "concentration":concentration_result,"concentrationOverlap":overlap_report(overlap),"thresholds":list(THRESHOLDS),
             "coverage":{k:dict(v) for k,v in coverage.items()},
             "cohorts":[{"window":w,"scope":s,"threshold":t,**v} for (w,s,t),v in sorted(cohorts.items())],
             "reviewQueue":[cases[k] for k in sorted(cases)],
@@ -218,5 +276,6 @@ def run():
     report.update({"sources":sources,"cutoffExclusive":CUTOFF,"sourceAttribution":"Oracle's Elixir attributed pinned public CSV mirrors","majorLeagueAllowlist":sorted(LEAGUES)})
     (root/"report.json").write_text(json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2)+"\n",encoding="utf8")
     print(json.dumps({"concentrationPrimary":[r for r in report["concentration"]["rows"] if r["scope"]=="all" and r["cutoffPercent"]==60],"concentrationSensitivity":[r for r in report["concentration"]["rows"] if r["scope"]=="all" and r["cutoffPercent"]!=60]},ensure_ascii=False))
+    print(json.dumps({"concentrationOverlap":report["concentrationOverlap"]},ensure_ascii=False))
     print(json.dumps({"uniqueGames":report["uniqueGames"],"coverage":report["coverage"],"allLeagueCohorts":[x for x in report["cohorts"] if x["scope"]=="all"],"reviewQueue":report["reviewQueue"]},ensure_ascii=False))
 if __name__=="__main__":run()

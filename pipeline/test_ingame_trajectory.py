@@ -68,6 +68,22 @@ class TrajectoryTest(unittest.TestCase):
         self.assertEqual(primary["widened"],1)
         self.assertEqual(next(r for r in rows if r["cutoffPercent"]==70 and r["form"]=="distributed")["games"],2)
         self.assertFalse(next(r for r in rows if r["cutoffPercent"]==60 and r["form"]=="tied_main")["roleDeltaAvailable"])
+    def test_overlap_common_support_and_weight(self):
+        groups={
+            (60,"1000-1999","gold_only",(2,0),"concentrated"):[10,8,7],
+            (60,"1000-1999","gold_only",(2,0),"distributed"):[20,12,10],
+            (60,"1000-1999","gold_only",(3,0),"concentrated"):[5,2,1],
+            (60,"1000-1999","gold_only",(3,0),"distributed"):[5,3,3],
+            (60,"1000-1999","gold_only",(3,1),"concentrated"):[100,100,100]}
+        rows=overlap_report(groups)["rows"]
+        a=next(x for x in rows if (x["cutoffPercent"],x["initialLeadBand"],x["specification"])==(60,"1000-1999","gold_only"))
+        self.assertEqual(a["totalByArm"],[115,25])
+        self.assertEqual(a["retainedByArm"],[15,25])
+        self.assertEqual(a["weightSum"],15)
+        self.assertEqual(a["matchedStrata"],2)
+        self.assertAlmostEqual(a["winDifference"],1/15)
+        self.assertAlmostEqual(a["widenedDifference"],0)
+        self.assertIsNone(next(x for x in rows if x["specification"]=="gold_year_scope_role")["winDifference"])
     def test_duplicate_fails(self):
         with self.assertRaises(ValueError):summarize([row("a"),row("a")])
 if __name__=="__main__":unittest.main()
