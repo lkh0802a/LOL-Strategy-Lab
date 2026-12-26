@@ -40,7 +40,9 @@ function renderPreparation(){
  const list=el('ul');for(const prompt of g.prompts)list.append(el('li',prompt));
  $('quickGuide').replaceChildren(el('h3',g.phase+' · 지금 확인할 것'),el('p','우리 픽: '+(g.ownPicks.join(', ')||'없음')+' / 상대 픽: '+(g.enemyPicks.join(', ')||'없음')),el('p',g.readiness+' · 운영 메모 '+g.filled+'/'+g.total),list,el('p','전략 · 체급 · 승리 플랜 · 실행 난이도 · 선택지 · 리스크 · 스노우볼','muted'));
  $('copyPlan').disabled=pending||!notes;
- if(changed||pending)$('copyPlanStatus').textContent=pending?'메모를 현재 밴픽에 맞게 검토한 뒤 JSON을 생성하면 공유할 수 있습니다.':'';
+ if(pending)$('copyPlanStatus').textContent='메모를 현재 밴픽에 맞게 검토한 뒤 JSON을 생성하면 공유할 수 있습니다.';
+ else if(changed||$('copyPlanStatus').textContent.startsWith('메모를 현재'))$('copyPlanStatus').textContent='';
+ if(pending||changed||!notes){$('shareText').value='';$('shareText').hidden=true;}
  lastPreparationContext=key;
  return context;
 }
@@ -63,7 +65,7 @@ function renderChoicePanel(){renderChoice({state:draftState({format,history,firs
 function renderSwaps(){renderSwapPanel({state:draftState({format,history,firstSide,actions}),version:catalogVersion,tierData,obsReport,officialCatalog,catalog,catalogComplete,format,history,actions,firstSide,onChange:()=>{clearSeries();renderChoicePanel();renderPreparation();}});}
 $('swapSide').onchange=()=>{refreshSwapPanel();renderChoicePanel();renderPreparation();};
 $('quickSide').onchange=()=>{$('swapSide').value=$('quickSide').value;$('swapSide').onchange();};
-$('copyPlan').onclick=handle(async()=>{const context=preparationContext();if(exportedPreparationContext!==JSON.stringify(context))throw Error('현재 밴픽 기준으로 메모를 확인하세요.');const own=context.ownSide,enemy=own==='B'?'R':'B';const labels=[['우리 승리 플랜',own==='B'?'bluePath':'redPath'],['상대 승리 플랜',enemy==='B'?'bluePath':'redPath'],['유리할 때','planAhead'],['불리할 때','planBehind'],['플랜 변경 조건','planSwitch']];const s=draftState({format,history,firstSide,actions});const lines=[side(own)+' · '+(catalogVersion??'패치 미확정')+' · '+(context.complete?'밴픽 완료':'밴픽 진행 중'),'우리 픽: '+s.picks[own].join(', '),'상대 픽: '+s.picks[enemy].join(', '),'팀 작성 메모 (자동 평가 아님)',...labels.map(([label,id])=>label+': '+($(id).value.trim()||'미작성'))];await navigator.clipboard.writeText(lines.join('\n'));$('copyPlanStatus').textContent='팀 공유용 텍스트 복사 완료';},'copyPlanStatus');
+$('copyPlan').onclick=handle(async()=>{const context=preparationContext();if(exportedPreparationContext!==JSON.stringify(context))throw Error('현재 밴픽 기준으로 메모를 확인하세요.');const own=context.ownSide,enemy=own==='B'?'R':'B';const labels=[['우리 승리 플랜',own==='B'?'bluePath':'redPath'],['상대 승리 플랜',enemy==='B'?'bluePath':'redPath'],['유리할 때','planAhead'],['불리할 때','planBehind'],['플랜 변경 조건','planSwitch']];const s=draftState({format,history,firstSide,actions});const lines=[side(own)+' · '+(catalogVersion??'패치 미확정')+' · '+(context.complete?'밴픽 완료':'밴픽 진행 중'),'우리 픽: '+s.picks[own].join(', '),'상대 픽: '+s.picks[enemy].join(', '),'팀 작성 메모 (자동 평가 아님)',...labels.map(([label,id])=>label+': '+($(id).value.trim()||'미작성'))];const value=lines.join('\n');try{await navigator.clipboard.writeText(value);$('copyPlanStatus').textContent='팀 공유용 텍스트 복사 완료';}catch{$('shareText').value=value;$('shareText').hidden=false;$('shareText').select();$('copyPlanStatus').textContent='자동 복사를 사용할 수 없습니다. 선택된 텍스트를 직접 복사하세요.';}},'copyPlanStatus');
 initSwapProcess();
 initChoicePanel();
 $('swapClear').onclick=handle(()=>{if(confirm('현재 팀의 선수 및 숙련도 입력을 초기화할까요?'))clearSwapRoster();},'swapStatus');
