@@ -32,3 +32,15 @@ Compare both groups within 500-gold net-lead and negative-gap bins, then add yea
 
 ## Overlap test repair
 Initial run 51905914846 and Core 51905914848 failed before the new real-data audit because the regression test lacked the overlap_report import. Fixed in a65d2fe62c4b94f3e002fedcedb2b05fb46be60d. Do not report adjusted results until successful run and logs are inspected.
+
+
+## Verified overlap follow-up
+Run [51906115166](https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/51906115166), job 160480502133, succeeded after import repair; [Core 51906115210](https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/51906115210) also succeeded. Same historical cohort, overlap-weighted rates, concentrated minus distributed differences in percentage points (pp). Primary 60% cutoff, extended strata:
+
+| Initial lead | Retained C / D | Strata | Weight sum | Win C / D | Win difference | Widening difference |
+|---|---:|---:|---:|---:|---:|---:|
+| 1000–1999 | 937 / 2020 | 63 | 921 | 71.74% / 68.19% | +3.55 pp | -1.63 pp |
+| 2000–3999 | 406 / 1925 | 43 | 404 | 80.56% / 82.11% | -1.56 pp | -2.14 pp |
+| 4000+ | 5 / 34 | 1 | 5 | 80.00% / 94.12% | -14.12 pp | -5.29 pp |
+
+For the smallest band the extended-strata win difference remains positive at 50/60/70% (+1.39/+3.55/+3.10 pp), but widening does not consistently improve (+0.77/-1.63/-5.70 pp). Middle-band win differences change sign (+1.51/-1.56/-12.00 pp); high-band comparisons are sparse, and 70% has no support. Gold-only estimates at 60% are +3.17/-0.82/-3.55 pp; their target population differs. No confidence intervals were computed for these overlap contrasts. No causal claim, no validation on new matches. H-RESOURCE-01 remains unresolved: retain the small-lead association as a replication candidate; do not promote a threshold-specific strategy rule or claim that investment concentration helps. Next independent study should use new matches, predefine outcomes and concentration cutoff, include team strength and patch where possible, and report clustered uncertainty and overlap.
