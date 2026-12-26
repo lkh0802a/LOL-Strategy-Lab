@@ -1,5 +1,5 @@
 import unittest
-from ingame_trajectory import summarize, classify, gap, ROLES
+from ingame_trajectory import summarize, classify, gap, ROLES, overlap_report
 
 def row(gid,gaps=(2000,3000,-1000),winner="B",seconds=1800):
     stats={(s,"team"):{"gamelength":seconds} for s in ("B","R")}
