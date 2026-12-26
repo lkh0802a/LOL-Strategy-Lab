@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {wilsonInterval,requestJson,playerSummary,observations} from '../src/riot.mjs';
+import {createMatchCache,wilsonInterval,requestJson,playerSummary,observations} from '../src/riot.mjs';
 test('Wilson interval handles small samples and boundary outcomes',()=>{
  assert.equal(wilsonInterval(0,0),null);
  assert.equal(wilsonInterval(3,2),null);
@@ -26,3 +26,6 @@ test('empty sample has no estimated win rate',()=>{
 test('request count validation precedes network calls',async()=>{
  await assert.rejects(playerSummary('name#KR1',101,{key:'test',fetcher:async()=>{throw Error('unexpected request');}}),/1~100/);
 });
+
+test('match cache expires and evicts least recently used entries',()=>{let time=0;const c=createMatchCache({limit:2,ttl:100,now:()=>time});c.set('a',1);c.set('b',2);assert.equal(c.get('a'),1);c.set('c',3);assert.equal(c.get('b'),undefined);time=100;assert.equal(c.get('a'),undefined);});
+test('repeated player lookup reuses completed match records',async()=>{const cache=createMatchCache();let calls=0;const fetcher=async url=>({ok:true,json:async()=>{if(url.includes('/accounts/'))return {puuid:'p',gameName:'name',tagLine:'KR1'};if(url.includes('/ids?'))return ['KR_1'];calls++;return {metadata:{matchId:'KR_1'},info:{gameDuration:1200,queueId:420,participants:[]}};}});const opts={key:'test',fetcher,cache};await playerSummary('name#KR1',1,opts);const second=await playerSummary('name#KR1',1,opts);assert.equal(calls,1);assert.equal(second.cacheHits,1);});
