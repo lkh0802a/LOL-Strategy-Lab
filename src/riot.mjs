@@ -1,5 +1,10 @@
 const DDRAGON='https://ddragon.leagueoflegends.com';
 const REGION='https://asia.api.riotgames.com';
+// Bounded process-local cache for completed match records only.
+export function createMatchCache({limit=500,ttl=3600000,now=Date.now}={}){
+ const entries=new Map();return {get(id){const e=entries.get(id);if(!e)return undefined;if(now()-e.time>=ttl){entries.delete(id);return undefined;}entries.delete(id);entries.set(id,e);return e.value;},set(id,value){entries.delete(id);entries.set(id,{value,time:now()});while(entries.size>limit)entries.delete(entries.keys().next().value);}};
+}
+const matchCache=createMatchCache();
 export async function requestJson(url,{fetcher=fetch,key}={}){
  for(let attempt=0;attempt<3;attempt++){
   const r=await fetcher(url,{headers:key?{'X-Riot-Token':key}:{},signal:AbortSignal.timeout(15000)});
@@ -45,7 +50,7 @@ export function observations(matches,puuid){
  const byChampion=[...new Set(rows.map(x=>x.champion))].filter(Boolean).map(champion=>({champion,...summarize(rows.filter(x=>x.champion===champion))})).sort((a,b)=>b.n-a.n);
  return {sample:rows.length,excluded,patches:[...new Set(rows.map(x=>x.patch))],from:rows.length?Math.min(...rows.map(x=>x.date)):null,to:rows.length?Math.max(...rows.map(x=>x.date)):null,byRole,byChampion,overall:summarize(rows),source:'Riot Match-V5 / KR ranked solo queue',assessment:'관측 지표만 산출; 역량 추정 미검증'};
 }
-export async function playerSummary(riotId,count=20,{key=process.env.RIOT_API_KEY,fetcher=fetch}={}){
+export async function playerSummary(riotId,count=20,{key=process.env.RIOT_API_KEY,fetcher=fetch,cache=fetcher===fetch?matchCache:null}={}){
  if(!key)throw Error('서버에 RIOT_API_KEY 설정 필요');
  const parts=String(riotId).trim().split('#');
  if(parts.length!==2||parts.some(s=>!s.trim()||s.length>40))throw Error('Riot ID 형식: 게임명#태그');
@@ -56,6 +61,6 @@ export async function playerSummary(riotId,count=20,{key=process.env.RIOT_API_KE
  const ids=await get('/lol/match/v5/matches/by-puuid/'+encodeURIComponent(account.puuid)+'/ids?queue=420&start=0&count='+count);
  if(!Array.isArray(ids))throw Error('경기 목록 오류');
  // Sequential requests avoid bursts. No partial sample is presented as complete.
- const matches=[];for(const id of new Set(ids)){if(typeof id!=='string'||!id.startsWith('KR_'))continue;matches.push(await get('/lol/match/v5/matches/'+encodeURIComponent(id)));}
- return {riotId:account.gameName+'#'+account.tagLine,requested:count,returnedIds:ids.length,krFetched:matches.length,...observations(matches,account.puuid)};
+ const matches=[];let cacheHits=0;for(const id of new Set(ids)){if(typeof id!=='string'||!id.startsWith('KR_'))continue;let match=cache?.get(id);if(match)cacheHits++;else{match=await get('/lol/match/v5/matches/'+encodeURIComponent(id));if(match?.metadata?.matchId===id&&match?.info?.gameDuration>0)cache?.set(id,match);}matches.push(match);}
+ return {riotId:account.gameName+'#'+account.tagLine,requested:count,returnedIds:ids.length,krFetched:matches.length,cacheHits,...observations(matches,account.puuid)};
 }
