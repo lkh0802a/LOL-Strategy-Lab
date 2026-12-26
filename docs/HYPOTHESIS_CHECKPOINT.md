@@ -22,3 +22,13 @@ Compare both groups within 500-gold net-lead and negative-gap bins, then add yea
 - Role readiness: feasibility constraint, not estimated outcome benefit.
 - Balance vs specialization, independent win plans, execution difficulty, risk choice: unresolved; direct measures needed.
 - Universal strategy rankings and arbitrary weights: excluded as decision rules.
+
+
+## 2026-12-26 evidence review: dynamic context and functional features
+
+- Temporal robustness run [50932713177](https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/50932713177), job 157228858485, succeeded. In three chronological folds and the original test, dynamic champion additions improved log loss over dynamic context at 1/3/7-day information delays (12 descriptive contrasts; overlapping evaluation windows, not independent replications). On the original 3,507-game test, 3-day context LL 0.626848, champion delta -0.004699, weekly-block descriptive interval [-0.005854,-0.003543]. Retain dynamic context/champion effects as research baseline, not a calibrated draft decision policy. Do not select test-best model.
+- Functional run [50794367934](https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/50794367934), job 156752343900, succeeded. Matched validation/test LL (3,053/3,507 games): player/context 0.671636/0.669988, identity 0.668653/0.670943, functions 0.670994/0.675467, relations 0.688303/0.692778. Current-patch lexical proxies retrospectively applied; repeated holdout. Do not promote these feature representations as outcome weights. Functional descriptions and conditional mechanics are not disproved by a failed predictive proxy.
+- Role-power run [50935752054](https://github.com/lkh0802a/LOL-Strategy-Lab/actions/runs/50935752054), job 157239096239, succeeded. Validation-selected matchup for gold and XP; role for CS. Test normalized MAE context vs selected: gold .909529/.891940, XP .922461/.910248, CS .831444/.796012. Shared champion effects already capture most improvement; role-specific incremental improvement over shared is small and XP slightly worsens (.909848 shared vs .910248 matchup). Treat as limited support for role-aware resource prediction, not proof of a champion's causal role-specific power or player mastery. No new numerical recommendation weights.
+
+## Overlap test repair
+Initial run 51905914846 and Core 51905914848 failed before the new real-data audit because the regression test lacked the overlap_report import. Fixed in a65d2fe62c4b94f3e002fedcedb2b05fb46be60d. Do not report adjusted results until successful run and logs are inspected.
